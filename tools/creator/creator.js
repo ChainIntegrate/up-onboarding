@@ -588,8 +588,9 @@ function makeService(cfg) {
   // One signature opens a session of 2 hours, for that browser only (its address and user agent): the page asks a
   // challenge for its address, a sign-in message in the EIP-4361 (SIWE) format, so wallets check it comes from this
   // site; the operator signs it (personal_sign, a key, or an account checked with ERC-1271: whatever key the
-  // account's Key Manager accepts, SIGN, decides; a key no longer fit is revoked on the account, maintainer's
-  // decision 2026-12-14); the service answers a session token kept in memory only. Each
+  // account's Key Manager accepts, SIGN, decides; a key no longer fit is revoked on the account. Maintainer's
+  // decision and assessment, 2026-12-14: no decrease in security, the main control being that the signature is
+  // the operator account's, accepted by its own Key Manager for a key it authorized to sign); the service answers a session token kept in memory only. Each
   // sign-in is written to admin.jsonl, and alert.js e-mails it; each action names its operator in the journal; a
   // daily limit on the codes made this way (audit U-02).
   const SESSION_MS = 2 * 3600000;

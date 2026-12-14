@@ -67,9 +67,15 @@ and conversations that cite them stay readable.
 
 - **The invitations page: any key the operator's account accepts to sign** (maintainer's decision, 2026-12-14, as
   CarTrace's backend with `ADMIN_SIGNER_ADDRESS=any`): the Key Manager decides (SIGN, ERC-1271); a key no longer fit
-  is revoked on the account. UP Wallet's keys (not administrators) can then sign in. It reverses the administrator
-  requirement added for audit U-02; the rest of U-02 stays (SIWE bound to the site, 2-hour sessions for one browser,
-  an e-mail at each sign-in naming the key, the daily limit). No extension change: the service and the page only.
+  is revoked on the account. UP Wallet's keys (not administrators) can then sign in.
+  **Security, the maintainer's assessment: no decrease.** The main control is unchanged: the signature must be the
+  operator account's, i.e. accepted by the Key Manager of that Universal Profile, which only does so for a key it
+  authorized to sign; and the account must be listed in `operators`. Which keys may act for the account is the
+  account owner's decision on the account itself (grant or revoke SIGN), not a second list kept by the service:
+  that is the point of a Universal Profile. The rest of U-02 stays (the SIWE message bound to the site, 2-hour
+  sessions for one browser, an e-mail at each sign-in naming the key that signed, the daily limit of codes).
+  The administrator-key requirement added for audit U-02 is removed. No extension change: the service and the page
+  only.
 
 ## Next extension version
 
