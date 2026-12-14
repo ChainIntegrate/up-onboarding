@@ -5,6 +5,7 @@
   "gasKeyFile": "/etc/up-onboarding/gas-key",
   "ipfsApi": "http://127.0.0.1:5001",
   "dataDir": "/var/lib/up-onboarding",
+  "projectKeysFile": "/etc/up-onboarding/project-keys",
   "host": "127.0.0.1",
   "port": 8811,
   "maxPerDay": 20,

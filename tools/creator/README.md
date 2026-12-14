@@ -15,6 +15,7 @@ ChainIntegrate have **no key and no permission** on the accounts: they belong to
 | `GET /api/health` | `{ ok, network, extension: { version, download } }`: the network and the latest released extension |
 | `POST /api/create` | a new account (below) |
 | `POST /api/lookup { address }` | the account a key controls today, among the accounts this service created, read on the network (a key authorized later is found, a revoked one is not); 10 per minute per address |
+| `POST /api/account/check { address }` | for a project's server only (`Authorization: Bearer <key>`, one key per server in `projectKeysFile`, compared in constant time): `{ account, network }`, whether this service created that account (the account's address, not a key's). CarTrace's `/api/` serves ChainIntegrate Accounts only through it. Without a valid key 401; with no keys configured 404; nothing logged |
 | `POST /api/relay/nonce { account, signer }` | the account's Key Manager, the signer's LSP25 nonce, the chain id, the network's time |
 | `POST /api/relay { account, nonce, validity, payload, signature }` | an operation on the account, signed by one of its keys, sent and paid by the service (below) |
 | `POST /api/profile { update, signature }` | a new profile stored on IPFS, asked by an administrator key of the account (each signed update served once, within an hour of its `at`), keeping the current picture when none is given; the extension then writes its value with the relay |
