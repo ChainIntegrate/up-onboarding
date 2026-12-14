@@ -26,6 +26,9 @@
       wrongAccount: "❌ Il sito chiede un account diverso da quello di questo computer.",
       notAllowed: "❌ Questa richiesta non è tra le operazioni previste per questo sito: non la confermare. ({r})",
       notProject: "❌ Il registro indicato non risulta creato da questo progetto: richiesta rifiutata.",
+      car_limit: "❌ Hai raggiunto il limite di 10 auto del libretto gratuito.",
+      car_not_yours: "❌ Quest'auto non è nel tuo libretto: richiesta rifiutata.",
+      car_not_offered: "❌ Quest'auto non ti è stata offerta: richiesta rifiutata.",
       adminOnly: "❌ Le richieste di {p} si confermano solo da un computer amministratore del tuo account. Questo computer ha un accesso.",
       integrity: "❌ L'estensione su questo computer è stata modificata: per sicurezza non sblocca l'accesso. Apri la pagina dell'estensione per le istruzioni.",
       WRONG_SECRET: "❌ Password sbagliata.", CANCELLED: "Sblocco annullato.", failed: "❌ Non è andata a buon fine: {e}",
@@ -45,6 +48,9 @@
       wrongAccount: "❌ The site asks for an account other than this computer's.",
       notAllowed: "❌ This request is not among the operations foreseen for this site: do not confirm it. ({r})",
       notProject: "❌ The registry given was not created by this project: request refused.",
+      car_limit: "❌ You reached the free logbook's limit of 10 cars.",
+      car_not_yours: "❌ This car is not in your logbook: request refused.",
+      car_not_offered: "❌ This car was not offered to you: request refused.",
       adminOnly: "❌ {p}'s requests are confirmed only from an administrator computer of your account. This computer has an access.",
       integrity: "❌ The extension on this computer has been modified: for safety it does not unlock the access. Open the extension's page for instructions.",
       WRONG_SECRET: "❌ Wrong password.", CANCELLED: "Unlock cancelled.", failed: "❌ It did not work: {e}",
@@ -161,8 +167,11 @@
       }
       if ((await Integrity.check()).state === "bad") { say(t("integrity"), "line-err"); return; }
       if (said.needs && said.needs.length) {
-        const isProject = await onNetwork((pr) => UPCatalog.verifyNeeds(pr, said.needs));
-        if (!isProject) { say(t("notProject"), "line-err"); await answer({ error: { code: 4100, message: "Not allowed by ChainIntegrate Account (not_a_project_contract)." } }); return; }
+        const met = await onNetwork((pr) => UPCatalog.checkNeeds(pr, said.needs));
+        if (!met.ok) {
+          const why = I18N[LANG][met.reason] && met.reason !== "notProject" ? met.reason : "notProject";
+          say(t(why), "line-err"); await answer({ error: { code: 4100, message: "Not allowed by ChainIntegrate Account (" + met.reason + ")." } }); return;
+        }
       }
       say(t("unlocking"), "line-dim");
       const unlock = account.record.method === "secret" ? { secret: (secret = await Passkey.secret(account.record.meta)) } : { password: $("pw").value };

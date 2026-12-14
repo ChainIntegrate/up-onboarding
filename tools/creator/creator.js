@@ -540,9 +540,9 @@ function makeService(cfg) {
         if (!same(false) && !same(true)) throw new HttpError(400, "not_allowed", { reason: "device_change" });
       }
     }
-    let isProject;
-    try { isProject = await UPCatalog.verifyNeeds(provider, allowed.needs); } catch (e) { throw new HttpError(503, "unavailable"); }
-    if (!isProject) throw new HttpError(400, "not_allowed", { reason: "not_a_project_contract" });
+    let met;
+    try { met = await UPCatalog.checkNeeds(provider, allowed.needs); } catch (e) { throw new HttpError(503, "unavailable"); }
+    if (!met.ok) throw new HttpError(400, "not_allowed", { reason: met.reason });
     const data = UPRelay.KM.encodeFunctionData("executeRelayCall", [signature, nonce, validity, payload]);
     const release = reserve(account, "relay");
     // A validity that starts after the latest block (a client clock a little ahead; blocks come every ~12 s): wait,

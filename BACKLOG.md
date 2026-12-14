@@ -24,10 +24,6 @@ and conversations that cite them stay readable.
 16. **The Android app** ([android/](android/)): the same flows as the extension on the phone, its key in the
     Android Keystore. The creation's "device" role is ready for it (item 10); it joins an existing account as a
     second computer does (0.5.0).
-20. **CarTrace: 10 cars for a private client** (asked 2026-12-14). CarTrace's server limits a private client to 10
-    cars by VIN, but `mint` and `acceptTransfer` go through the relay: a check `balanceOf(account) < 10`, unless the
-    account owns an active register of CarTrace's factory, needs the factory's answer for "registers of this owner".
-    Not done: to define with CarTrace's conversation (a getter on the factory, or the limit in the contract).
 18. **The Chrome Web Store** (even unlisted): Chrome then verifies the extension's files, updates it and syncs it
     between the client's computers. The extension's ID is already fixed for it (`manifest.json` `key`). Also asked by
     the review of 2026-11-20 before real data (X-04, accepted until the clients are many).
@@ -82,6 +78,20 @@ and conversations that cite them stay readable.
 - Nothing yet.
 
 ## Release history
+
+### 0.6.3 (not yet released)
+
+CarTrace's free logbook: 10 cars (asked from CarTrace's conversation, 2026-12-14; no change to the contracts).
+- `mint` and `acceptTransfer` on the vehicles' register: allowed when `balanceOf(account) < 10`; otherwise only when
+  the account owns an active register of CarTrace's factory `0x0680Cb113E7A11513E60fA970081bEC95D33C5E7`
+  (`registryCount()`, `registries(0, n)`, each register's `owner()`; for the account's, `isActive(register)` on the
+  factory). The same calculation as CarTrace's backend (`api/lib/chain.js`, `registersOf`). The registers' owners are
+  kept 5 minutes (an owner changes only after a 3-day handover); `isActive` is read each time.
+- The catalog's need `kind: "carLimit"`; `UPCatalog.checkNeeds` gives the reason of a refusal (`car_limit`,
+  `car_not_yours`, `car_not_offered`, else `not_a_project_contract`). The window says it ("Hai raggiunto il limite di 10
+  auto del libretto gratuito." / "You reached the free logbook's limit of 10 cars."); the service's relay answers 400
+  `not_allowed` with that reason, so the check holds also for a client that skips the window.
+- Service: needs pull + restart on the VPS.
 
 ### 0.6.2 (released 2026-12-14)
 

@@ -157,7 +157,11 @@
   const CAR_VEHICLES = "0x7dEba0721335F97c25A48ad86bB4717B1E2c8Bd4";     // VehicleRegistry, LUKSO
   const CAR_FACTORY = "0x0680Cb113E7A11513E60fA970081bEC95D33C5E7";      // ServiceRegistryFactory, LUKSO
   const CAR_ISSUER_ROLES = [4, 5];                                         // ServiceRoles: DEALER, MANUFACTURER
-  const ownsCar = (tokenId, account) => ({ contract: CAR_VEHICLES, call: "tokenOwnerOf(bytes32)", returns: "address", args: [tokenId], equals: account });
+  const ownsCar = (tokenId, account) => ({ contract: CAR_VEHICLES, call: "tokenOwnerOf(bytes32)", returns: "address", args: [tokenId], equals: account, reason: "car_not_yours" });
+  // The free logbook's limit (asked from CarTrace's conversation, 2026-12-14; no change to the contracts): fewer than
+  // 10 cars, or the account owns an active register of CarTrace's factory (a business). As CarTrace's backend
+  // (api/lib/chain.js registersOf).
+  const carLimit = (account) => ({ kind: "carLimit", vehicles: CAR_VEHICLES, factory: CAR_FACTORY, account, limit: 10, reason: "car_limit" });
 
   const PROJECTS = [
     {
@@ -284,7 +288,8 @@
         // The clients' cars: the account's own calls, through the account service's relay. `admin`: only from an
         // administrator's computer (offering or receiving a car), so not in an access key's allowed calls either.
         { chainId: MAINNET, address: CAR_VEHICLES, kind: "vehicles", where: T("Libretto delle auto di CarTrace.", "CarTrace's car logbook."), functions: {
-          "mint(bytes32,bytes32,bytes)": () => T("Aggiungi un'auto al tuo libretto", "Add a car to your logbook"),
+          "mint(bytes32,bytes32,bytes)": { needs: (a, account) => [carLimit(account)],
+            describe: () => T("Aggiungi un'auto al tuo libretto", "Add a car to your logbook") },
           "updateRecord(bytes32,bytes32,bytes)": { needs: (a, account) => [ownsCar(a[0], account)],
             describe: () => T("Aggiorna la scheda della tua auto", "Update your car's details") },
           "logEntry(bytes32,bytes32,bytes32,bytes)": { needs: (a, account) => [ownsCar(a[0], account)],
@@ -295,7 +300,7 @@
           "cancelTransferOffer(bytes32)": { needs: (a, account) => [ownsCar(a[0], account)],
             describe: () => T("Annulla l'offerta della tua auto", "Cancel your car's offer") },
           "acceptTransfer(bytes32)": { admin: true,
-            needs: (a, account) => [{ contract: CAR_VEHICLES, call: "pendingTransferOf(bytes32)", returns: "address", args: [a[0]], equals: account }],
+            needs: (a, account) => [{ contract: CAR_VEHICLES, call: "pendingTransferOf(bytes32)", returns: "address", args: [a[0]], equals: account, reason: "car_not_offered" }, carLimit(account)],
             describe: () => T("Ricevi l'auto offerta al tuo account", "Receive the car offered to your account") },
         } },
       ],
@@ -518,13 +523,16 @@
   // The on-chain checks: each { factory, check: "isRegistry(address)", address } must answer true. false when one
   // answers no (or the contract refuses the question); throws when the network cannot be read, so the caller can
   // try another node or say so.
-  // Two kinds: { factory, check, address } must answer true; { contract, call, returns, args } must answer `equals`
-  // (an address) or one of `oneOf` (numbers).
-  async function verifyNeeds(provider, needs) {
+  // Three kinds: { factory, check, address } must answer true; { contract, call, returns, args } must answer `equals`
+  // (an address) or one of `oneOf` (numbers); { kind: "carLimit" } CarTrace's free logbook (carLimitOk).
+  // checkNeeds: { ok: true } or { ok: false, reason } (the need's `reason`, else "not_a_project_contract");
+  // verifyNeeds: true or false. Both throw when the network cannot be read.
+  async function checkNeeds(provider, needs) {
     for (const n of needs || []) {
       let ok = false;
       try {
-        if (n.factory) {
+        if (n.kind === "carLimit") ok = await carLimitOk(provider, n);
+        else if (n.factory) {
           const f = new ethers.Contract(n.factory, [`function ${n.check} view returns (bool)`], provider);
           ok = (await f.getFunction(n.check)(n.address)) === true;
         } else {
@@ -535,9 +543,37 @@
         }
       }
       catch (e) { if (e && (e.code === "CALL_EXCEPTION" || e.code === "BAD_DATA")) ok = false; else throw e; }
-      if (ok !== true) return false;
+      if (ok !== true) return { ok: false, reason: n.reason || "not_a_project_contract" };
     }
-    return true;
+    return { ok: true };
+  }
+  const verifyNeeds = async (provider, needs) => (await checkNeeds(provider, needs)).ok;
+
+  // CarTrace's free logbook: fewer than `limit` cars, else an active register of the factory owned by the account.
+  // The registers' owners are kept 5 minutes (an owner changes only after a 3-day handover); isActive read each time.
+  const registerOwners = new WeakMap(); // provider -> Map(factory -> { at, list: [{ address, owner }] })
+  async function carLimitOk(provider, n) {
+    const cars = await new ethers.Contract(n.vehicles, ["function balanceOf(address) view returns (uint256)"], provider).balanceOf(n.account);
+    if (cars < BigInt(n.limit)) return true;
+    const f = new ethers.Contract(n.factory, ["function registryCount() view returns (uint256)", "function registries(uint256,uint256) view returns (address[])",
+      "function isActive(address) view returns (bool)"], provider);
+    if (!registerOwners.has(provider)) registerOwners.set(provider, new Map());
+    const cache = registerOwners.get(provider);
+    let known = cache.get(n.factory);
+    if (!known || Date.now() - known.at > 5 * 60000) {
+      const count = await f.registryCount();
+      const addrs = count > 0n ? await f.registries(0, count) : [];
+      const list = [];
+      for (const a of addrs) {
+        let owner = null;
+        try { owner = ethers.getAddress(await new ethers.Contract(a, ["function owner() view returns (address)"], provider).owner()); } catch (e) { if (!(e && e.code === "CALL_EXCEPTION")) throw e; }
+        list.push({ address: ethers.getAddress(a), owner });
+      }
+      known = { at: Date.now(), list };
+      cache.set(n.factory, known);
+    }
+    for (const r of known.list) if (r.owner === ethers.getAddress(n.account) && (await f.isActive(r.address)) === true) return true;
+    return false;
   }
 
   // The LSP6 AllowedCalls of an "access" key (shared/relay.js ACCESS_PERMS: CALL, not SUPER_CALL): one entry per
@@ -559,5 +595,5 @@
     return out.length ? ethers.concat(out.flatMap((e) => ["0x0020", e])).toLowerCase() : "0x";
   }
 
-  return { MAINNET, PROJECTS, GCR, allowedCalls, projectForOrigin, projectById, parseSignIn, message, typedData, call, verifyNeeds, readCurrent };
+  return { MAINNET, PROJECTS, GCR, allowedCalls, projectForOrigin, projectById, parseSignIn, message, typedData, call, verifyNeeds, checkNeeds, readCurrent };
 });

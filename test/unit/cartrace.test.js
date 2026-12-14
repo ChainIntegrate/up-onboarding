@@ -39,23 +39,33 @@ test("CarTrace: the sign-in, exactly as its server writes it, from any computer 
 });
 
 // A fake LUKSO: the vehicles' register and the businesses' factory.
-function chain({ owners = {}, pending = {}, registries = [], active = [], roles = {} } = {}) {
-  const V = new ethers.Interface(["function tokenOwnerOf(bytes32) view returns (address)", "function pendingTransferOf(bytes32) view returns (address)"]);
-  const F = new ethers.Interface(["function isRegistry(address) view returns (bool)", "function isActive(address) view returns (bool)", "function roleOf(address) view returns (uint8)"]);
+// regOwners: the factory's registers in order, register -> owner (for the 10-car limit); reads counts what was read.
+function chain({ owners = {}, pending = {}, registries = [], active = [], roles = {}, cars = {}, regOwners = {}, reads = {} } = {}) {
+  const V = new ethers.Interface(["function tokenOwnerOf(bytes32) view returns (address)", "function pendingTransferOf(bytes32) view returns (address)", "function balanceOf(address) view returns (uint256)"]);
+  const F = new ethers.Interface(["function isRegistry(address) view returns (bool)", "function isActive(address) view returns (bool)", "function roleOf(address) view returns (uint8)",
+    "function registryCount() view returns (uint256)", "function registries(uint256,uint256) view returns (address[])"]);
+  const O = new ethers.Interface(["function owner() view returns (address)"]);
+  const regs = Object.keys(regOwners).map((a) => ethers.getAddress(a));
   return { call: async (tx) => {
     const to = ethers.getAddress(tx.to);
     if (to === ethers.getAddress(VEHICLES)) {
       const t = V.parseTransaction({ data: tx.data });
+      if (t.name === "balanceOf") return V.encodeFunctionResult(t.name, [cars[ethers.getAddress(t.args[0])] || 0]);
       const id = t.args[0];
       if (t.name === "tokenOwnerOf") { if (!owners[id]) throw Object.assign(new Error("revert"), { code: "CALL_EXCEPTION" }); return V.encodeFunctionResult(t.name, [owners[id]]); }
       return V.encodeFunctionResult(t.name, [pending[id] || ethers.ZeroAddress]);
     }
     if (to === ethers.getAddress(FACTORY)) {
-      const t = F.parseTransaction({ data: tx.data }), a = ethers.getAddress(t.args[0]);
+      const t = F.parseTransaction({ data: tx.data });
+      reads[t.name] = (reads[t.name] || 0) + 1;
+      if (t.name === "registryCount") return F.encodeFunctionResult(t.name, [regs.length]);
+      if (t.name === "registries") return F.encodeFunctionResult(t.name, [regs.slice(Number(t.args[0]), Number(t.args[0]) + Number(t.args[1]))]);
+      const a = ethers.getAddress(t.args[0]);
       if (t.name === "isRegistry") return F.encodeFunctionResult(t.name, [registries.includes(a)]);
       if (t.name === "isActive") return F.encodeFunctionResult(t.name, [active.includes(a)]);
       return F.encodeFunctionResult(t.name, [roles[a] || 0]);
     }
+    if (regs.includes(to)) { reads.owner = (reads.owner || 0) + 1; return O.encodeFunctionResult("owner", [regOwners[Object.keys(regOwners).find((k) => ethers.getAddress(k) === to)]]); }
     throw Object.assign(new Error("no contract"), { code: "CALL_EXCEPTION" });
   } };
 }
@@ -116,8 +126,31 @@ test("CarTrace: offering and receiving a car are an administrator's only, also o
   const payload = R.projectCall(VEHICLES, VI.encodeFunctionData("updateRecord", [tok, h, "0x12"]));
   const ok = R.check(payload, { signer: account, chainId: 42, account });
   assert.strictEqual(ok.ok, true);
-  assert.deepStrictEqual(ok.needs[0], { contract: ethers.getAddress(VEHICLES), call: "tokenOwnerOf(bytes32)", returns: "address", args: [tok], equals: account });
+  assert.deepStrictEqual(ok.needs[0], { contract: ethers.getAddress(VEHICLES), call: "tokenOwnerOf(bytes32)", returns: "address", args: [tok], equals: account, reason: "car_not_yours" });
   assert.strictEqual(R.check(payload, { signer: account, chainId: 42 }).error, "other_account", "no account: no check, refused");
+});
+
+test("CarTrace: the free logbook's limit of 10 cars (adding or receiving a car), unless the account owns an active register", async () => {
+  const mint = callOf("mint", [ethers.id("VIN"), h, "0x12"]).needs, accept = callOf("acceptTransfer", [tok]).needs;
+  const me = ethers.getAddress(account);
+  const offered = { pending: { [tok]: account } };
+  for (const needs of [mint, accept]) {
+    assert.deepStrictEqual(await C.checkNeeds(chain({ ...offered, cars: { [me]: 9 } }), needs), { ok: true }, "9 cars: one more");
+    assert.deepStrictEqual(await C.checkNeeds(chain({ ...offered, cars: { [me]: 10 } }), needs), { ok: false, reason: "car_limit" }, "10 cars: no more");
+    const reg = ethers.Wallet.createRandom().address, theirs = ethers.Wallet.createRandom().address;
+    const regOwners = { [theirs]: other, [reg]: account };
+    assert.strictEqual((await C.checkNeeds(chain({ ...offered, cars: { [me]: 25 }, regOwners, active: [reg] }), needs)).ok, true, "a business with an active register: no limit");
+    assert.deepStrictEqual(await C.checkNeeds(chain({ ...offered, cars: { [me]: 25 }, regOwners }), needs), { ok: false, reason: "car_limit" }, "the register expired: the limit");
+    assert.deepStrictEqual(await C.checkNeeds(chain({ ...offered, cars: { [me]: 25 }, regOwners: { [theirs]: other }, active: [theirs] }), needs), { ok: false, reason: "car_limit" }, "someone else's register: the limit");
+  }
+  assert.deepStrictEqual(await C.checkNeeds(chain({ cars: { [me]: 0 } }), accept), { ok: false, reason: "car_not_offered" }, "a car not offered");
+  // the registers' owners kept 5 minutes on the same connection, isActive read every time
+  const reg = ethers.Wallet.createRandom().address, reads = {}, active = [reg];
+  const net = chain({ cars: { [me]: 12 }, regOwners: { [reg]: account }, active, reads });
+  assert.strictEqual(await C.verifyNeeds(net, mint), true);
+  active.length = 0;
+  assert.strictEqual(await C.verifyNeeds(net, mint), false, "deactivated: refused at once");
+  assert.deepStrictEqual([reads.registryCount, reads.registries, reads.owner, reads.isActive], [1, 1, 1, 2]);
 });
 
 // The businesses' registers: EIP-712, domain MyCarBookServiceRegistry 1.

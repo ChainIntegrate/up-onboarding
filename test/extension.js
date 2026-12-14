@@ -340,7 +340,9 @@ async function verify(page, file, pw) {
   const GET_DATA = new ethers.Interface(["function getData(bytes32) view returns (bytes)"]);
   let myPerms = ethers.zeroPadValue(ethers.toBeHex(UPRelay.ADMIN_PERMS), 32);
   const CAR_VEHICLES = "0x7dEba0721335F97c25A48ad86bB4717B1E2c8Bd4", CARTOK = ethers.id("car-1");
-  const CAR_V = new ethers.Interface(["function tokenOwnerOf(bytes32) view returns (address)", "function updateRecord(bytes32,bytes32,bytes)", "function offerTransfer(bytes32,address)", "function mint(bytes32,bytes32,bytes)"]);
+  const CAR_V = new ethers.Interface(["function tokenOwnerOf(bytes32) view returns (address)", "function updateRecord(bytes32,bytes32,bytes)", "function offerTransfer(bytes32,address)", "function mint(bytes32,bytes32,bytes)", "function balanceOf(address) view returns (uint256)", "function registryCount() view returns (uint256)"]);
+  const CAR_FACTORY = "0x0680Cb113E7A11513E60fA970081bEC95D33C5E7";
+  let carCount = 0;
   let rpcOrigins = new Set();
   const answerRpc = (who) => (r) => {
     rpcSeen[who]++;
@@ -356,10 +358,15 @@ async function verify(page, file, pw) {
       const [k] = GET_DATA.decodeFunctionData("getData", q.params[0].data);
       result = GET_DATA.encodeFunctionResult("getData", [ethers.getAddress(q.params[0].to) === UP && k.toLowerCase() === UPRelay.permKey(code) ? myPerms : "0x"]);
     } else if (q.method === "eth_call" && ethers.getAddress(q.params[0].to) === CAR_VEHICLES) {
-      // CarTrace's vehicles: the account owns CARTOK only
+      // CarTrace's vehicles: the account owns CARTOK only, and carCount cars
+      if (q.params[0].data.startsWith(CAR_V.getFunction("balanceOf").selector)) result = CAR_V.encodeFunctionResult("balanceOf", [carCount]);
+      else {
       const [id] = CAR_V.decodeFunctionData("tokenOwnerOf", q.params[0].data);
       if (id !== CARTOK) return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ jsonrpc: "2.0", id: q.id, error: { code: 3, message: "execution reverted", data: "0x" } }) });
       result = CAR_V.encodeFunctionResult("tokenOwnerOf", [UP]);
+      }
+    } else if (q.method === "eth_call" && ethers.getAddress(q.params[0].to) === CAR_FACTORY) {
+      result = CAR_V.encodeFunctionResult("registryCount", [0]); // no business registers
     } else if (q.method === "eth_call") { const a = IS_REG.decodeFunctionData("isRegistry", q.params[0].data)[0]; result = ethers.zeroPadValue(a === REG ? "0x01" : "0x00", 32); }
     r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ jsonrpc: "2.0", id: q.id, result }) });
   };
@@ -604,6 +611,14 @@ async function verify(page, file, pw) {
     w = await pop; await w.waitForSelector("#ok:not([hidden])");
     check(/Aggiungi un'auto al tuo libretto/.test(await w.textContent("#what")), "CarTrace: adding a car from an access computer is allowed");
     await w.close(); await pending;
+    // the free logbook's limit: 10 cars, no business register
+    carCount = 10;
+    pop = ctx.waitForEvent("page"); pending = askCt("eth_sendTransaction", [{ from: UP, to: CAR_VEHICLES, data: CAR_V.encodeFunctionData("mint", [ethers.id("VIN2"), ethers.id("c"), "0x12"]) }]);
+    w = await pop; await w.waitForSelector("#ok:not([hidden])");
+    await w.fill("#pw", PW); await w.click("#ok");
+    const lim = await pending;
+    check(lim.e && lim.e.code === 4100 && /car_limit/.test(lim.e.message) && /limite di 10 auto del libretto gratuito/.test(await w.textContent("body")), "CarTrace: the 11th car is refused, with the free logbook's limit said");
+    await w.close(); carCount = 0;
     myPerms = ethers.zeroPadValue(ethers.toBeHex(UPRelay.ADMIN_PERMS), 32);
     await ct.close();
   }
