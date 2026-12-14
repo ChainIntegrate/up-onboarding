@@ -151,6 +151,14 @@
     return { lines, reads };
   }
 
+  // CarTrace (MyCarBookService, contracts/service/): a car logbook. The vehicles' register (one contract, LSP8, the
+  // clients' cars) takes the account's calls through the account service's relay; the businesses' registers (made
+  // by a factory, one per workshop, dealer, ...) take EIP-712 requests that CarTrace's own relayer sends.
+  const CAR_VEHICLES = "0x7dEba0721335F97c25A48ad86bB4717B1E2c8Bd4";     // VehicleRegistry, LUKSO
+  const CAR_FACTORY = "0x0680Cb113E7A11513E60fA970081bEC95D33C5E7";      // ServiceRegistryFactory, LUKSO
+  const CAR_ISSUER_ROLES = [4, 5];                                         // ServiceRoles: DEALER, MANUFACTURER
+  const ownsCar = (tokenId, account) => ({ contract: CAR_VEHICLES, call: "tokenOwnerOf(bytes32)", returns: "address", args: [tokenId], equals: account });
+
   const PROJECTS = [
     {
       id: "traceability",
@@ -236,10 +244,68 @@
       },
       contracts: [],
     },
+    {
+      id: "cartrace",
+      name: "CarTrace",
+      sites: ["cartrace.chainintegrate.it"],
+      signIn: { header: "Ethereum account", statement: (s) => (s === "Sign in to CarTrace."
+        ? T("Conferma che sei tu, per accedere a CarTrace.", "Confirm it is you, to sign in to CarTrace.") : null) },
+      typed: {
+        domain: { name: "MyCarBookServiceRegistry", version: "1" },
+        note: T("Con questa conferma autorizzi questa operazione del tuo registro; la registra il servizio CarTrace.", "With this confirmation you authorize this operation of your register; CarTrace's service records it."),
+        maxValidity: 7 * 24 * 3600, maxAhead: 10 * 60,
+        // The register's owner only, from an administrator's computer (the register checks it too: isAdministrator).
+        signer: "admin",
+        madeBy: { factory: CAR_FACTORY, check: "isRegistry(address)" },
+        chainIds: [MAINNET],
+        types: {
+          RecordService: { fields: "address signer,bytes32 payloadHash,uint256 nonce,uint256 validFrom,uint256 deadline", self: "signer", active: true,
+            describe: () => T("Registra un intervento firmato (o una correzione) nel tuo registro", "Record a signed service (or a correction) in your register") },
+          ShareRecordKey: { fields: "address signer,bytes32 recordId,bytes32 wrapHash,uint256 nonce,uint256 validFrom,uint256 deadline", self: "signer",
+            describe: () => T("Consegna al proprietario dell'auto la chiave di un intervento", "Give the car's owner the key of a service record") },
+          IssueVehicle: { fields: "address signer,bytes32 vehicleId,bytes32 contentHash,bytes32 recordRefHash,uint256 nonce,uint256 validFrom,uint256 deadline", self: "signer", active: true,
+            needs: (registry) => [{ contract: CAR_FACTORY, call: "roleOf(address)", returns: "uint8", args: [registry], oneOf: CAR_ISSUER_ROLES }],
+            describe: () => T("Emetti il libretto certificato di un'auto", "Issue a car's certified logbook") },
+          SetOperator: { fields: "address operator,bool enabled,uint256 nonce,uint256 validFrom,uint256 deadline",
+            describe: (m) => Object.assign(m.enabled ? T(`Autorizza il telefono ${short(m.operator)} a registrare per te`, `Authorize the phone ${short(m.operator)} to record for you`)
+              : T(`Revoca il telefono ${short(m.operator)}`, `Revoke the phone ${short(m.operator)}`), { sensitive: true }) },
+          TransferOwnership: { fields: "address newOwner,uint256 nonce,uint256 validFrom,uint256 deadline",
+            describe: (m) => Object.assign(T(`Cedi il registro all'account ${short(m.newOwner)} (effettivo dopo 3 giorni)`, `Hand the register over to the account ${short(m.newOwner)} (effective after 3 days)`), { sensitive: true }) },
+          CancelOwnershipTransfer: { fields: "address pendingOwner,uint256 nonce,uint256 validFrom,uint256 deadline",
+            describe: () => T("Annulla la cessione del registro", "Cancel handing the register over") },
+          AcceptOwnership: { fields: "address newOwner,uint256 nonce,uint256 validFrom,uint256 deadline", self: "newOwner",
+            describe: () => T("Ricevi il registro ceduto al tuo account", "Receive the register handed over to your account") },
+          CancelNonces: { fields: "address signer,uint256[] nonces,uint256 nonce,uint256 validFrom,uint256 deadline", self: "signer",
+            describe: (m) => T(`Annulla ${count(m.nonces.length, "firma", "firme")} non ancora ${m.nonces.length === 1 ? "inviata" : "inviate"}`,
+              `Cancel ${count(m.nonces.length, "signature", "signatures")} not sent yet`) },
+        },
+      },
+      contracts: [
+        // The clients' cars: the account's own calls, through the account service's relay. `admin`: only from an
+        // administrator's computer (offering or receiving a car), so not in an access key's allowed calls either.
+        { chainId: MAINNET, address: CAR_VEHICLES, kind: "vehicles", where: T("Libretto delle auto di CarTrace.", "CarTrace's car logbook."), functions: {
+          "mint(bytes32,bytes32,bytes)": () => T("Aggiungi un'auto al tuo libretto", "Add a car to your logbook"),
+          "updateRecord(bytes32,bytes32,bytes)": { needs: (a, account) => [ownsCar(a[0], account)],
+            describe: () => T("Aggiorna la scheda della tua auto", "Update your car's details") },
+          "logEntry(bytes32,bytes32,bytes32,bytes)": { needs: (a, account) => [ownsCar(a[0], account)],
+            describe: () => T("Aggiungi una voce al libretto della tua auto", "Add an entry to your car's logbook") },
+          "offerTransfer(bytes32,address)": { admin: true, needs: (a, account) => [ownsCar(a[0], account)],
+            check: (a, account) => (BigInt(a[1]) === 0n || ethers.getAddress(a[1]) === ethers.getAddress(account) || ethers.getAddress(a[1]) === CAR_VEHICLES ? "recipient" : null),
+            describe: (a) => Object.assign(T(`Offri la tua auto all'account ${short(a[1])}`, `Offer your car to the account ${short(a[1])}`), { sensitive: true }) },
+          "cancelTransferOffer(bytes32)": { needs: (a, account) => [ownsCar(a[0], account)],
+            describe: () => T("Annulla l'offerta della tua auto", "Cancel your car's offer") },
+          "acceptTransfer(bytes32)": { admin: true,
+            needs: (a, account) => [{ contract: CAR_VEHICLES, call: "pendingTransferOf(bytes32)", returns: "address", args: [a[0]], equals: account }],
+            describe: () => T("Ricevi l'auto offerta al tuo account", "Receive the car offered to your account") },
+        } },
+      ],
+    },
   ];
 
   // Selectors of each contract's functions, computed once.
   for (const p of PROJECTS) for (const c of p.contracts) {
+    // A function is its description, or { describe, needs, check, admin }.
+    for (const [sig, f] of Object.entries(c.functions)) if (typeof f === "function") c.functions[sig] = { describe: f };
     c.iface = new ethers.Interface(Object.keys(c.functions).map((s) => `function ${s}`));
     if (c.address) c.address = ethers.getAddress(c.address);
     if (c.madeBy) c.madeBy.factory = ethers.getAddress(c.madeBy.factory);
@@ -311,14 +377,22 @@
     const iat = Date.parse(m.fields["Issued At"]);
     if (isNaN(iat) || Math.abs(iat - Date.now()) > 15 * 60000) return fail("not_now");
     if (m.fields["Not Before"] !== undefined) { const nbf = Date.parse(m.fields["Not Before"]); if (isNaN(nbf) || nbf > Date.now() + 15 * 60000) return fail("not_now"); }
-    if (exp !== null && exp > Date.now() + 7 * 24 * 3600000) return fail("deadline_too_far");
+    // At most 7 days from when it was issued (CarTrace's are exactly 7 days), and so at most 7 days and the 15
+    // minutes' clock difference from now.
+    if (exp !== null && (exp - iat > 7 * 24 * 3600000 || exp > Date.now() + 7 * 24 * 3600000 + 15 * 60000)) return fail("deadline_too_far");
     const said = project.signIn.statement(m.statement);
     if (!said) return fail("not_in_catalog");
     const lines = [said];
     if (exp) {
       const d = new Date(exp);
-      const hm = (loc) => d.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" });
-      lines.push(T(`Valida fino alle ${hm("it-IT")}.`, `Valid until ${hm("en-GB")}.`));
+      // Later than tomorrow: the day too (CarTrace's sign-in lasts 7 days).
+      if (exp - Date.now() > 20 * 3600000) {
+        const f = (loc) => d.toLocaleString(loc, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+        lines.push(T(`Valida fino al ${f("it-IT")}.`, `Valid until ${f("en-GB")}.`));
+      } else {
+        const hm = (loc) => d.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" });
+        lines.push(T(`Valida fino alle ${hm("it-IT")}.`, `Valid until ${hm("en-GB")}.`));
+      }
     }
     return { ok: true, project: project.id, kind: "signIn", digest: ethers.hashMessage(text), title: T(`Accesso a ${project.name}`, `Sign in to ${project.name}`), lines, needs: [] };
   }
@@ -382,7 +456,9 @@
       ok: true, project: project.id, kind: "typedData", digest,
       title: T(`${project.name}: richiesta da firmare`, `${project.name}: a request to sign`),
       lines, note: spec.note || null, signer: spec.signer || null,
-      needs: [{ factory: spec.madeBy.factory, check: spec.madeBy.check, address: registry }],
+      needs: [{ factory: spec.madeBy.factory, check: spec.madeBy.check, address: registry },
+        ...(kind.active ? [{ factory: spec.madeBy.factory, check: "isActive(address)", address: registry }] : []),
+        ...(kind.needs ? kind.needs(registry, msg) : [])],
       // Values to read from the registry for the precise description, when the caller has not given them yet
       // (UPCatalog.readCurrent, then typedData again with ctx.current).
       reads: current === undefined || current === null ? (reads.length ? [{ address: registry, keys: reads }] : []) : [],
@@ -393,7 +469,8 @@
   // Transactions (the account calls a project's contract; value always 0).
   // ---------------------------------------------------------------------------------------------------------
 
-  function call({ chainId, to, data, value = 0n }, project = null) {
+  // `account`: the account the call is from (its on-chain checks name it).
+  function call({ chainId, to, data, value = 0n, account }, project = null) {
     if (!ethers.isAddress(to || "") || !ethers.isHexString(data) || data.length < 10) return fail("payload");
     if (BigInt(value || 0) !== 0n) return fail("value");
     const target = ethers.getAddress(to);
@@ -408,12 +485,19 @@
       try { args = c.iface.decodeFunctionData(fn, data); } catch (e) { return fail("payload"); }
       // The call must be exactly the encoding of its arguments (no trailing bytes).
       if (c.iface.encodeFunctionData(fn, args).toLowerCase() !== data.toLowerCase()) return fail("payload");
+      const f = c.functions[fn.format("sighash")];
       const needs = c.madeBy ? [{ factory: c.madeBy.factory, check: c.madeBy.check, address: target }] : [];
+      if (f.needs || f.check) {
+        if (!account || !ethers.isAddress(account)) return fail("other_account");
+        const bad = f.check ? f.check(args, account) : null;
+        if (bad) return fail(bad);
+        if (f.needs) needs.push(...f.needs(args, ethers.getAddress(account)));
+      }
       return {
         ok: true, project: p.id, kind: "call", fn: fn.format("sighash"),
         title: T(`${p.name}: operazione`, `${p.name}: operation`),
-        lines: [c.functions[fn.format("sighash")](args), T(c.kind === "factory" ? "Contratto del progetto." : `Registro ${short(target)}.`, c.kind === "factory" ? "The project's contract." : `Registry ${short(target)}.`)],
-        needs,
+        lines: [f.describe(args), c.where || T(c.kind === "factory" ? "Contratto del progetto." : `Registro ${short(target)}.`, c.kind === "factory" ? "The project's contract." : `Registry ${short(target)}.`)],
+        needs, signer: f.admin ? "admin" : null,
       };
     }
     return fail("not_in_catalog");
@@ -434,11 +518,22 @@
   // The on-chain checks: each { factory, check: "isRegistry(address)", address } must answer true. false when one
   // answers no (or the contract refuses the question); throws when the network cannot be read, so the caller can
   // try another node or say so.
+  // Two kinds: { factory, check, address } must answer true; { contract, call, returns, args } must answer `equals`
+  // (an address) or one of `oneOf` (numbers).
   async function verifyNeeds(provider, needs) {
     for (const n of needs || []) {
-      const f = new ethers.Contract(n.factory, [`function ${n.check} view returns (bool)`], provider);
       let ok = false;
-      try { ok = await f.getFunction(n.check)(n.address); }
+      try {
+        if (n.factory) {
+          const f = new ethers.Contract(n.factory, [`function ${n.check} view returns (bool)`], provider);
+          ok = (await f.getFunction(n.check)(n.address)) === true;
+        } else {
+          const c = new ethers.Contract(n.contract, [`function ${n.call} view returns (${n.returns})`], provider);
+          const v = await c.getFunction(n.call)(...n.args);
+          if (n.equals !== undefined) ok = ethers.isAddress(v) && ethers.getAddress(v) === ethers.getAddress(n.equals);
+          else if (n.oneOf) ok = n.oneOf.includes(Number(v));
+        }
+      }
       catch (e) { if (e && (e.code === "CALL_EXCEPTION" || e.code === "BAD_DATA")) ok = false; else throw e; }
       if (ok !== true) return false;
     }
@@ -456,6 +551,7 @@
     for (const p of PROJECTS) for (const c of p.contracts) {
       if (c.chainId !== Number(chainId)) continue;
       for (const f of Object.keys(c.functions)) {
+        if (c.functions[f].admin) continue; // an administrator's only: never an access key's
         const e = ethers.concat(["0x00000002", c.address || ANY_ADDRESS, "0xffffffff", c.iface.getFunction(f).selector]).toLowerCase();
         if (!out.includes(e)) out.push(e);
       }

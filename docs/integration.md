@@ -1,7 +1,7 @@
 # The extension as the access to ChainIntegrate's projects
 
-**State: extension 0.6.1, 2026-11-20.** On LUKSO mainnet. Served projects: GasTrace (the gas cylinder registry),
-TraceabilityRegistry, Supplier Trust Registry. What is open: [../BACKLOG.md](../BACKLOG.md).
+**State: extension 0.6.2, 2026-12-14.** On LUKSO mainnet. Served projects: GasTrace (the gas cylinder registry),
+CarTrace (the car logbook), TraceabilityRegistry, Supplier Trust Registry. What is open: [../BACKLOG.md](../BACKLOG.md).
 
 Decisions of the maintainer: live tests on LUKSO mainnet with ChainIntegrate's own demo accounts (costs are
 negligible), no Testnet deployments of the projects; no budget per project or account (today only ChainIntegrate's
@@ -37,6 +37,9 @@ Cross_Chain's UP Wallet. The client never sees LYX, gas, hex data they must chec
 |---|---|---|---|---|
 | **GasTrace** (gas-cylinder-registry) | `gastrace.chainintegrate.it` | the registry's owner (the supplier's account), from an administrator's computer only (section 7) | EIP-712, version 2 of the registries: `SetOperator` (authorize / revoke a driver's phone), `SetData` (counterparties, settings, a new data key; values encrypted), `TransferOwnership` (completed after 3 days) / `CancelOwnershipTransfer` / `AcceptOwnership` (to this account), `RecordDocument` (the owner's own corrections), `CancelNonces` (the owner's own requests); each with `validFrom` and `deadline`; domain `GasCylinderRegistry` `2`, registries made by the factory V2 `0xd60146C03f288fCeEEdB90731f162fF57F7ebdd2` | the project's relayer (`/gcr/`) |
 | | | drivers | their own app and phone key: **not the extension** (a `RecordDocument` signed for another key is refused) | the project's relayer |
+| **CarTrace** (MyCarBookService) | `cartrace.chainintegrate.it` | the car's owner (any computer of the account) | sign-in "Sign in to CarTrace." (EIP-4361, valid 7 days from `Issued At`) | — |
+| | | | the car's owner: on the vehicles' register `0x7dEba0721335F97c25A48ad86bB4717B1E2c8Bd4`, `mint`, `updateRecord`, `logEntry`, `cancelTransferOffer` (any computer), `offerTransfer`, `acceptTransfer` (an administrator's computer only, not in an access key's allowed calls); on-chain checks: `tokenOwnerOf(tokenId)` is the account, `pendingTransferOf(tokenId)` is the account for `acceptTransfer`; an offer's recipient neither nobody nor the account | the account service |
+| | | a business register's owner, from an administrator's computer only | EIP-712 `RecordService`, `ShareRecordKey`, `IssueVehicle`, `SetOperator`, `TransferOwnership`, `CancelOwnershipTransfer`, `AcceptOwnership`, `CancelNonces`; domain `MyCarBookServiceRegistry` `1`, registers made by the factory `0x0680Cb113E7A11513E60fA970081bEC95D33C5E7` (`isRegistry`; `isActive` for `RecordService` and `IssueVehicle`; `roleOf` dealer or manufacturer for `IssueVehicle`); `validFrom`/`deadline` as GasTrace's; `signer`/`newOwner` the account itself. `SetData` not yet | CarTrace's relayer |
 | **TraceabilityRegistry** | `traceability.chainintegrate.it` | the client company's account | SIWE messages (sign-in, signed details for pinning metadata, library reads) | — |
 | | | | factory `deployRegistry` (`0x54C3A7C31C4eCA1f1997f5E6f19197f3A82b88a3`); on registries made by it: `mintRawMaterialLot(Batch)`, `mintProductionBatch`, `invalidateEntry`, `setDocumentHash(Batch)`, `correctDocumentHash`, `setRegistryMetadata`, `addDelegate`, `removeDelegate` | the account service |
 | **Supplier Trust Registry** | `supplier-trust-registry.chainintegrate.it` | the client company's account | sign-in message for the upload service | — |
@@ -44,7 +47,9 @@ Cross_Chain's UP Wallet. The client never sees LYX, gas, hex data they must chec
 
 ChainIntegrate's own administration (Supplier Trust `setTierLimits`, `addMembershipContract`,
 `removeMembershipContract`, `setData`, `setDataForTokenId`; TraceabilityRegistry `setSector`,
-`setMembershipCorporate`, `setRegistryAdmin`) is **never in a client's catalog**.
+`setMembershipCorporate`, `setRegistryAdmin`; CarTrace's factory `createRegistry`, `setActiveUntil`,
+`setVehicleRegistry`, `transferOwnership` and vehicles' register `setFactory`, `setArbiter`, `arbitrate`,
+`setVerifiedToken`, `setData*`, `transferOwnership`) is **never in a client's catalog**.
 
 ## 4. How a page finds the extension
 
@@ -90,7 +95,11 @@ needs, digest }`: `title` and `lines` in Italian and English, `needs` the on-cha
   `CancelNonces.signer`).
 - **Transactions** (`eth_sendTransaction`): the target (a fixed contract, or "a registry made by the factory X",
   checked on the network), the functions allowed, value always 0, the call exactly the encoding of its arguments;
-  the description built from the decoded arguments ("Record 2 raw material lots").
+  the description built from the decoded arguments ("Record 2 raw material lots"). A function may also ask for
+  on-chain values about the account (CarTrace: the car is the account's, `tokenOwnerOf`; the offer is to the
+  account, `pendingTransferOf`), check its arguments (an offer's recipient), or be an administrator's only
+  (`admin`: the window asks for an administrator's computer, and the function is left out of an access key's
+  allowed calls, so the account refuses it too). The relay checks the same, with the account it is for.
 
 The descriptions say what the operation does, never costs or payments, and no crypto term: a unit test checks every
 description in both languages.

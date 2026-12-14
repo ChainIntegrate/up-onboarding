@@ -339,6 +339,8 @@ async function verify(page, file, pw) {
   // This computer's permissions on the account, as the confirmation window reads them for GasTrace (administrator).
   const GET_DATA = new ethers.Interface(["function getData(bytes32) view returns (bytes)"]);
   let myPerms = ethers.zeroPadValue(ethers.toBeHex(UPRelay.ADMIN_PERMS), 32);
+  const CAR_VEHICLES = "0x7dEba0721335F97c25A48ad86bB4717B1E2c8Bd4", CARTOK = ethers.id("car-1");
+  const CAR_V = new ethers.Interface(["function tokenOwnerOf(bytes32) view returns (address)", "function updateRecord(bytes32,bytes32,bytes)", "function offerTransfer(bytes32,address)", "function mint(bytes32,bytes32,bytes)"]);
   let rpcOrigins = new Set();
   const answerRpc = (who) => (r) => {
     rpcSeen[who]++;
@@ -353,6 +355,11 @@ async function verify(page, file, pw) {
     } else if (q.method === "eth_call" && q.params[0].data.startsWith(GET_DATA.getFunction("getData").selector)) {
       const [k] = GET_DATA.decodeFunctionData("getData", q.params[0].data);
       result = GET_DATA.encodeFunctionResult("getData", [ethers.getAddress(q.params[0].to) === UP && k.toLowerCase() === UPRelay.permKey(code) ? myPerms : "0x"]);
+    } else if (q.method === "eth_call" && ethers.getAddress(q.params[0].to) === CAR_VEHICLES) {
+      // CarTrace's vehicles: the account owns CARTOK only
+      const [id] = CAR_V.decodeFunctionData("tokenOwnerOf", q.params[0].data);
+      if (id !== CARTOK) return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ jsonrpc: "2.0", id: q.id, error: { code: 3, message: "execution reverted", data: "0x" } }) });
+      result = CAR_V.encodeFunctionResult("tokenOwnerOf", [UP]);
     } else if (q.method === "eth_call") { const a = IS_REG.decodeFunctionData("isRegistry", q.params[0].data)[0]; result = ethers.zeroPadValue(a === REG ? "0x01" : "0x00", 32); }
     r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ jsonrpc: "2.0", id: q.id, result }) });
   };
@@ -554,9 +561,57 @@ async function verify(page, file, pw) {
   await w.close();
   await gt.close();
 
+  // ---- CarTrace: its sign-in, a car's operation through the service, offering a car from an administrator's computer only
+  {
+    const CT = "https://cartrace.chainintegrate.it";
+    await ctx.route(CT + "/**", (r) => r.fulfill({ status: 200, contentType: "text/html", body: SITE_HTML }));
+    const ct = await ctx.newPage();
+    await ct.goto(CT + "/app.html");
+    await ct.waitForFunction(() => window.got.length > 0, null, { timeout: 10000 });
+    const askCt = (method, params) => ct.evaluate(([m, p]) => window.got[0].provider.request({ method: m, params: p }).then((r) => ({ r }), (e) => ({ e: { code: e.code, message: e.message } })), [method, params]);
+    pop = ctx.waitForEvent("page"); pending = askCt("eth_requestAccounts", []);
+    w = await pop; await w.waitForSelector("#ok:not([hidden])"); await w.click("#ok");
+    check(JSON.stringify((await pending).r) === JSON.stringify([UP]), "CarTrace: the page connects to the account");
+    const iat = new Date(), ctMsg = `cartrace.chainintegrate.it wants you to sign in with your Ethereum account:\n${UP}\n\nSign in to CarTrace.\n\nURI: https://cartrace.chainintegrate.it\nVersion: 1\nChain ID: 42\nNonce: ${"cd".repeat(12)}\nIssued At: ${iat.toISOString()}\nExpiration Time: ${new Date(iat.getTime() + 7 * 86400000).toISOString()}`;
+    pop = ctx.waitForEvent("page"); pending = askCt("personal_sign", [ethers.hexlify(ethers.toUtf8Bytes(ctMsg)), UP]);
+    w = await pop; await w.waitForSelector("#ok:not([hidden])");
+    check(/Conferma che sei tu, per accedere a CarTrace/.test(await w.textContent("#what")) && /Valida fino al/.test(await w.textContent("#what")), "CarTrace: the sign-in in plain words, valid 7 days");
+    await plainWords(w, "CarTrace sign-in");
+    await w.fill("#pw", PW); await w.click("#ok");
+    check(ethers.recoverAddress(ethers.hashMessage(ctMsg), (await pending).r) === code, "CarTrace: the sign-in is signed with this computer's key");
+    // a car's operation through the service (the car is the account's: checked on the network)
+    sent.length = 0;
+    pop = ctx.waitForEvent("page"); pending = askCt("eth_sendTransaction", [{ from: UP, to: CAR_VEHICLES, data: CAR_V.encodeFunctionData("updateRecord", [CARTOK, ethers.id("c"), "0x12"]) }]);
+    w = await pop; await w.waitForSelector("#ok:not([hidden])");
+    check(/Aggiorna la scheda della tua auto/.test(await w.textContent("#what")), "CarTrace: updating a car is described");
+    await plainWords(w, "CarTrace operation");
+    await w.fill("#pw", PW); await w.click("#ok");
+    const ctRes = await pending, ctOp = sent.find((x) => x[0] === "relay");
+    check(ctRes.r === "0x01" && ctOp && UPRelay.check(ctOp[1].payload, { signer: code, chainId: 42, account: UP }).ok, "CarTrace: the car's operation goes through the service");
+    // a car that is not the account's: refused on confirming
+    pop = ctx.waitForEvent("page"); pending = askCt("eth_sendTransaction", [{ from: UP, to: CAR_VEHICLES, data: CAR_V.encodeFunctionData("updateRecord", [ethers.id("car-2"), ethers.id("c"), "0x12"]) }]);
+    w = await pop; await w.waitForSelector("#ok:not([hidden])");
+    await w.fill("#pw", PW); await w.click("#ok");
+    check((await pending).e.code === 4100, "CarTrace: a car that is not the account's is refused");
+    await w.close();
+    // from an access computer: offering a car is refused, adding one is not
+    myPerms = ethers.zeroPadValue(ethers.toBeHex(UPRelay.ACCESS_PERMS), 32);
+    pop = ctx.waitForEvent("page"); pending = askCt("eth_sendTransaction", [{ from: UP, to: CAR_VEHICLES, data: CAR_V.encodeFunctionData("offerTransfer", [CARTOK, NEWPC]) }]);
+    w = await pop; await w.waitForSelector("#box.warn", { timeout: 15000 });
+    check(/solo da un computer amministratore/.test(await w.textContent("#title")) && /admin_only/.test((await pending).e.message), "CarTrace: offering a car from an access computer is refused");
+    await w.close();
+    pop = ctx.waitForEvent("page"); pending = askCt("eth_sendTransaction", [{ from: UP, to: CAR_VEHICLES, data: CAR_V.encodeFunctionData("mint", [ethers.id("VIN"), ethers.id("c"), "0x12"]) }]);
+    w = await pop; await w.waitForSelector("#ok:not([hidden])");
+    check(/Aggiungi un'auto al tuo libretto/.test(await w.textContent("#what")), "CarTrace: adding a car from an access computer is allowed");
+    await w.close(); await pending;
+    myPerms = ethers.zeroPadValue(ethers.toBeHex(UPRelay.ADMIN_PERMS), 32);
+    await ct.close();
+  }
+
   // the site listed in the extension's page, and disconnected from there
   await page.reload(); await visible(page, "sitesBox");
-  check(/traceability\.chainintegrate\.it/.test(await page.textContent("#sitesList")) && /gastrace\.chainintegrate\.it/.test(await page.textContent("#sitesList")), "the extension's page lists the connected sites");
+  check(/traceability\.chainintegrate\.it/.test(await page.textContent("#sitesList")) && /gastrace\.chainintegrate\.it/.test(await page.textContent("#sitesList")) && /cartrace\.chainintegrate\.it/.test(await page.textContent("#sitesList")), "the extension's page lists the connected sites");
+  await page.click("#sitesList button"); await page.waitForFunction(() => document.querySelectorAll("#sitesList button").length === 2);
   await page.click("#sitesList button"); await page.waitForFunction(() => document.querySelectorAll("#sitesList button").length === 1);
   await page.click("#sitesList button");
   await page.waitForFunction(() => /Nessun sito/.test(document.querySelector("#sitesList").textContent));

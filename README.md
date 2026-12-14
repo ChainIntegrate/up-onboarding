@@ -9,8 +9,8 @@ as LUKSO's relayer does for Universal Everything: it creates the account with an
 operation. The account belongs to the client: the keys written in it are theirs, created on their computers, and
 ChainIntegrate holds no key and no permission on it.
 
-The same browser extension is then the client's access to ChainIntegrate's projects (GasTrace, TraceabilityRegistry,
-Supplier Trust Registry): each request of a project's page is confirmed in the extension's own window, in plain
+The same browser extension is then the client's access to ChainIntegrate's projects (GasTrace, CarTrace,
+TraceabilityRegistry, Supplier Trust Registry): each request of a project's page is confirmed in the extension's own window, in plain
 words, and ChainIntegrate's service sends the operations and pays for them.
 
 **Status: 0.6 on LUKSO mainnet**, used with ChainIntegrate's own demo accounts. An independent technical review of

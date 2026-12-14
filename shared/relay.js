@@ -167,14 +167,15 @@
 
   // { ok: true, items: [{ op: "profile", url } | { op: "deviceName", name } | { op: "addDevice", … } |
   //   { op: "removeDevice", … }] } or { ok: false, error }.
-  function check(payload, { signer, chainId } = {}) {
+  // `account`: the account the payload is for (a catalog's call may check it on the network, e.g. a car it owns).
+  function check(payload, { signer, chainId, account } = {}) {
     const d = decode(payload);
     if (!d) return { ok: false, error: "payload" };
     if (d.fn === "execute") {
       const cat = catalog();
       if (!cat || d.call.operation !== 0n) return { ok: false, error: "not_in_catalog" };
       if (UP.encodeFunctionData("execute", [d.call.operation, d.call.target, d.call.value, d.call.data]).toLowerCase() !== String(payload).toLowerCase()) return { ok: false, error: "payload" };
-      const c = cat.call({ chainId, to: d.call.target, data: d.call.data, value: d.call.value });
+      const c = cat.call({ chainId, to: d.call.target, data: d.call.data, value: d.call.value, account });
       if (!c.ok) return c;
       return { ok: true, items: [{ op: "project", project: c.project, fn: c.fn, target: ethers.getAddress(d.call.target) }], needs: c.needs, said: c };
     }

@@ -519,7 +519,7 @@ function makeService(cfg) {
     if (start > now + 60n || end <= now || end > now + 3600n) throw new HttpError(400, "bad_request", { problems: ["validity"] });
     const digest = UPRelay.digest({ chainId: cfg.chainId, keyManager, nonce, validity, value: 0n, payload });
     const signer = ethers.recoverAddress(digest, signature);
-    const allowed = UPRelay.check(payload, { signer, chainId: cfg.chainId });
+    const allowed = UPRelay.check(payload, { signer, chainId: cfg.chainId, account });
     if (!allowed.ok) throw new HttpError(400, "not_allowed", { reason: allowed.error });
     // A device authorized or revoked: checked against the account's current list of keys, and the payload must be
     // exactly the one shared/relay.js builds from it (nothing else written).

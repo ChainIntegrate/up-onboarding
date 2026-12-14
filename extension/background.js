@@ -107,7 +107,7 @@ function precheck(project, account, chainId, origin, method, params) {
     if (tx.data === undefined && tx.input !== undefined) tx.data = tx.input;
     let value;
     try { value = BigInt(tx.value || 0); } catch (e) { return { error: refused("value") }; }
-    const r = UPCatalog.call({ chainId, to: tx.to, data: tx.data, value }, project);
+    const r = UPCatalog.call({ chainId, to: tx.to, data: tx.data, value, account }, project);
     return r.ok ? { ok: true } : { error: refused(r.error) };
   }
   return { error: ERR.unsupported };

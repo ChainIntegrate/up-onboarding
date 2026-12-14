@@ -24,6 +24,10 @@ and conversations that cite them stay readable.
 16. **The Android app** ([android/](android/)): the same flows as the extension on the phone, its key in the
     Android Keystore. The creation's "device" role is ready for it (item 10); it joins an existing account as a
     second computer does (0.5.0).
+20. **CarTrace: 10 cars for a private client** (asked 2026-12-14). CarTrace's server limits a private client to 10
+    cars by VIN, but `mint` and `acceptTransfer` go through the relay: a check `balanceOf(account) < 10`, unless the
+    account owns an active register of CarTrace's factory, needs the factory's answer for "registers of this owner".
+    Not done: to define with CarTrace's conversation (a getter on the factory, or the limit in the contract).
 18. **The Chrome Web Store** (even unlisted): Chrome then verifies the extension's files, updates it and syncs it
     between the client's computers. The extension's ID is already fixed for it (`manifest.json` `key`). Also asked by
     the review of 2026-11-20 before real data (X-04, accepted until the clients are many).
@@ -64,6 +68,27 @@ and conversations that cite them stay readable.
 - Nothing yet.
 
 ## Release history
+
+### 0.6.2 (2026-12-14)
+
+CarTrace in the catalog (asked from CarTrace's conversation, 2026-12-14; contracts in `ChainIntegrate/MyCarBookService`,
+`contracts/service/`):
+- its site `cartrace.chainintegrate.it`; the sign-in "Sign in to CarTrace." from any computer of the account, valid up
+  to 7 days from its `Issued At` (the check now counts the 7 days from `Issued At`, so a server a little ahead of the
+  computer's clock is fine; the window shows the day when it lasts more than a day);
+- the vehicles' register `0x7dEba0721335F97c25A48ad86bB4717B1E2c8Bd4` through the account service's relay: `mint`,
+  `updateRecord`, `logEntry`, `cancelTransferOffer`, and, from an administrator's computer only, `offerTransfer`,
+  `acceptTransfer` (left out of an access key's allowed calls: existing access computers show "Update"); checked on
+  the network: the car is the account's, the offer is to the account; an offer's recipient neither nobody nor the
+  account nor the register;
+- the businesses' registers (factory `0x0680Cb113E7A11513E60fA970081bEC95D33C5E7`, domain `MyCarBookServiceRegistry`
+  `1`): `RecordService`, `ShareRecordKey`, `IssueVehicle`, `SetOperator`, `TransferOwnership`,
+  `CancelOwnershipTransfer`, `AcceptOwnership`, `CancelNonces`, for the register's owner from an administrator's
+  computer; active register for `RecordService` and `IssueVehicle`, a dealer's or manufacturer's for `IssueVehicle`.
+  `SetData` waits for the businesses' data keys.
+- The catalog's engine: a function may be an administrator's only, check its arguments, and ask for on-chain values
+  about the account (`verifyNeeds`: `equals` an address, `oneOf` numbers); `UPCatalog.call` and `UPRelay.check` take
+  the account. Tests: `test/unit/cartrace.test.js`, and CarTrace's page in `test/extension.js`.
 
 ### 0.6.1 (released 2026-11-20)
 

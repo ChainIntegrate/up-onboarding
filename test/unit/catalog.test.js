@@ -199,8 +199,9 @@ const sample = (p) => {
 test("no crypto term, cost or payment in any description of the catalog, in both languages", () => {
   const texts = [];
   for (const p of C.PROJECTS) {
-    for (const c of p.contracts) for (const [sig, describe] of Object.entries(c.functions)) {
+    for (const c of p.contracts) for (const [sig, { describe }] of Object.entries(c.functions)) {
       const args = c.iface.getFunction(sig).inputs.map(sample);
+      if (c.where) texts.push(c.where);
       texts.push(describe(args));
       if (sig.startsWith("addEvaluation")) texts.push(describe([ethers.ZeroHash, 1n, 1n, ethers.ZeroHash, "x", true, 0n]));
     }
@@ -209,8 +210,8 @@ test("no crypto term, cost or payment in any description of the catalog, in both
         if (k.setData) continue;
         const msg = { operator: account, enabled: true, newOwner: account, pendingOwner: account, signer: account, payloadHash: ethers.ZeroHash, nonces: [1n, 2n], nonce: 0n, validFrom: 0n, deadline: 1n };
         texts.push(k.describe(msg));
-        if (type === "CancelNonces") texts.push(k.describe({ ...msg, nonces: [1n] }));
         if (type === "SetOperator") texts.push(k.describe({ ...msg, enabled: false }));
+        if (type === "CancelNonces") texts.push(k.describe({ ...msg, nonces: [1n] }));
       }
       texts.push(p.typed.note);
       for (const c of SETDATA_CASES()) { const r = C.typedData(p, c.typed, { account, chainId: 42, current: c.current }); if (r.ok) texts.push(r.title, ...r.lines); }
@@ -325,7 +326,8 @@ test("an access key's allowed calls: every function of the catalog, CALL only, v
   const v = C.allowedCalls(42);
   const b = ethers.getBytes(v), entries = [];
   for (let i = 0; i < b.length;) { assert.strictEqual((b[i] << 8) | b[i + 1], 32); entries.push(ethers.hexlify(b.slice(i + 2, i + 34))); i += 34; }
-  const fns = C.PROJECTS.flatMap((p) => p.contracts.flatMap((c) => Object.keys(c.functions).map((f) => ({ c, sel: ethers.id(f).slice(0, 10) }))));
+  // An administrator's only functions (CarTrace's offering and receiving a car) are never an access key's.
+  const fns = C.PROJECTS.flatMap((p) => p.contracts.flatMap((c) => Object.keys(c.functions).filter((f) => !c.functions[f].admin).map((f) => ({ c, sel: ethers.id(f).slice(0, 10) }))));
   assert.strictEqual(entries.length, fns.length);
   for (const { c, sel } of fns) {
     const want = ("0x00000002" + (c.address || "0xffffffffffffffffffffffffffffffffffffffff").slice(2) + "ffffffff" + sel.slice(2)).toLowerCase();

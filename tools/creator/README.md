@@ -45,7 +45,7 @@ ChainIntegrate have **no key and no permission** on the accounts: they belong to
 **Relay** (`/api/relay`, LSP25 `executeRelayCall`, `shared/relay.js`). Allowed, whoever signs:
 - the profile (an IPFS VerifiableURI) and the signer's own name;
 - a call in the projects' catalog (`shared/catalog.js`: `execute(CALL, target, 0, data)`), with its on-chain checks
-  (e.g. "a registry made by the project's factory");
+  (e.g. "a registry made by the project's factory", "a car this account owns");
 - a computer authorized or revoked (`UPRelay.addDevice`, `removeDevice`): checked against the account's current
   list of keys on the network and rebuilt byte for byte (an access with its allowed calls, the catalog's on the
   service's network; a revocation as 0.5.x built it, without clearing the allowed calls, is still accepted); a key

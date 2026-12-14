@@ -88,7 +88,7 @@
       const data = tx.data !== undefined ? tx.data : tx.input;
       let value;
       try { value = BigInt(tx.value || 0); } catch (e) { return { error: "value" }; }
-      const r = UPCatalog.call({ chainId: req.chainId, to: tx.to, data, value }, project);
+      const r = UPCatalog.call({ chainId: req.chainId, to: tx.to, data, value, account: req.account }, project);
       return r.ok ? { ...r, call: { to: ethers.getAddress(tx.to), data } } : r;
     }
     return { error: "method" };
