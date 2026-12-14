@@ -106,7 +106,7 @@ load only their own scripts and ethers 6.13.4 from cdnjs with its integrity hash
 | `web/guida.html` | the client | The guide (screenshots in `web/guide/`, made by `tools/guide-screenshots.js` from the extension itself): installing, the access and the backup copy, the account, the projects' sites and the confirmation window, another computer, restoring, a lost computer, updates, safety; the names of the buttons as the extension shows them |
 | `web/privacy.html` | everyone | The privacy notice of the extension and the account service: the controller, the legal bases, what is kept and for how long, third parties, what becomes public |
 | `web/termini.html` | everyone | The terms of service, accepted in the extension before the creation (`UPRequest.TERMS`) |
-| `web/invites.html` | ChainIntegrate | Signs in (a SIWE message, an administrator key) with a ChainIntegrate account allowed by the service (`operators`), for 2 hours, makes an invitation (note, expiry) and gives the message to send the client, in Italian or English, with the link `…/#invito=<code>`; lists the codes and revokes an open one; not indexed |
+| `web/invites.html` | ChainIntegrate | Signs in (a SIWE message, any key the account accepts to sign) with a ChainIntegrate account allowed by the service (`operators`), for 2 hours, makes an invitation (note, expiry) and gives the message to send the client, in Italian or English, with the link `…/#invito=<code>`; lists the codes and revokes an open one; not indexed |
 | `web/operator.html` | ChainIntegrate | Creates an account by hand (a request file or filled in), with the operator's own wallet, and checks it; not indexed |
 
 ## Tests

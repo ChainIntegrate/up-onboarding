@@ -63,6 +63,14 @@ and conversations that cite them stay readable.
     administrator confirmation; such a page already holds the data password (X-03), and every change stays in the
     register's history and can be corrected. The fix is the same small one as N-01.
 
+## Decisions after 0.6.2
+
+- **The invitations page: any key the operator's account accepts to sign** (maintainer's decision, 2026-12-14, as
+  CarTrace's backend with `ADMIN_SIGNER_ADDRESS=any`): the Key Manager decides (SIGN, ERC-1271); a key no longer fit
+  is revoked on the account. UP Wallet's keys (not administrators) can then sign in. It reverses the administrator
+  requirement added for audit U-02; the rest of U-02 stays (SIWE bound to the site, 2-hour sessions for one browser,
+  an e-mail at each sign-in naming the key, the daily limit). No extension change: the service and the page only.
+
 ## Next extension version
 
 - Nothing yet.

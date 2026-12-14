@@ -534,7 +534,8 @@ async function waitFor(url, body) {
         const ch2 = await adm("challenge", { address: created }, PORT + 5);
         const no = await adm("session", { nonce: ch2.body.nonce, signature: stranger.signingKey.sign(ethers.hashMessage(ch2.body.message)).serialized }, PORT + 5);
         check(no.status === 401, "invitations: a key that is not the account's cannot sign in for it");
-        // an access key of the operator's account: its signature is the account's (SIGN), but it does not open the page
+        // a non-administrator key of the operator's account (UP Wallet's, for example): the Key Manager accepts its
+        // signature (SIGN), so it opens the page (maintainer's decision, 2026-12-14)
         const acc = ethers.Wallet.createRandom();
         check(await direct(admin, UPRelay.addDevice({ length: (await readP(admin.address)).keys.length, address: acc.address, role: "access", name: "Accesso operatore", chainId: 42 })), "invitations: (an access key on the operator's account)");
         const ch3 = await adm("challenge", { address: created }, PORT + 5);
@@ -545,7 +546,8 @@ async function waitFor(url, body) {
         check((await prov.getCode(stopAddr.up)) !== "0x" && stopEntry.state === "used" && !stopEntry.raw &&
           fs.readFileSync(path.join(dir, "data", "created.jsonl"), "utf8").includes(stopAddr.up), "creation stopped after signing: at the next start the same transaction is sent, the account listed, the code used (audit A18)");
         check((await lookDev(stopKey.address)).status === 200, "… and the client finds the account");
-        check(acs.status === 401 && acs.body.reason === "not_admin", "invitations: an access key of the operator's account cannot sign in (an administrator's key is needed)");
+        check(acs.status === 200 && acs.body.operator === created && /"key":"/.test(fs.readFileSync(path.join(dir, "data", "admin.jsonl"), "utf8").split("\n").filter(Boolean).pop()),
+          "invitations: any key the operator's account accepts (SIGN) signs in, recorded with the key that signed");
       } finally { svc2.kill(); }
     }
   } finally {

@@ -587,8 +587,9 @@ function makeService(cfg) {
   // ---- invitations from ChainIntegrate's page (web/invites.html), for the keys in `operators` only.
   // One signature opens a session of 2 hours, for that browser only (its address and user agent): the page asks a
   // challenge for its address, a sign-in message in the EIP-4361 (SIWE) format, so wallets check it comes from this
-  // site; the operator signs it (personal_sign, a key, or an account checked with ERC-1271 whose signing key must be
-  // one of its administrators, not an access); the service answers a session token kept in memory only. Each
+  // site; the operator signs it (personal_sign, a key, or an account checked with ERC-1271: whatever key the
+  // account's Key Manager accepts, SIGN, decides; a key no longer fit is revoked on the account, maintainer's
+  // decision 2026-12-14); the service answers a session token kept in memory only. Each
   // sign-in is written to admin.jsonl, and alert.js e-mails it; each action names its operator in the journal; a
   // daily limit on the codes made this way (audit U-02).
   const SESSION_MS = 2 * 3600000;
@@ -622,21 +623,17 @@ function makeService(cfg) {
     const ch = body && challenges.get(String(body.nonce || ""));
     if (ch) challenges.delete(String(body.nonce));
     if (!ch || Date.now() - ch.at > 5 * 60000) throw new HttpError(401, "challenge_expired");
-    let ok = false, notAdmin = false, signedBy = null;
+    let ok = false, signedBy = null;
     try {
       const sig = ethers.Signature.from(body.signature).serialized;
       const key = ethers.verifyMessage(ch.message, sig);
       if (key === ch.operator) { ok = true; signedBy = key; }
       else if ((await provider.getCode(ch.operator)) !== "0x") {
         const r = ERC1271.decodeFunctionResult("isValidSignature", await provider.call({ to: ch.operator, data: ERC1271.encodeFunctionData("isValidSignature", [ethers.hashMessage(ch.message), sig]) }))[0];
-        // The account accepts any of its keys with SIGN: only an administrator's key opens the page.
-        const pv = UP_DATA.decodeFunctionResult("getData", await provider.call({ to: ch.operator, data: UP_DATA.encodeFunctionData("getData", [UPRelay.permKey(key)]) }))[0];
-        const admin = pv && pv !== "0x" && (BigInt(pv) & 0x4n) !== 0n;
-        if (r === "0x1626ba7e" && !admin) notAdmin = true;
-        ok = r === "0x1626ba7e" && admin; signedBy = key;
+        ok = r === "0x1626ba7e"; signedBy = key;
       }
     } catch (e) { ok = false; }
-    if (!ok) { console.error(`invitations: a failed sign-in for ${ch.operator}${notAdmin ? " (a key that is not an administrator)" : ""}`); throw new HttpError(401, "bad_signature", notAdmin ? { reason: "not_admin" } : {}); }
+    if (!ok) { console.error(`invitations: a failed sign-in for ${ch.operator}`); throw new HttpError(401, "bad_signature"); }
     const token = crypto.randomBytes(32).toString("hex");
     sessions.set(token, { operator: ch.operator, until: Date.now() + SESSION_MS, browser: browserOf(ip, ua) });
     adminLog({ event: "signin", operator: ch.operator, key: signedBy });
