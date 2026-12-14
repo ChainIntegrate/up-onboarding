@@ -69,7 +69,7 @@ and conversations that cite them stay readable.
 
 ## Release history
 
-### 0.6.2 (2026-12-14)
+### 0.6.2 (released 2026-12-14)
 
 CarTrace in the catalog (asked from CarTrace's conversation, 2026-12-14; contracts in `ChainIntegrate/MyCarBookService`,
 `contracts/service/`):
