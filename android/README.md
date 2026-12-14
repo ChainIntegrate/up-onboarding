@@ -25,19 +25,27 @@ to the phone.
 
 ## Authorizing the phone
 
-The same flow as a second computer today (extension 0.5.0, "Authorize another computer"):
+The device that authorizes shows a QR, the phone scans it: nothing to type or copy.
 
-1. The client installs the app. It makes its key and shows **its code** (the key's address, grouped as the extension
-   shows it) and the same code as a **QR**. Neither is a secret.
-2. On a computer of the account that is an **administrator**, in the extension, "Authorize another computer": the
-   client types the code (or, later, scans the QR with the computer's camera), gives the phone a name ("Phone of
-   Mario") and chooses its role.
-3. The extension writes the permissions on the account through the service's relay (`UPRelay.addDevice`), the service
-   paying as for every other change. The client confirms with the computer's password or passkey.
-4. The app, waiting, asks the service which account its key belongs to (`/api/lookup`) and opens it.
+1. On a computer of the account that is an **administrator**, in the extension, "Add a phone": the client gives the
+   phone a name ("Phone of Mario") and chooses its role. The extension asks the service for a pairing (`/api/pair`)
+   and shows a **QR**: the service's address, the pairing's one-time id, the account's address.
+2. The client installs the app and opens it: it makes its key (below) and opens the camera. It scans the QR and
+   sends its key's address to the service under that pairing, signed with its key.
+3. The extension, waiting on the pairing, receives the phone's address. Both screens show the same **4-digit code**
+   (made from the phone's address and the pairing id): the client checks they match and confirms on the computer
+   with its password or passkey. A different key (someone who photographed the QR, or a tampered answer) gives a
+   different code.
+4. The extension writes the permissions on the account through the service's relay (`UPRelay.addDevice`), the service
+   paying as for every other change.
+5. The app, waiting, asks the service which account its key belongs to (`/api/lookup`) and opens it.
 
-The whole code is typed or scanned, so a different key cannot take the phone's place: no extra matching code is
-needed. Nothing new is needed in the account service.
+The pairing in the service: made only by a signed-in administrator's extension, valid 5 minutes, used once, holding
+only the phone's address and name (no secret). The relay's own checks on `addDevice` stay as they are: the pairing
+only carries the address, the account's Key Manager decides.
+
+If the phone's camera cannot be used, the phone can show its code (the key's address, grouped) and the client types
+it in the extension, as for a second computer today (0.5.0).
 
 ### Access or administrator
 
@@ -53,8 +61,8 @@ needed. Nothing new is needed in the account service.
 Decided: **no backup of the app or of its key.** A key that can be copied out of the phone would remove the reason to
 have it in the Keystore, and on LUKSO a backup is not needed: the account's real backup is having more than one key.
 
-- **New phone, old one at hand and administrator**: the new phone shows its QR, the old one scans it and authorizes
-  it (step 2 above, from the phone). Then the old one is revoked. About a minute, no computer needed.
+- **New phone, old one at hand and administrator**: the old phone shows the QR ("Add a phone"), the new one scans it,
+  the same flow as from the extension. Then the old one is revoked. About a minute, no computer needed.
 - **New phone, otherwise**: authorized from the extension, as above.
 - **Phone lost, stolen or broken**: revoked from the extension ("Your account's computers", `UPRelay.removeDevice`),
   then the new phone authorized. Anyone finding the old phone cannot sign without the owner's fingerprint, face or PIN.
@@ -92,9 +100,7 @@ The extension's own backup file (password-protected) stays as it is, for the com
    account needs a second key for safety (as the second administrator asked of computers).
 2. **Distribution**: Play Store (verified updates, as the Chrome Web Store for the extension, BACKLOG item 18) or an APK
    from account.chainintegrate.it with its SHA256SUMS, as the extension today.
-3. **Scanning the phone's QR from the computer**: the extension could read it with the webcam; typing the code is
-   enough to start.
-4. **iPhone**: not planned; the same design would hold (Secure Enclave, WKWebView).
+3. **iPhone**: not planned; the same design would hold (Secure Enclave, WKWebView).
 
 ## What is ready in this repository
 
@@ -102,4 +108,5 @@ The extension's own backup file (password-protected) stays as it is, for the com
 - the roles: `UPRelay.ACCESS_PERMS` / `UPDeploy.DEVICE_PERMS` and the administrator's;
 - the device changes: `UPRelay.addDevice`, `updateDevice`, `removeDevice`, checked by the service's relay;
 - the account found from its key: `/api/lookup`;
+- to add: the pairing in the service (`/api/pair`: make, answer, wait) and "Add a phone" with the QR in the extension;
 - the catalog and its checks on the network (`shared/catalog.js`), the relay (`/api/relay`).

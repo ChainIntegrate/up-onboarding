@@ -24,7 +24,7 @@ and conversations that cite them stay readable.
 16. **The Android app** ([android/](android/)): the same flows as the extension on the phone, its key in the
     Android Keystore. The creation's "device" role is ready for it (item 10); it joins an existing account as a
     second computer does (0.5.0). Design agreed 2026-12-14 in [android/README.md](android/README.md): authorized from
-    the extension (access by default, administrator by choice), no backup of the app (a new phone is authorized again).
+    the extension showing a QR the phone scans (access by default, administrator by choice), no backup of the app (a new phone is authorized again).
 18. **The Chrome Web Store** (even unlisted): Chrome then verifies the extension's files, updates it and syncs it
     between the client's computers. The extension's ID is already fixed for it (`manifest.json` `key`). Also asked by
     the review of 2026-11-20 before real data (X-04, accepted until the clients are many).
