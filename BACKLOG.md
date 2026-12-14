@@ -79,7 +79,7 @@ and conversations that cite them stay readable.
 
 ## Release history
 
-### 0.6.3 (not yet released)
+### 0.6.3 (released 2026-12-14)
 
 CarTrace's free logbook: 10 cars (asked from CarTrace's conversation, 2026-12-14; no change to the contracts).
 - `mint` and `acceptTransfer` on the vehicles' register: allowed when `balanceOf(account) < 10`; otherwise only when
