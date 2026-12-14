@@ -35,6 +35,9 @@
 // POST /api/lookup  { address }  ->  { up, network } of the account this service created where that key has
 //   permissions today (read on the network), or 404 not_found. Used by the extension after a restore and by a
 //   computer added to an account. The keys of a profile are public on the network anyway.
+// POST /api/account/check  { address }, with "Authorization: Bearer <key>" of a project's server (projectKeysFile)
+//   ->  { account: true|false, network }: whether this service created that account. Lets a project's own server
+//   serve ChainIntegrate Accounts only (CarTrace's /api/). Without the key, 401; with no keys configured, 404.
 // POST /api/relay/nonce, /api/relay, /api/profile, /api/profile/read, /api/rpc: see README.md.
 // Codes are stored only as SHA-256 hashes; nothing about the client is logged but the account's address.
 "use strict";
@@ -87,6 +90,9 @@ function loadConfig() {
     // account checked with ERC-1271). None: the page is off.
     operators: Array.isArray(c.operators) ? c.operators.filter((a) => ethers.isAddress(a)).map((a) => ethers.getAddress(a)) : [],
     maxInvitesPerDay: Number(c.maxInvitesPerDay ?? 20),
+    // The projects' servers that may ask whether an address is an account this service created
+    // (/api/account/check): a file of "<name> <key>" lines, one per server, each key at least 32 characters.
+    projectKeys: c.projectKeysFile ? readProjectKeys(abs(c.projectKeysFile)) : [],
     siteUrl: String(c.siteUrl || "https://account.chainintegrate.it/").replace(/\/*$/, "/"),
     warmGateways: Array.isArray(c.warmGateways) ? c.warmGateways.map(String) : ["https://api.universalprofile.cloud/ipfs/"],
     backupDir: abs(c.backupDir || "/var/backups/up-onboarding"), backupKeep: Number(c.backupKeep ?? 30),
@@ -94,6 +100,17 @@ function loadConfig() {
   };
 }
 const secret = (file) => fs.readFileSync(file, "utf8").trim();
+function readProjectKeys(file) {
+  const keys = [];
+  for (const line of fs.readFileSync(file, "utf8").split("\n")) {
+    const t = line.trim();
+    if (!t || t.startsWith("#")) continue;
+    const [name, key] = t.split(/\s+/);
+    if (!name || !key || key.length < 32) throw new Error(`projectKeysFile: "${name || t.slice(0, 12)}" needs a key of at least 32 characters`);
+    keys.push({ name, key: crypto.createHash("sha256").update(key).digest() });
+  }
+  return keys;
+}
 
 // ---------------------------------------------------------------- invitation codes
 // 12 characters from Crockford's base32 (no I, L, O, U), shown as XXXX-XXXX-XXXX; typing mistakes between
@@ -377,6 +394,18 @@ function makeService(cfg) {
       if (!hit) throw new HttpError(404, "not_found");
       return { up: hit.up, network: hit.network };
     }
+  }
+  // Whether this service created the account `address` (the account's own address, not a key's). Only for the
+  // projects' servers (their key, compared in constant time); nothing is logged.
+  async function handleAccountCheck(body, ip, ua, origin, headers = {}) {
+    if (!cfg.projectKeys.length) throw new HttpError(404, "not_found");
+    const m = /^Bearer\s+(\S+)$/.exec(String(headers.authorization || ""));
+    const given = m ? crypto.createHash("sha256").update(m[1]).digest() : null;
+    if (!given || !cfg.projectKeys.some((k) => crypto.timingSafeEqual(k.key, given))) throw new HttpError(401, "unauthorized");
+    if (!body || typeof body.address !== "string" || !ethers.isAddress(body.address)) throw new HttpError(400, "bad_request", { problems: ["address"] });
+    const want = ethers.getAddress(body.address);
+    const account = store.created().some((e) => e.up && ethers.isAddress(e.up) && ethers.getAddress(e.up) === want && (!e.network || e.network === cfg.network));
+    return { account, network: cfg.network };
   }
   const recentLookups = new Map();
   function rateLimitLookup(ip) {
@@ -781,7 +810,7 @@ function makeService(cfg) {
   // node could not be read at the start).
   startChecks();
   setInterval(startChecks, 10 * 60000).unref();
-  return { handleCreate, handleLookup, handleRelayNonce, handleRelay, handleProfile, handleProfileRead, handleRpc, handleAdminChallenge, handleAdminSession, handleAdminInvites, wallet, provider, store };
+  return { handleCreate, handleLookup, handleAccountCheck, handleRelayNonce, handleRelay, handleProfile, handleProfileRead, handleRpc, handleAdminChallenge, handleAdminSession, handleAdminInvites, wallet, provider, store };
 }
 
 // The extension's latest *released* version (web/extension/latest.txt, updated right after each release, so a
@@ -802,7 +831,7 @@ function serve(cfg) {
     const send = (status, obj) => { res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(obj)); };
     const url = new URL(req.url, "http://x");
     if (req.method === "GET" && url.pathname === "/api/health") return send(200, { ok: true, network: cfg.network, extension: latestExtension() });
-    const ROUTES = ["/api/create", "/api/lookup", "/api/relay/nonce", "/api/relay", "/api/profile", "/api/profile/read", "/api/rpc", "/api/admin/challenge", "/api/admin/session", "/api/admin/invites"];
+    const ROUTES = ["/api/create", "/api/lookup", "/api/account/check", "/api/relay/nonce", "/api/relay", "/api/profile", "/api/profile/read", "/api/rpc", "/api/admin/challenge", "/api/admin/session", "/api/admin/invites"];
     if (req.method !== "POST" || !ROUTES.includes(url.pathname)) return send(404, { error: "not_found" });
     // nginx sets X-Real-IP; the service listens on localhost only, so the header comes from nginx.
     const ip = String(req.headers["x-real-ip"] || req.socket.remoteAddress);
@@ -813,9 +842,9 @@ function serve(cfg) {
       let body;
       try { body = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch (e) { return send(400, { error: "bad_request", problems: ["json"] }); }
       try {
-        const handler = { "/api/create": svc.handleCreate, "/api/lookup": svc.handleLookup, "/api/relay/nonce": svc.handleRelayNonce, "/api/relay": svc.handleRelay, "/api/profile": svc.handleProfile, "/api/profile/read": svc.handleProfileRead, "/api/rpc": svc.handleRpc,
+        const handler = { "/api/create": svc.handleCreate, "/api/lookup": svc.handleLookup, "/api/account/check": svc.handleAccountCheck, "/api/relay/nonce": svc.handleRelayNonce, "/api/relay": svc.handleRelay, "/api/profile": svc.handleProfile, "/api/profile/read": svc.handleProfileRead, "/api/rpc": svc.handleRpc,
           "/api/admin/challenge": svc.handleAdminChallenge, "/api/admin/session": svc.handleAdminSession, "/api/admin/invites": svc.handleAdminInvites }[url.pathname];
-        send(200, await handler(body, ip, req.headers["user-agent"], req.headers.origin));
+        send(200, await handler(body, ip, req.headers["user-agent"], req.headers.origin, req.headers));
       }
       catch (e) { if (e instanceof HttpError) send(e.status, { error: e.code, ...e.extra }); else { console.error(e); send(500, { error: "internal" }); } }
     });

@@ -84,7 +84,9 @@ async function waitFor(url, body) {
     fs.writeFileSync(path.join(dir, "gas-key"), gas.privateKey, { mode: 0o600 });
     fs.writeFileSync(path.join(dir, "ipfs-auth"), "Basic dGVzdDp0ZXN0", { mode: 0o600 });
     fs.writeFileSync(path.join(dir, "rpc-url"), RPC + "\n", { mode: 0o600 });
-    const config = { network: "lukso", rpcFile: "rpc-url", chainId: 42, gasKeyFile: "gas-key", dataDir: "data", operators: [opw.address], maxInvitesPerDay: 2, backupDir: "backups", warmGateways: [`http://127.0.0.1:${IPFS}/ipfs/`], explorerApi: `http://127.0.0.1:${EXPLORER}/api/v2/`,
+    const PROJECT_KEY = "k".repeat(20) + ethers.hexlify(ethers.randomBytes(16)).slice(2);
+    fs.writeFileSync(path.join(dir, "project-keys"), `# project servers\ncartrace ${PROJECT_KEY}\n`, { mode: 0o600 });
+    const config = { network: "lukso", rpcFile: "rpc-url", projectKeysFile: "project-keys", chainId: 42, gasKeyFile: "gas-key", dataDir: "data", operators: [opw.address], maxInvitesPerDay: 2, backupDir: "backups", warmGateways: [`http://127.0.0.1:${IPFS}/ipfs/`], explorerApi: `http://127.0.0.1:${EXPLORER}/api/v2/`,
       ipfsApi: `http://127.0.0.1:${IPFS}/`, ipfsAuthFile: "ipfs-auth", port: PORT, maxPerDay: 2, perIpPerMinute: 2, confirmSeconds: 30, maxRelayPerDay: 15, maxPinsPerAccountPerDay: 3, relayPerIpPerMinute: 100 };
     fs.writeFileSync(path.join(dir, "config.json"), JSON.stringify(config));
     const env = { ...process.env, CREATOR_CONFIG: path.join(dir, "config.json") };
@@ -154,6 +156,22 @@ async function waitFor(url, body) {
     check(l.status === 200 && l.body.up === created && l.body.network === "lukso", "an account is found by one of its keys");
     l = await look(stranger.address);
     check(l.status === 404, "a key with no account is not found");
+    // ---- a project's server asks whether an address is an account this service created
+    const acc = async (address, key) => { const x = await fetch(`http://127.0.0.1:${PORT}/api/account/check`, { method: "POST", headers: { "content-type": "application/json", ...(key ? { authorization: `Bearer ${key}` } : {}) }, body: JSON.stringify({ address }) }); return { status: x.status, body: await x.json() }; };
+    let ac = await acc(created, PROJECT_KEY);
+    check(ac.status === 200 && ac.body.account === true && ac.body.network === "lukso", "account check: an account the service created is one");
+    ac = await acc(created.toLowerCase(), PROJECT_KEY);
+    check(ac.status === 200 && ac.body.account === true, "account check: the address in lower case too");
+    ac = await acc(device.address, PROJECT_KEY);
+    check(ac.status === 200 && ac.body.account === false, "account check: a key of the account is not an account");
+    ac = await acc(stranger.address, PROJECT_KEY);
+    check(ac.status === 200 && ac.body.account === false, "account check: an unknown address is not one");
+    ac = await acc(created);
+    check(ac.status === 401 && ac.body.error === "unauthorized", "account check: refused without a project's key");
+    ac = await acc(created, PROJECT_KEY + "x");
+    check(ac.status === 401, "account check: refused with a wrong key");
+    ac = await acc("0x1234", PROJECT_KEY);
+    check(ac.status === 400, "account check: an invalid address is refused");
     // ---- the invitations page's service: a ChainIntegrate key signs in once, then makes, lists and revokes codes
     const adm = async (route, body, port = PORT) => { const x = await fetch(`http://127.0.0.1:${port}/api/admin/${route}`, { method: "POST", headers: { "content-type": "application/json", "x-real-ip": "10.3.3.3" }, body: JSON.stringify(body) }); return { status: x.status, body: await x.json() }; };
     let ad = await adm("challenge", { address: stranger.address });

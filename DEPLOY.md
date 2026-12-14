@@ -86,6 +86,16 @@ The service (`tools/creator`) runs from the same clone, as its own system user, 
    sudo chown root:up-onboarding /etc/up-onboarding/config.json && sudo chmod 640 /etc/up-onboarding/config.json
    ```
 
+   **Projects' servers** (optional): a server that must serve ChainIntegrate Accounts only (CarTrace's `/api/`)
+   asks `/api/account/check` with its own key. One line per server, `<name> <key>`, the key at least 32 characters
+   (`openssl rand -hex 32`); the same key goes in that server's own configuration;
+   `"projectKeysFile": "/etc/up-onboarding/project-keys"` in the configuration, then restart the service.
+
+   ```bash
+   sudo install -m 640 -o root -g up-onboarding /dev/null /etc/up-onboarding/project-keys
+   echo "cartrace $(openssl rand -hex 32)" | sudo tee -a /etc/up-onboarding/project-keys
+   ```
+
 5. **systemd**:
 
    ```bash
