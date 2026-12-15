@@ -40,9 +40,16 @@ The device that authorizes shows a QR, the phone scans it: nothing to type or co
    paying as for every other change.
 5. The app, waiting, asks the service which account its key belongs to (`/api/lookup`) and opens it.
 
-The pairing in the service: made only by a signed-in administrator's extension, valid 5 minutes, used once, holding
-only the phone's address and name (no secret). The relay's own checks on `addDevice` stay as they are: the pairing
-only carries the address, the account's Key Manager decides.
+The pairing in the service (`/api/pair`, `shared/pair.js`, done in extension 0.6.4): opened by the extension for an
+account of the service, with no signature (it holds nothing and decides nothing, so the client unlocks the key once,
+for the authorization); valid 5 minutes, answered once, at most 3 open per account; collected only with the token
+the extension received on opening (the QR's id is not enough); in memory only, nothing written or logged. The relay's
+own checks on `addDevice` stay as they are: the pairing only carries the address, the account's Key Manager decides.
+
+The QR's content is a link, `https://account.chainintegrate.it/telefono#pair=<id>&account=<account>`: the app reads
+it; a phone without the app opens the page, which will say where to get the app (to write with the app). The
+extension shows "Add a phone" only when the service's `/api/health` says `phones: true` (its configuration), so
+nothing reaches the clients before the app is out.
 
 If the phone's camera cannot be used, the phone can show its code (the key's address, grouped) and the client types
 it in the extension, as for a second computer today (0.5.0).
@@ -108,5 +115,6 @@ The extension's own backup file (password-protected) stays as it is, for the com
 - the roles: `UPRelay.ACCESS_PERMS` / `UPDeploy.DEVICE_PERMS` and the administrator's;
 - the device changes: `UPRelay.addDevice`, `updateDevice`, `removeDevice`, checked by the service's relay;
 - the account found from its key: `/api/lookup`;
-- to add: the pairing in the service (`/api/pair`: make, answer, wait) and "Add a phone" with the QR in the extension;
+- the pairing in the service (`/api/pair`: open, answer, wait) and "Add a phone" with the QR in the extension (0.6.4,
+  off until `phones: true`); the phone's side in `shared/pair.js` (`parse`, `answerMessage`, `code`);
 - the catalog and its checks on the network (`shared/catalog.js`), the relay (`/api/relay`).

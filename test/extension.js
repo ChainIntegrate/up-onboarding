@@ -15,6 +15,7 @@ const K = require("../shared/keystore.js");
 const UPRequest = require("../shared/request.js");
 const UPRelay = require("../shared/relay.js");
 const UPCatalog = require("../shared/catalog.js");
+const UPPair = require("../shared/pair.js");
 
 const EXT = path.join(__dirname, "..", "extension");
 const OUT = path.join(__dirname, "out");
@@ -290,6 +291,48 @@ async function verify(page, file, pw) {
   const rmOp = sent.find((x) => x[0] === "relay")[1];
   check(rmOp.payload.toLowerCase() === UPRelay.removeDevice({ list: [URDA, code, OTHER], address: OTHER }).toLowerCase(), "revoking sends the removal of that computer from the account's list");
   check(await page.isHidden("#devChanges"), "the changes made from this computer are not shown as news");
+  // ---- adding a phone: the pairing (answered here as the service does), the QR, the 4-digit code, the authorization
+  const PHONE_KEY = ethers.Wallet.createRandom().address, PID = "0x" + "5a".repeat(32), PTOKEN = "ab".repeat(32);
+  let phoneAnswered = false; const pairSeen = [];
+  await ctx.route("https://account.chainintegrate.it/api/pair", (r) => {
+    const b = JSON.parse(r.request().postData()); pairSeen.push(b);
+    const body = b.op === "open" ? { id: PID, token: PTOKEN, account: UP, expires: new Date(Date.now() + 300000).toISOString() }
+      : phoneAnswered ? { state: "answered", address: PHONE_KEY } : { state: "waiting" };
+    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
+  });
+  check(await page.isHidden("#phoneAddBox"), "\"Add a phone\" is hidden until the service says the phone app is out");
+  await ctx.route("https://account.chainintegrate.it/api/health", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, network: "lukso", phones: true }) }));
+  await page.reload(); await visible(page, "pDevices"); await visible(page, "phoneAddBox");
+  await page.click("#phoneAddBox summary");
+  await page.click("#phoneQrBtn");
+  check(/Scrivi un nome per il telefono/.test(await page.textContent("#devMsg")), "adding a phone: a name is needed");
+  await page.fill("#phoneName", "Telefono Mario"); await page.click("#phoneQrBtn"); await visible(page, "phonePair");
+  const qrSrc = await page.getAttribute("#phoneQr", "src");
+  const qrWant = await page.evaluate(([id, up]) => { const q = qrcode(0, "M"); q.addData(UPPair.link({ base: "https://account.chainintegrate.it", id, account: up })); q.make(); return q.createDataURL(4, 2); }, [PID, UP]);
+  check(pairSeen[0].op === "open" && pairSeen[0].account === UP && /^data:image\/gif;base64,/.test(qrSrc) && qrSrc === qrWant,
+    "adding a phone: a pairing for the account, its link shown as a QR (https://account.chainintegrate.it/telefono#pair=…)");
+  await new Promise((r) => setTimeout(r, 2500));
+  check(pairSeen.some((b) => b.op === "wait" && b.id === PID && b.token === PTOKEN) && await page.isHidden("#devAddConfirm"), "… waiting for the phone, with the extension's token");
+  phoneAnswered = true;
+  await visible(page, "devAddConfirm");
+  const pin = UPPair.code(PID, PHONE_KEY);
+  check(await page.isHidden("#phonePair") && (await page.locator("#phoneAddBox #devAddConfirm").count()) === 1 && (await page.textContent("#devAddText")).includes(pin) &&
+    /Telefono Mario/.test(await page.textContent("#devAddText")) && /accesso/.test(await page.textContent("#devAddText")), "the phone answered: the confirmation names it, with the 4-digit code to compare (" + pin + ")");
+  check(await page.isVisible("#devPairAckRow") && await page.isDisabled("#devAddYes"), "… confirmed only after ticking \"the phone shows the same code\"");
+  await page.check("#devPairAck");
+  sent.length = 0;
+  await page.fill("#devKeyPw", PW); await page.click("#devAddYes");
+  await page.waitForFunction(() => /Telefono Mario è autorizzato/.test(document.querySelector("#devMsg").textContent), null, { timeout: 30000 });
+  const phOp = sent.find((x) => x[0] === "relay")[1], phCheck = UPRelay.check(phOp.payload, { signer: code, chainId: 42 });
+  check(phCheck.ok && phCheck.items[0].op === "addDevice" && phCheck.items[0].address === PHONE_KEY && phCheck.items[0].role === "access" && phCheck.items[0].name === "Telefono Mario",
+    "the phone is authorized as access with its key's address from the pairing");
+  // the QR can be cancelled, and the box's confirmation goes back for a computer
+  phoneAnswered = false;
+  await page.fill("#phoneName", "Altro telefono"); await page.click("#phoneQrBtn"); await visible(page, "phonePair");
+  await page.click("#phoneQrCancel");
+  check(await page.isHidden("#phonePair"), "the QR can be cancelled");
+  await ctx.unroute("https://account.chainintegrate.it/api/pair");
+  await ctx.unroute("https://account.chainintegrate.it/api/health");
   // a computer authorized elsewhere since the last opening: shown until "Seen"
   const INTRUDER = ethers.Wallet.createRandom().address;
   const devBefore = devAnswer;

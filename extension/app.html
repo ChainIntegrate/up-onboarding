@@ -14,6 +14,8 @@
 <script src="shared/request.js"></script>
 <script src="shared/catalog.js"></script>
 <script src="shared/relay.js"></script>
+<script src="shared/pair.js"></script>
+<script src="vendor/qrcode-generator-1.4.4.js"></script>
 <script src="passkey.js"></script>
 <style>
   /* ChainIntegrate's look, from its logo: light grey, ink, teal (#22b8c9) and slate blue (#6090a2).
@@ -319,7 +321,22 @@
         <div class="lead" style="margin-top:8px;" data-i18n-html="devNeverAsk"></div>
         <label class="check-row" id="devAdminAckRow" hidden style="margin-top:8px;"><input type="checkbox" id="devAdminAck"> <span data-i18n="devAdminAck"></span></label>
         <button id="devAddCancel" class="secondary" type="button" data-i18n="removeCancel">Annulla</button>
+        <label class="check-row" id="devPairAckRow" hidden style="margin-top:8px;"><input type="checkbox" id="devPairAck"> <span data-i18n="devPairAck"></span></label>
         <button id="devAddYes" type="button" data-i18n="devAddYes">Sì, autorizza</button>
+      </div>
+    </details>
+    <details id="phoneAddBox" style="margin-top:14px;" hidden>
+      <summary data-i18n="phoneAddTitle" style="cursor:pointer; font-weight:600;">Aggiungi un telefono</summary>
+      <div class="note" style="margin-top:10px;" data-i18n-html="phoneAddNote"></div>
+      <label for="phoneName" data-i18n="phoneNameLabel">Nome del telefono</label>
+      <input type="text" id="phoneName" maxlength="64" autocomplete="off">
+      <div class="choice" style="margin-top:12px;"><label class="check-row"><input type="radio" name="phoneRole" value="access" checked> <span data-i18n-html="phoneRoleAccess"></span></label></div>
+      <div class="choice"><label class="check-row"><input type="radio" name="phoneRole" value="admin"> <span data-i18n-html="phoneRoleAdmin"></span></label></div>
+      <button id="phoneQrBtn" type="button" data-i18n="phoneQrBtn">Mostra il QR</button>
+      <div id="phonePair" hidden style="margin-top:14px; text-align:center;">
+        <img id="phoneQr" alt="QR" style="width:220px; height:220px; image-rendering:pixelated; background:#fff; padding:8px; border-radius:8px;">
+        <div class="lead" style="margin-top:8px;" data-i18n-html="phoneQrHint"></div>
+        <button id="phoneQrCancel" class="secondary" type="button" data-i18n="removeCancel">Annulla</button>
       </div>
     </details>
     <div id="devKeyBox" hidden style="margin-top:12px;">

@@ -16,6 +16,7 @@ const UPRequest = require("../shared/request.js");
 const UPDeploy = require("../shared/deploy.js");
 const UPRelay = require("../shared/relay.js");
 const UPCatalog = require("../shared/catalog.js");
+const UPPair = require("../shared/pair.js");
 
 const RPC = "http://127.0.0.1:8545";
 const PORT = 8788, IPFS = 8789, EXPLORER = 8790;
@@ -95,6 +96,7 @@ async function waitFor(url, body) {
     const cli = (...args) => execFileSync(process.execPath, [CREATOR, ...args], { env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
     svc = spawn(process.execPath, [CREATOR, "serve"], { env, stdio: ["ignore", "inherit", "inherit"] });
     await waitFor(`http://127.0.0.1:${PORT}/api/health`);
+    check((await (await fetch(`http://127.0.0.1:${PORT}/api/health`)).json()).phones === false, "health: \"Add a phone\" off until the configuration says the phone app is out");
 
     let ipN = 0;
     const post = async (body, ip) => {
@@ -156,6 +158,32 @@ async function waitFor(url, body) {
     check(l.status === 200 && l.body.up === created && l.body.network === "lukso", "an account is found by one of its keys");
     l = await look(stranger.address);
     check(l.status === 404, "a key with no account is not found");
+    // ---- adding a phone with a QR: the pairing (shared/pair.js)
+    const pairApi = async (body, ip = "10.7.7.7") => { const x = await fetch(`http://127.0.0.1:${PORT}/api/pair`, { method: "POST", headers: { "content-type": "application/json", "x-real-ip": ip }, body: JSON.stringify(body) }); return { status: x.status, body: await x.json() }; };
+    const phone = ethers.Wallet.createRandom();
+    let pq = await pairApi({ op: "open", account: stranger.address });
+    check(pq.status === 403 && pq.body.error === "unknown_account", "pairing: only for an account of this service");
+    pq = await pairApi({ op: "open", account: created });
+    const pid = pq.body.id, ptoken = pq.body.token;
+    check(pq.status === 200 && UPPair.isId(pid) && /^[0-9a-f]{64}$/.test(ptoken) && pq.body.account === created && Date.parse(pq.body.expires) - Date.now() > 4 * 60000, "pairing: opened for an account, an id for the QR and a token for the extension");
+    pq = await pairApi({ op: "wait", id: pid, token: ptoken });
+    check(pq.status === 200 && pq.body.state === "waiting", "pairing: waiting for the phone");
+    pq = await pairApi({ op: "wait", id: pid, token: "0".repeat(64) });
+    check(pq.status === 404, "pairing: waiting needs the extension's token (the QR's id is not enough)");
+    pq = await pairApi({ op: "answer", id: pid, address: phone.address, signature: await stranger.signMessage(UPPair.answerMessage(pid, phone.address)) });
+    check(pq.status === 400 && pq.body.error === "bad_signature", "pairing: an answer not signed by the phone's key is refused");
+    pq = await pairApi({ op: "answer", id: pid, address: phone.address, signature: await phone.signMessage(UPPair.answerMessage(pid, phone.address)) });
+    check(pq.status === 200 && pq.body.account === created, "pairing: the phone answers with its key, and learns the account");
+    pq = await pairApi({ op: "answer", id: pid, address: stranger.address, signature: await stranger.signMessage(UPPair.answerMessage(pid, stranger.address)) });
+    check(pq.status === 409 && pq.body.error === "pair_used", "pairing: answered once only (a second key is refused)");
+    pq = await pairApi({ op: "wait", id: pid, token: ptoken });
+    check(pq.status === 200 && pq.body.state === "answered" && pq.body.address === phone.address, "pairing: the extension receives the phone's address");
+    pq = await pairApi({ op: "answer", id: "0x" + "ab".repeat(32), address: phone.address, signature: "0x" });
+    check(pq.status === 404 && pq.body.error === "pair_unknown", "pairing: an unknown pairing");
+    for (let i = 0; i < 2; i++) await pairApi({ op: "open", account: created }, "10.7.7.8");
+    pq = await pairApi({ op: "open", account: created }, "10.7.7.9");
+    check(pq.status === 429, "pairing: at most 3 open at once for an account");
+    check(!fs.readdirSync(path.join(dir, "data")).some((f) => fs.readFileSync(path.join(dir, "data", f), "utf8").includes(phone.address)), "pairing: nothing written (in memory only)");
     // ---- a project's server asks whether an address is an account this service created
     const acc = async (address, key) => { const x = await fetch(`http://127.0.0.1:${PORT}/api/account/check`, { method: "POST", headers: { "content-type": "application/json", ...(key ? { authorization: `Bearer ${key}` } : {}) }, body: JSON.stringify({ address }) }); return { status: x.status, body: await x.json() }; };
     let ac = await acc(created, PROJECT_KEY);

@@ -80,6 +80,17 @@ and conversations that cite them stay readable.
 
 ## Release history
 
+### 0.6.4 (not yet released)
+
+Adding a phone with a QR, ready for the Android app (android/README.md, asked 2026-12-15):
+- the service's `/api/pair` (open, answer, wait): a mailbox for 5 minutes, in memory only; the phone answers with its
+  key's address signed by that key, once; the extension collects it with its own token;
+- the extension's "Add a phone": name and role, a QR (`https://account.chainintegrate.it/telefono#pair=…&account=…`,
+  QR Code Generator 1.4.4, MIT, in `extension/vendor/`), then the same confirmation as for a computer with the 4-digit
+  code to compare (`UPPair.code`) and a box "the phone shows the same code"; the authorization is `addDevice`;
+- shown only when the service's `/api/health` says `phones: true` (configuration, off by default): nothing reaches the
+  clients before the app is out. Still to write with the app: the page `/telefono` for a phone without the app.
+
 ### 0.6.3 (released 2026-12-14)
 
 CarTrace's free logbook: 10 cars (asked from CarTrace's conversation, 2026-12-14; no change to the contracts).

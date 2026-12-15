@@ -10,6 +10,8 @@ const CONFIG = {
   relayNonce: "https://account.chainintegrate.it/api/relay/nonce",
   relay: "https://account.chainintegrate.it/api/relay",
   profile: "https://account.chainintegrate.it/api/profile",
+  // Adding a phone with a QR: the pairing (shared/pair.js); the QR's link is on the same site.
+  pair: "https://account.chainintegrate.it/api/pair",
   // The account's current profile (name, description, picture) and this computer's name on it, after a restore.
   profileRead: "https://account.chainintegrate.it/api/profile/read",
   // Where the profile's picture is shown from (the IPFS gateway Universal Everything uses).

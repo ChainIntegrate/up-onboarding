@@ -54,6 +54,7 @@ const UPDeploy = require("../../shared/deploy.js");
 const UPCatalog = require("../../shared/catalog.js");
 const UPIpfs = require("../../shared/ipfs.js");
 const UPRelay = require("../../shared/relay.js");
+const UPPair = require("../../shared/pair.js");
 
 // ---------------------------------------------------------------- configuration
 function loadConfig() {
@@ -81,6 +82,8 @@ function loadConfig() {
     rpcPerIpPerMinute: Number(c.rpcPerIpPerMinute ?? 60),
     // /api/rpc answers only the extension (the Origin its requests carry; audit U-03): its ID is fixed by the
     // manifest's key.
+    // The phone app is out (android/README.md): the extension then shows "Add a phone" (its QR, /api/pair). Off until then.
+    phones: c.phones === true,
     rpcOrigins: Array.isArray(c.rpcOrigins) ? c.rpcOrigins.map(String) : ["chrome-extension://djmmccacningahefoaepjgefdojohmbj"],
     // Per account, so that one client (or one stolen key) cannot use up the day for everyone (audit U-01, A13):
     // operations relayed, profiles stored on IPFS; and the gas one relayed operation may cost at most.
@@ -250,7 +253,8 @@ function makeService(cfg) {
   // once their last request is a minute old.
   const forget = setInterval(() => {
     const now = Date.now();
-    for (const m of [recent, recentLookups, recentRelays]) for (const [k, v] of m) if (!v.some((t) => now - t < 60000)) m.delete(k);
+    for (const m of [recent, recentLookups, recentRelays, recentPairs, recentPairWaits]) for (const [k, v] of m) if (!v.some((t) => now - t < 60000)) m.delete(k);
+    for (const [id, p] of pairs) if (p.expires < now) pairs.delete(id);
   }, 30000);
   forget.unref();
 
@@ -764,6 +768,53 @@ function makeService(cfg) {
   }
 
 
+  // ---- adding a phone with a QR (shared/pair.js, android/README.md): a mailbox for a few minutes. The extension
+  // opens it for an account of this service ("open": an id for the QR, a token only the extension has), the phone
+  // leaves its key's address there, signed with that key ("answer", once), the extension collects it ("wait").
+  // In memory only, nothing written or logged: it holds an address and decides nothing (the authorization is the
+  // extension's addDevice, confirmed by the client after comparing the 4-digit code; the Key Manager decides).
+  const pairs = new Map(); // id -> { account, token (sha256), expires, address }
+  const recentPairs = new Map(), recentPairWaits = new Map();
+  const limitIn = (map, ip, max) => {
+    const now = Date.now(), list = (map.get(ip) || []).filter((t) => now - t < 60000);
+    if (list.length >= max) throw new HttpError(429, "rate_limited");
+    list.push(now); map.set(ip, list);
+  };
+  const sha = (s) => crypto.createHash("sha256").update(String(s)).digest();
+  async function handlePair(body, ip) {
+    const op = body && body.op;
+    if (op === "open") {
+      limitIn(recentPairs, ip, 10);
+      const { account } = await knownAccount(body);
+      const now = Date.now(), live = [...pairs.values()].filter((p) => p.expires > now);
+      if (live.length >= 500) throw new HttpError(503, "unavailable");
+      if (live.filter((p) => p.account === account).length >= 3) throw new HttpError(429, "rate_limited");
+      const id = "0x" + crypto.randomBytes(32).toString("hex"), token = crypto.randomBytes(32).toString("hex");
+      pairs.set(id, { account, token: sha(token), expires: now + UPPair.TTL_MS, address: null });
+      return { id, token, account, expires: new Date(now + UPPair.TTL_MS).toISOString() };
+    }
+    if (!body || !UPPair.isId(body.id)) throw new HttpError(400, "bad_request", { problems: ["id"] });
+    const p = pairs.get(body.id);
+    if (!p || p.expires < Date.now()) throw new HttpError(404, "pair_unknown");
+    if (op === "answer") {
+      limitIn(recentPairs, ip, 10);
+      if (typeof body.address !== "string" || !ethers.isAddress(body.address)) throw new HttpError(400, "bad_request", { problems: ["address"] });
+      const address = ethers.getAddress(body.address);
+      let signer;
+      try { signer = ethers.verifyMessage(UPPair.answerMessage(body.id, address), body.signature); } catch (e) { throw new HttpError(400, "bad_signature"); }
+      if (signer !== address) throw new HttpError(400, "bad_signature");
+      if (p.address) throw new HttpError(409, "pair_used");
+      p.address = address;
+      return { account: p.account, expires: new Date(p.expires).toISOString() };
+    }
+    if (op === "wait") {
+      limitIn(recentPairWaits, ip, 60);
+      if (typeof body.token !== "string" || !/^[0-9a-f]{64}$/.test(body.token) || !crypto.timingSafeEqual(sha(body.token), p.token)) throw new HttpError(404, "pair_unknown");
+      return p.address ? { state: "answered", address: p.address } : { state: "waiting", expires: new Date(p.expires).toISOString() };
+    }
+    throw new HttpError(400, "bad_request", { problems: ["op"] });
+  }
+
   async function handleProfile(body, ip) {
     rateLimitRelay(ip);
     const { update, errors } = UPRequest.profileUpdate((body && body.update) || {});
@@ -808,7 +859,7 @@ function makeService(cfg) {
   // node could not be read at the start).
   startChecks();
   setInterval(startChecks, 10 * 60000).unref();
-  return { handleCreate, handleLookup, handleAccountCheck, handleRelayNonce, handleRelay, handleProfile, handleProfileRead, handleRpc, handleAdminChallenge, handleAdminSession, handleAdminInvites, wallet, provider, store };
+  return { handlePair, handleCreate, handleLookup, handleAccountCheck, handleRelayNonce, handleRelay, handleProfile, handleProfileRead, handleRpc, handleAdminChallenge, handleAdminSession, handleAdminInvites, wallet, provider, store };
 }
 
 // The extension's latest *released* version (web/extension/latest.txt, updated right after each release, so a
@@ -828,8 +879,8 @@ function serve(cfg) {
   const server = http.createServer((req, res) => {
     const send = (status, obj) => { res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(obj)); };
     const url = new URL(req.url, "http://x");
-    if (req.method === "GET" && url.pathname === "/api/health") return send(200, { ok: true, network: cfg.network, extension: latestExtension() });
-    const ROUTES = ["/api/create", "/api/lookup", "/api/account/check", "/api/relay/nonce", "/api/relay", "/api/profile", "/api/profile/read", "/api/rpc", "/api/admin/challenge", "/api/admin/session", "/api/admin/invites"];
+    if (req.method === "GET" && url.pathname === "/api/health") return send(200, { ok: true, network: cfg.network, extension: latestExtension(), phones: cfg.phones });
+    const ROUTES = ["/api/create", "/api/lookup", "/api/account/check", "/api/relay/nonce", "/api/relay", "/api/profile", "/api/profile/read", "/api/rpc", "/api/admin/challenge", "/api/admin/session", "/api/admin/invites", "/api/pair"];
     if (req.method !== "POST" || !ROUTES.includes(url.pathname)) return send(404, { error: "not_found" });
     // nginx sets X-Real-IP; the service listens on localhost only, so the header comes from nginx.
     const ip = String(req.headers["x-real-ip"] || req.socket.remoteAddress);
@@ -841,7 +892,7 @@ function serve(cfg) {
       try { body = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch (e) { return send(400, { error: "bad_request", problems: ["json"] }); }
       try {
         const handler = { "/api/create": svc.handleCreate, "/api/lookup": svc.handleLookup, "/api/account/check": svc.handleAccountCheck, "/api/relay/nonce": svc.handleRelayNonce, "/api/relay": svc.handleRelay, "/api/profile": svc.handleProfile, "/api/profile/read": svc.handleProfileRead, "/api/rpc": svc.handleRpc,
-          "/api/admin/challenge": svc.handleAdminChallenge, "/api/admin/session": svc.handleAdminSession, "/api/admin/invites": svc.handleAdminInvites }[url.pathname];
+          "/api/admin/challenge": svc.handleAdminChallenge, "/api/admin/session": svc.handleAdminSession, "/api/admin/invites": svc.handleAdminInvites, "/api/pair": svc.handlePair }[url.pathname];
         send(200, await handler(body, ip, req.headers["user-agent"], req.headers.origin, req.headers));
       }
       catch (e) { if (e instanceof HttpError) send(e.status, { error: e.code, ...e.extra }); else { console.error(e); send(500, { error: "internal" }); } }

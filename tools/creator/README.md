@@ -12,7 +12,8 @@ ChainIntegrate have **no key and no permission** on the accounts: they belong to
 
 | | |
 |---|---|
-| `GET /api/health` | `{ ok, network, extension: { version, download } }`: the network and the latest released extension |
+| `GET /api/health` | `{ ok, network, extension: { version, download }, phones }`: the network, the latest released extension, whether the extension shows "Add a phone" (the configuration's `"phones": true`, once the phone app is out; false by default) |
+| `POST /api/pair { op, … }` | adding a phone with a QR (`shared/pair.js`, [android/README.md](../../android/README.md)): `open { account }` (an account of this service) → `{ id, token, expires }`; `answer { id, address, signature }` (the phone, signing `UPPair.answerMessage` with its key; once) → `{ account }`; `wait { id, token }` → `{ state: "waiting" }` or `{ state: "answered", address }`. Valid 5 minutes, at most 3 open per account; in memory only, nothing written or logged; 10 opens/answers and 60 waits per minute per address |
 | `POST /api/create` | a new account (below) |
 | `POST /api/lookup { address }` | the account a key controls today, among the accounts this service created, read on the network (a key authorized later is found, a revoked one is not); 10 per minute per address |
 | `POST /api/account/check { address }` | for a project's server only (`Authorization: Bearer <key>`, one key per server in `projectKeysFile`, compared in constant time): `{ account, network }`, whether this service created that account (the account's address, not a key's). CarTrace's `/api/` serves ChainIntegrate Accounts only through it. Without a valid key 401; with no keys configured 404; nothing logged |

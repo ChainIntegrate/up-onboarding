@@ -64,6 +64,19 @@
       devUpdated: (v) => `✅ Il computer ${v.name} è aggiornato: può usare tutti i servizi.`,
       devRoleAdmin: "<b>Amministratore</b>: può fare tutto, come questo computer, anche autorizzare e revocare altri computer.",
       devAddBtn: "Autorizza questo computer",
+      phoneAddTitle: "Aggiungi un telefono",
+      phoneAddNote: "Sul telefono serve l'app <b>ChainIntegrate Account</b>. Qui compare un QR: aprila e inquadralo, niente codici da copiare. Il telefono avrà la sua chiave, che non lascia mai il telefono.",
+      phoneNameLabel: "Nome del telefono",
+      phoneRoleAccess: "<b>Accesso</b> (consigliato): usa i servizi di ChainIntegrate con il tuo account, ma non può cambiare il profilo né autorizzare o revocare altri dispositivi.",
+      phoneRoleAdmin: "<b>Amministratore</b>: può fare tutto, come questo computer. Un telefono si perde più facilmente di un computer: sceglilo solo se ti serve.",
+      phoneQrBtn: "Mostra il QR",
+      phoneQrHint: "Apri l'app <b>ChainIntegrate Account</b> sul telefono e inquadra questo QR. Vale 5 minuti.",
+      phoneNameMissing: "❌ Scrivi un nome per il telefono.",
+      phoneExpired: "Il QR è scaduto: premi di nuovo «Mostra il QR».",
+      phoneKnown: "❌ Questo telefono ha già accesso al tuo account.",
+      devAddPhoneText: (v) => `Autorizzare il telefono <b>${v.name}</b> come <b>${v.role}</b>?<div class="code" style="font-size:2em; letter-spacing:.2em; margin:10px 0;">${v.pin}</div>Il telefono mostra questo stesso codice? Conferma solo se è uguale: se è diverso, annulla.`,
+      devPairAck: "Il telefono mostra lo stesso codice.",
+      phoneAdded: (v) => `✅ Il telefono ${v.name} è autorizzato: sul telefono il tuo account comparirà da solo.`,
       devAddYes: "Sì, autorizza",
       devAddText: (v) => `Autorizzare il computer <b>${v.name}</b> (${v.code}) come <b>${v.role}</b>?`,
       devAdded: (v) => `✅ Il computer ${v.name} è autorizzato: su quel computer il tuo account comparirà da solo.`,
@@ -245,6 +258,19 @@
       devUpdated: (v) => `✅ The computer ${v.name} is up to date: it can use every service.`,
       devRoleAdmin: "<b>Administrator</b>: can do everything, like this computer, including authorizing and revoking other computers.",
       devAddBtn: "Authorize this computer",
+      phoneAddTitle: "Add a phone",
+      phoneAddNote: "The phone needs the <b>ChainIntegrate Account</b> app. A QR appears here: open the app and scan it, no codes to copy. The phone gets its own key, which never leaves the phone.",
+      phoneNameLabel: "Phone's name",
+      phoneRoleAccess: "<b>Access</b> (advised): uses ChainIntegrate's services with your account, but cannot change the profile or authorize or revoke other devices.",
+      phoneRoleAdmin: "<b>Administrator</b>: can do everything, as this computer. A phone is lost more easily than a computer: choose it only if you need it.",
+      phoneQrBtn: "Show the QR",
+      phoneQrHint: "Open the <b>ChainIntegrate Account</b> app on the phone and scan this QR. Valid 5 minutes.",
+      phoneNameMissing: "❌ Write a name for the phone.",
+      phoneExpired: "The QR has expired: press «Show the QR» again.",
+      phoneKnown: "❌ This phone already has access to your account.",
+      devAddPhoneText: (v) => `Authorize the phone <b>${v.name}</b> as <b>${v.role}</b>?<div class="code" style="font-size:2em; letter-spacing:.2em; margin:10px 0;">${v.pin}</div>Does the phone show this same code? Confirm only if it is the same: if it differs, cancel.`,
+      devPairAck: "The phone shows the same code.",
+      phoneAdded: (v) => `✅ The phone ${v.name} is authorized: your account will appear on the phone by itself.`,
       devAddYes: "Yes, authorize",
       devAddText: (v) => `Authorize the computer <b>${v.name}</b> (${v.code}) as <b>${v.role}</b>?`,
       devAdded: (v) => `✅ The computer ${v.name} is authorized: on that computer your account will appear by itself.`,
@@ -663,7 +689,7 @@
       }
       box.appendChild(row);
     }
-    $("devAddBox").hidden = !admin;
+    $("devAddBox").hidden = !admin; $("phoneAddBox").hidden = !admin || !phonesOn;
     // One administrator only: a second one advised, never required; "Later" waits 30 days (audit U-09).
     const admins = devState.devices.filter((d) => d.role === "admin").length;
     $("secondAdmin").hidden = !admin || admins !== 1 || (account.secondAdminLater && Date.now() < Date.parse(account.secondAdminLater));
@@ -720,25 +746,82 @@
     if (!address) { say("devMsg", t("devCodeBad"), "line-err"); return; }
     if ((devState.keys || []).includes(address)) { say("devMsg", t("devCodeKnown"), "line-err"); return; }
     if (!name) { say("devMsg", t("devNameMissing"), "line-err"); return; }
-    adding = { address, name, role }; revoking = null; $("devRevokeConfirm").hidden = true;
-    $("devAddText").innerHTML = t("devAddText", { name: esc2(name), code: esc2(grouped(address)), role: esc2(t("devRole_" + role)) });
-    // An administrator can do everything: one more explicit confirmation.
-    $("devAdminAckRow").hidden = role !== "admin"; $("devAdminAck").checked = false; $("devAddYes").disabled = role === "admin";
-    placeKeyBox($("devAddConfirm"));
-    $("devAddConfirm").hidden = false; $("devAddCancel").focus();
+    stopPair(); askAdd({ address, name, role });
   });
+  // The confirmation of a new device: a computer (its code typed) or a phone (its address from the pairing, with the
+  // 4-digit code to compare). An administrator can do everything: one more explicit confirmation.
+  const addHome = { parent: $("devAddConfirm").parentNode, next: $("devAddConfirm").nextSibling };
+  const ackOk = () => (!adding || adding.role !== "admin" || $("devAdminAck").checked) && (!adding || !adding.pin || $("devPairAck").checked);
+  function askAdd(a) {
+    adding = a; revoking = null; $("devRevokeConfirm").hidden = true;
+    const role = esc2(t("devRole_" + a.role));
+    $("devAddText").innerHTML = a.pin ? t("devAddPhoneText", { name: esc2(a.name), pin: esc2(a.pin), role }) : t("devAddText", { name: esc2(a.name), code: esc2(grouped(a.address)), role });
+    const box = $("devAddConfirm");
+    if (a.pin) $("phoneAddBox").appendChild(box); else addHome.parent.insertBefore(box, addHome.next);
+    $("devAdminAckRow").hidden = a.role !== "admin"; $("devAdminAck").checked = false;
+    $("devPairAckRow").hidden = !a.pin; $("devPairAck").checked = false;
+    $("devAddYes").disabled = !ackOk();
+    placeKeyBox(box);
+    box.hidden = false; $("devAddCancel").focus();
+  }
   $("devAddCancel").addEventListener("click", () => { adding = null; $("devAddConfirm").hidden = true; placeKeyBox(null); });
-  $("devAdminAck").addEventListener("change", () => { $("devAddYes").disabled = !$("devAdminAck").checked; });
+  $("devAdminAck").addEventListener("change", () => { $("devAddYes").disabled = !ackOk(); });
+  $("devPairAck").addEventListener("change", () => { $("devAddYes").disabled = !ackOk(); });
+
+  // ---- adding a phone: a pairing in the service (shared/pair.js), its link shown as a QR; the phone's app scans it
+  // and leaves its key's address; once it is there, the same confirmation as for a computer, with the 4-digit code.
+  let pairing = null;
+  function stopPair() { if (pairing) { clearTimeout(pairing.timer); pairing = null; } $("phonePair").hidden = true; $("phoneQrBtn").disabled = false; }
+  const pairCall = async (body) => {
+    const res = await fetch(CONFIG.pair, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const b = await res.json().catch(() => ({}));
+    if (!res.ok) throw Object.assign(new Error(b.error || String(res.status)), { status: res.status, code: b.error });
+    return b;
+  };
+  $("phoneQrBtn").addEventListener("click", async () => {
+    const name = oneLine($("phoneName").value), role = document.querySelector("input[name=phoneRole]:checked").value;
+    if (!name) { say("devMsg", t("phoneNameMissing"), "line-err"); return; }
+    stopPair(); adding = null; $("devAddConfirm").hidden = true; placeKeyBox(null);
+    $("phoneQrBtn").disabled = true; say("devMsg", "", "");
+    let p;
+    try { p = await pairCall({ op: "open", account: account.up }); }
+    catch (e) { $("phoneQrBtn").disabled = false; say("devMsg", t("err_unavailable"), "line-err"); return; }
+    const qr = qrcode(0, "M"); qr.addData(UPPair.link({ base: new URL(CONFIG.pair).origin, id: p.id, account: account.up })); qr.make();
+    $("phoneQr").src = qr.createDataURL(4, 2);
+    $("phonePair").hidden = false;
+    const me = pairing = { id: p.id, token: p.token, name, role, until: Date.parse(p.expires) || Date.now() + UPPair.TTL_MS, timer: null };
+    const poll = async () => {
+      if (pairing !== me) return;
+      if (Date.now() > me.until) { stopPair(); say("devMsg", t("phoneExpired"), "line-dim"); return; }
+      let w = null;
+      try { w = await pairCall({ op: "wait", id: me.id, token: me.token }); }
+      catch (e) { if (e.status === 404) { stopPair(); say("devMsg", t("phoneExpired"), "line-dim"); return; } }
+      if (pairing !== me) return;
+      if (w && w.state === "answered" && ethers.isAddress(w.address)) {
+        const address = ethers.getAddress(w.address);
+        stopPair();
+        if ((devState.keys || []).includes(address)) { say("devMsg", t("phoneKnown"), "line-err"); return; }
+        askAdd({ address, name: me.name, role: me.role, pin: UPPair.code(me.id, address), phone: true });
+        return;
+      }
+      me.timer = setTimeout(poll, 2000);
+    };
+    me.timer = setTimeout(poll, 1500);
+  });
+  $("phoneQrCancel").addEventListener("click", () => stopPair());
   $("devAddYes").addEventListener("click", async () => {
     const a = adding; if (!a) return;
-    if (a.role === "admin" && !$("devAdminAck").checked) return;
+    if (!ackOk()) return;
     $("devAddConfirm").hidden = true; adding = null; placeKeyBox(null);
     const ok = await withDeviceKey(async (sk) => {
       const now = await readDevices();
       if (now.keys.includes(a.address)) throw Object.assign(new Error(t("devCodeKnown")), { shown: true });
       await relaySend(sk, (chainId) => UPRelay.addDevice({ length: now.keys.length, address: a.address, role: a.role, name: a.name, chainId }));
     });
-    if (ok) { $("devCode").value = ""; $("devName").value = ""; await refreshDevices(); await rememberDevices(); $("devChanges").hidden = true; say("devMsg", t("devAdded", { name: a.name }), "line-ok"); }
+    if (ok) {
+      if (a.phone) $("phoneName").value = ""; else { $("devCode").value = ""; $("devName").value = ""; }
+      await refreshDevices(); await rememberDevices(); $("devChanges").hidden = true; say("devMsg", t(a.phone ? "phoneAdded" : "devAdded", { name: a.name }), "line-ok");
+    }
   });
 
   // ---- after a restore the extension knows only the key and the account: the profile (name, description, picture)
@@ -1144,8 +1227,13 @@
     $("updateBox").hidden = !show;
     if (show) { $("updateText").textContent = t("updateText", { mine, latest: latest.version }); $("updateLink").href = latest.download; }
   }
+  // "Add a phone" only once the service says the phone app is out (its configuration's "phones").
+  let phonesOn = false;
   async function checkUpdate() {
-    try { const b = await (await fetch(CONFIG.health)).json(); latest = b.extension && /^\d+\.\d+\.\d+$/.test(b.extension.version) ? b.extension : null; } catch (e) { latest = null; }
+    let b = null;
+    try { b = await (await fetch(CONFIG.health)).json(); latest = b.extension && /^\d+\.\d+\.\d+$/.test(b.extension.version) ? b.extension : null; } catch (e) { latest = null; }
+    phonesOn = !!b && b.phones === true;
+    if (devState.role) renderDevices();
     showUpdate();
   }
 
