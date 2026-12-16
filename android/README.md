@@ -100,14 +100,36 @@ The extension's own backup file (password-protected) stays as it is, for the com
   separate WebView with no network of its own, called by the shell: one source for the rules on every device.
 - The extension's integrity check has a counterpart: the app's signature (Play Store or ChainIntegrate's signing key).
 
+## Distribution (decided 2026-12-16)
+
+An **APK from account.chainintegrate.it**, as the extension: no store (Google Play asks an organization account for
+an app that holds blockchain keys, with the company's name shown). Signed with ChainIntegrate's own key, its SHA-256
+published, the update offered through `/api/health`. Built so that a store can be added later without changes.
+Android's "unknown sources" permission for the browser is asked once; the guide explains it.
+
+## The code (first version)
+
+- `app/src/main/java/.../KeyVault.kt`: the Keystore's AES key (StrongBox where present, unlocked 15 seconds by the
+  fingerprint, face or PIN) and the 32-byte secret it encrypts.
+- `app/src/main/java/.../MainActivity.kt`: a WebView showing the app's own page
+  (`https://appassets.androidplatform.net/assets/www/`), and the "Native" message channel for that origin only:
+  `hasKey`, `unlock` (the secret, after the owner), `scan` (the QR, ZXing, no Google Play services), `post` (the
+  account service only, `BuildConfig.SERVICE` + `/api/…`), `get`/`set` (the app's private store), `openUrl`.
+- `app/src/main/assets/www/`: the screens in HTML and JavaScript, with the shared code copied by
+  `tools/sync-shared.js`: the phone's key sealed with the secret (`keystore.js`, method "secret"), the QR read
+  (`pair.js`), the pairing answered with the key's signature, the 4-digit code, the account found by `/api/lookup`.
+- Tested: `npm run test:android` (the page in Chromium, the native side simulated); the APK is built by
+  `.github/workflows/android.yml` (a debug APK, the run's artifact "chainintegrate-account-debug").
+
+Not yet: the projects' sites in the app (the in-app browser and the confirmations), the signed release APK and its
+page `/telefono` on the site.
+
 ## To decide later
 
 1. **The phone as first device**: creating the account from the app with an invitation code, for a client without a
    computer. Second phase: the creation's "device" role is already there (`UPDeploy.DEVICE_PERMS`), but a phone-only
    account needs a second key for safety (as the second administrator asked of computers).
-2. **Distribution**: Play Store (verified updates, as the Chrome Web Store for the extension, BACKLOG item 18) or an APK
-   from account.chainintegrate.it with its SHA256SUMS, as the extension today.
-3. **iPhone**: not planned; the same design would hold (Secure Enclave, WKWebView).
+2. **iPhone**: not planned; the same design would hold (Secure Enclave, WKWebView).
 
 ## What is ready in this repository
 
