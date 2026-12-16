@@ -1,4 +1,4 @@
-# Android app (design, not written yet)
+# Android app (first version being written: android/app)
 
 "ChainIntegrate Account" on the phone: the phone counterpart of the [extension](../extension/), for the client who
 already has an account. Separate from UP Wallet for Android. Agreed with the maintainer on 2026-12-14; this file is

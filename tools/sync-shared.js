@@ -12,12 +12,16 @@ const shared = fs.readdirSync(path.join(ROOT, "shared")).filter((f) => f.endsWit
 const COPIES = [
   ...shared.map((f) => [`shared/${f}`, `web/lib/shared/${f}`]),
   ...shared.map((f) => [`shared/${f}`, `extension/shared/${f}`]),
+  ...shared.map((f) => [`shared/${f}`, `android/app/src/main/assets/www/shared/${f}`]),
+  ["extension/vendor/ethers-6.13.4.umd.min.js", "android/app/src/main/assets/www/vendor/ethers-6.13.4.umd.min.js"],
+  ["extension/vendor/ethers-6.13.4.LICENSE.txt", "android/app/src/main/assets/www/vendor/ethers-6.13.4.LICENSE.txt"],
+  ["web/logo.png", "android/app/src/main/assets/www/logo.png"],
   ["web/lib/ui.js", "extension/lib/ui.js"],
   ["web/lib/theme.js", "extension/lib/theme.js"],
   ["web/logo.png", "extension/img/logo.png"],
 ];
 // Folders that hold only copies: a file there with no source is removed (or reported).
-const COPY_DIRS = ["web/lib/shared", "extension/shared"];
+const COPY_DIRS = ["web/lib/shared", "extension/shared", "android/app/src/main/assets/www/shared", "android/app/src/main/assets/www/vendor"];
 
 const check = process.argv.includes("--check");
 let stale = 0;

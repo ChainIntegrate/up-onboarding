@@ -1,0 +1,32 @@
+name: Android app
+# Builds the app (android/) with the runner's Android SDK and Gradle 8.11.1 (no wrapper committed): a debug APK,
+# for testing on a phone (Actions, this run, "chainintegrate-account-debug"). Read only; actions pinned by commit.
+# The signed release APK served from account.chainintegrate.it comes later (android/README.md).
+on:
+  push:
+    paths: ["android/**", "shared/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: The app's copies of the shared code are up to date
+        run: node tools/sync-shared.js --check
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@ac638b010cf58a27ee6c972d7336334ccaf61c96 # v4.4.1
+        with:
+          gradle-version: "8.11.1"
+      - run: gradle --no-daemon -p android assembleDebug lintDebug
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: chainintegrate-account-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14

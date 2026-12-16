@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>ChainIntegrate Account</title>
+<link rel="stylesheet" href="app.css">
+<script src="vendor/ethers-6.13.4.umd.min.js"></script>
+<script src="shared/keystore.js"></script>
+<script src="shared/pair.js"></script>
+<script src="native.js"></script>
+</head>
+<body>
+<header><img src="logo.png" alt=""><span>ChainIntegrate Account</span><button id="langToggle" class="link" type="button">EN</button></header>
+<main>
+  <section id="sLoading"><p class="dim" data-i18n="loading"></p></section>
+
+  <section id="sStart" hidden>
+    <h1 data-i18n="startTitle"></h1>
+    <p data-i18n-html="startText"></p>
+    <button id="createBtn" type="button" data-i18n="createBtn"></button>
+  </section>
+
+  <section id="sPair" hidden>
+    <h1 data-i18n="pairTitle"></h1>
+    <ol>
+      <li data-i18n-html="pairStep1"></li>
+      <li data-i18n-html="pairStep2"></li>
+      <li data-i18n-html="pairStep3"></li>
+    </ol>
+    <button id="scanBtn" type="button" data-i18n="scanBtn"></button>
+    <details id="byCode">
+      <summary data-i18n="byCodeTitle"></summary>
+      <p data-i18n="byCodeText"></p>
+      <div class="code" id="phoneCode"></div>
+      <button id="checkBtn" class="secondary" type="button" data-i18n="checkBtn"></button>
+    </details>
+  </section>
+
+  <section id="sCode" hidden>
+    <h1 data-i18n="codeTitle"></h1>
+    <p data-i18n="codeText"></p>
+    <div class="pin" id="pin"></div>
+    <p class="dim" id="waitLine" data-i18n="waiting"></p>
+    <button id="codeBack" class="secondary" type="button" data-i18n="codeBack"></button>
+  </section>
+
+  <section id="sMain" hidden>
+    <h1 id="accName"></h1>
+    <p id="accRole" class="dim"></p>
+    <p data-i18n="accAddrLabel"></p>
+    <div class="code" id="accAddr"></div>
+    <button id="profileBtn" class="secondary" type="button" data-i18n="profileBtn"></button>
+    <p class="note" data-i18n="nextVersion"></p>
+  </section>
+
+  <div class="msg" id="msg"></div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ChainIntegrate Account</string>
+    <string name="unlock_title">ChainIntegrate Account</string>
+    <string name="unlock_subtitle">Conferma che sei tu / Confirm it is you</string>
+    <string name="scan_prompt">Inquadra il QR mostrato dall\'estensione / Scan the QR shown by the extension</string>
+</resources>
