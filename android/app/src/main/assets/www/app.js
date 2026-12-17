@@ -185,6 +185,9 @@
   // ---- the home: an icon per project of the catalog (its site opens in the app, SiteActivity), and the account.
   // A project's icon is its logo from its own repository (projects/), else its initial on a colour of its own.
   const ICONS = { traceability: "projects/traceability.png", "supplier-trust": "projects/supplier-trust.png", "gas-cylinders": "projects/gas-cylinders.svg", cartrace: "projects/cartrace.svg" };
+  // The page a project's icon opens, when it is not the site's root: CarTrace's app for private owners (its root is the
+  // operator's page, ChainIntegrate's only).
+  const START = { cartrace: "/app/" };
   const COLORS = ["#0b5cad", "#1b7a3d", "#a4501b", "#6b3fa0", "#0e7f8c", "#b3261e"];
   function tile(label, sub, icon, initialColor, onClick) {
     const b = Object.assign(document.createElement("button"), { type: "button", className: "tile" });
@@ -201,7 +204,7 @@
     UPCatalog.PROJECTS.forEach((p, i) => {
       const host = p.sites[0];
       box.appendChild(tile(p.name, "", ICONS[p.id] || null, COLORS[i % COLORS.length],
-        () => App.call("openSite", { project: p.id, name: p.name, url: "https://" + host + "/", origins })));
+        () => App.call("openSite", { project: p.id, name: p.name, url: "https://" + host + (START[p.id] || "/"), origins })));
     });
     box.appendChild(tile(t("accountTile"), "", "icon.png", null, () => showAccount()));
   }

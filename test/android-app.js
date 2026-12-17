@@ -125,7 +125,7 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
     "the home has an icon per project of the catalog (its logo), then the account: " + tiles.map((x) => x.name).join(", "));
   const car = UPCatalog.PROJECTS.findIndex((p) => p.id === "cartrace");
   await page.click(`#tiles .tile:nth-child(${car + 1})`);
-  check(native.site && native.site.url === "https://cartrace.chainintegrate.it/" && native.site.origins.includes("https://gastrace.chainintegrate.it") && native.site.origins.every((o) => /^https:\/\/[a-z.-]+\.chainintegrate\.it$/.test(o)),
+  check(native.site && native.site.url === "https://cartrace.chainintegrate.it/app/" && native.site.origins.includes("https://gastrace.chainintegrate.it") && native.site.origins.every((o) => /^https:\/\/[a-z.-]+\.chainintegrate\.it$/.test(o)),
     "an icon opens its site in the app, with the catalog's sites");
   await page.click("#tiles .tile:last-child"); await visible("sAccount");
   check((await page.textContent("#accAddr")) === ACCOUNT && /rossi-srl/.test(await page.textContent("#accName")) && /accesso all'account/.test(await page.textContent("#accRole")), "the account's page: its name, address and this phone's role");
