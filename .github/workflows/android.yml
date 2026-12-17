@@ -95,8 +95,9 @@ jobs:
           "$APKSIGNER" verify --verbose --print-certs "dist/chainintegrate-account-$V.apk" > signer.txt || { cat signer.txt; exit 1; }
           cat signer.txt
           grep -Eq "^Verified using v[23](\.[0-9])? scheme .*: true" signer.txt
-          CERT=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' signer.txt)
-          test -n "$CERT"
+          # "Signer #1 certificate SHA-256 digest: …" or, for a single v2 signer, "V2 Signer: certificate SHA-256 digest: …"
+          CERT=$(grep -m1 -E "certificate SHA-256 digest: [0-9a-f]{64}$" signer.txt | sed 's/.*digest: //')
+          echo "$CERT" | grep -Eq "^[0-9a-f]{64}$"
           echo "cert=$CERT" >> "$GITHUB_OUTPUT"
           echo "sha=$(sha256sum "dist/chainintegrate-account-$V.apk" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           (cd dist && sha256sum "chainintegrate-account-$V.apk" > SHA256SUMS)
