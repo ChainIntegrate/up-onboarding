@@ -82,7 +82,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           V: ${{ needs.build.outputs.version }}
         run: |
-          gh release view "extension-v$V" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 && { echo "extension-v$V is already released: a new version is needed"; exit 1; }
+          # A release made by hand, with no files, only to create its tag: the workflow's token cannot create a tag on
+          # a commit that changes the workflows (GitHub answers 403). Its files go on it, if its tag is this commit.
+          existing=""
+          if gh release view "extension-v$V" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            test "$(gh release view "extension-v$V" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets | length')" = 0 || { echo "extension-v$V is already released: a new version is needed"; exit 1; }
+            test "$(gh api "repos/$GITHUB_REPOSITORY/commits/extension-v$V" --jq .sha)" = "$GITHUB_SHA" || { echo "the tag extension-v$V is not the commit built ($GITHUB_SHA)"; exit 1; }
+            existing=1
+          fi
           sha=$(sha256sum dist/chainintegrate-account.zip | cut -d' ' -f1)
           cat > notes.txt <<NOTES
           ChainIntegrate Account $V
@@ -98,5 +105,10 @@ jobs:
           "Load unpacked", the chainintegrate-account folder. Update: unzip over the same folder, then "Reload".
           NOTES
           sed -i 's/^          //' notes.txt
-          gh release create "extension-v$V" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "ChainIntegrate Account $V" --notes-file notes.txt \
-            dist/chainintegrate-account.zip "dist/chainintegrate-account-$V.zip" dist/SHA256SUMS
+          if [ -n "$existing" ]; then
+            gh release edit "extension-v$V" --repo "$GITHUB_REPOSITORY" --title "ChainIntegrate Account $V" --notes-file notes.txt
+            gh release upload "extension-v$V" --repo "$GITHUB_REPOSITORY" dist/chainintegrate-account.zip "dist/chainintegrate-account-$V.zip" dist/SHA256SUMS
+          else
+            gh release create "extension-v$V" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "ChainIntegrate Account $V" --notes-file notes.txt \
+              dist/chainintegrate-account.zip "dist/chainintegrate-account-$V.zip" dist/SHA256SUMS
+          fi

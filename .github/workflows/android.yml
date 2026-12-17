@@ -109,7 +109,14 @@ jobs:
           SHA: ${{ steps.sums.outputs.sha }}
           CERT: ${{ steps.sums.outputs.cert }}
         run: |
-          gh release view "android-v$V" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 && { echo "android-v$V is already released: a new versionName is needed"; exit 1; }
+          # As the extension's: a release made by hand with no files (its tag only, when the token may not create it)
+          # gets the files, if its tag is this commit.
+          existing=""
+          if gh release view "android-v$V" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            test "$(gh release view "android-v$V" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets | length')" = 0 || { echo "android-v$V is already released: a new versionName is needed"; exit 1; }
+            test "$(gh api "repos/$GITHUB_REPOSITORY/commits/android-v$V" --jq .sha)" = "$GITHUB_SHA" || { echo "the tag android-v$V is not the commit built ($GITHUB_SHA)"; exit 1; }
+            existing=1
+          fi
           cat > notes.txt <<NOTES
           ChainIntegrate Account for Android $V
 
@@ -123,5 +130,10 @@ jobs:
           app to update it: its key would be lost.
           NOTES
           sed -i 's/^          //' notes.txt
-          gh release create "android-v$V" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "ChainIntegrate Account for Android $V" --notes-file notes.txt \
-            "dist/chainintegrate-account-$V.apk" dist/SHA256SUMS
+          if [ -n "$existing" ]; then
+            gh release edit "android-v$V" --repo "$GITHUB_REPOSITORY" --title "ChainIntegrate Account for Android $V" --notes-file notes.txt
+            gh release upload "android-v$V" --repo "$GITHUB_REPOSITORY" "dist/chainintegrate-account-$V.apk" dist/SHA256SUMS
+          else
+            gh release create "android-v$V" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "ChainIntegrate Account for Android $V" --notes-file notes.txt \
+              "dist/chainintegrate-account-$V.apk" dist/SHA256SUMS
+          fi
