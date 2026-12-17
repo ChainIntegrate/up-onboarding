@@ -1,4 +1,4 @@
-# Android app (0.1.2, the first release, 2026-12-17)
+# Android app (0.1.3, 2026-12-17)
 
 "ChainIntegrate Account" on the phone: the phone counterpart of the [extension](../extension/), for the client who
 already has an account. Separate from UP Wallet for Android. Agreed with the maintainer on 2026-12-14; this file is
@@ -111,7 +111,7 @@ it in the extension, as for a second computer today (0.5.0).
 Decided: **no backup of the app or of its key.** A key that can be copied out of the phone would remove the reason to
 have it in the Keystore, and on LUKSO a backup is not needed: the account's real backup is having more than one key.
 
-- **New phone, old one at hand and administrator**: the old phone shows the QR ("Add a phone"), the new one scans it,
+- **New phone, old one at hand and administrator** (planned, not in 0.1.3): the old phone shows the QR ("Add a phone"), the new one scans it,
   the same flow as from the extension. Then the old one is revoked. About a minute, no computer needed.
 - **New phone, otherwise**: authorized from the extension, as above.
 - **Phone lost, stolen or broken**: revoked from the extension ("Your account's computers", `UPRelay.removeDevice`),
@@ -123,8 +123,8 @@ The extension's own backup file (password-protected) stays as it is, for the com
 
 ## What the app does
 
-- **The account**: address, name and picture, the link to the public profile; the account's devices (to authorize and
-  revoke them when the phone is an administrator).
+- **The account**: address, name, this phone's role, the link to the public profile (0.1.3); next, the account's
+  devices (to authorize and revoke them when the phone is an administrator).
 - **The projects**: an in-app browser that opens only ChainIntegrate's sites (the catalog's `sites`: GasTrace,
   CarTrace, TraceabilityRegistry, Supplier Trust) and gives them the account as the extension does (EIP-1193 provider,
   EIP-6963 announcement, the same methods). Any other site opens in the phone's browser, without the account.

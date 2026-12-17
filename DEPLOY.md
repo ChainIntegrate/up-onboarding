@@ -174,6 +174,10 @@ cd /var/www/up-onboarding && sudo git pull --ff-only
 cd tools/creator && sudo npm ci --omit=dev && sudo systemctl restart up-onboarding-creator   # when tools/creator or shared/ changed
 ```
 
+After a release of the extension or of the Android app, the pull alone brings `web/extension/latest.txt` or
+`web/android/latest.txt` (and the APK's `SHA256SUMS`): `/api/health` reads them at each request and announces the new
+version, no restart needed.
+
 Pages and scripts are sent with `Cache-Control: no-cache`, so clients get the new version at once. A change
 to the headers snippet or the site file needs them copied again and `sudo nginx -t && sudo systemctl reload nginx`.
 

@@ -39,7 +39,7 @@ closed in 0.6.0 or decided by the maintainer, as [BACKLOG.md](BACKLOG.md) lists,
 | **The projects' catalog** | What each project's pages may ask of an account and how to say it in plain words: read by the extension (to describe and allow) and by the service (to relay), one file | [`shared/catalog.js`](shared/catalog.js), [`docs/integration.md`](docs/integration.md) |
 | **Web pages** | `index.html`, for the client: the three steps, the extension's download, the invitation code from the link. `guida.html`, the guide. `invites.html` and `operator.html`, for ChainIntegrate only: invitations, and an account created by hand. `privacy.html`, `termini.html` | [`web/`](web/) |
 | **Shared code** | The request and its signature, the key store, the creation call, the relay, the catalog, IPFS: one copy used by the extension, the service and the pages (`npm run sync` copies it) | [`shared/`](shared/) |
-| **Android app** | The same as the extension, on the phone | [`android/`](android/) (design, not written yet) |
+| **Android app** | On the phone: its own key (fingerprint, face or PIN), linked to an account with the extension's QR, the projects' sites in the app; APKs on this repository's releases (0.1.3) | [`android/`](android/) |
 
 This project is separate from [Cross_Chain](https://github.com/ChainIntegrate/Cross_Chain) and its UP Wallet
 (the extension and the Android app), which serve people who already use crypto.
@@ -133,14 +133,20 @@ npm run pack:extension   # the extension's zip, in dist/ (reproducible)
   its limits, the terms kept, a creation stopped after signing finished at the next start, a node on another
   network, the relay (profile, names, the projects' catalog with its on-chain checks, devices authorized, updated
   and revoked, everything the Key Manager refuses, per-account limits), what an access key cannot do on the network
-  without the service, profile updates served once, `/api/rpc` and its origin, the invitations page (SIWE, an
-  administrator key, one browser), the alerts, backup and rebuild, withdraw.
+  without the service, profile updates served once, `/api/rpc` and its origin (and the Android app's header), the
+  pairing of a phone (`/api/pair`), `/api/health`, the invitations page (SIWE, an administrator key, one browser), the
+  alerts, backup and rebuild, withdraw.
 - `npm run test:extension` (`test/extension.js`): the extension in Chromium: setup with a password and with the
   computer's lock (a virtual authenticator with PRF), backup and restore, creation, changes, the account's
   computers (authorize, revoke, update, changes since last time, the second administrator), joining an account,
   the terms, integrity (an incomplete list is not "ok"), the projects' pages (EIP-6963, connect, sign-in,
   operations, GasTrace's typed data and its administrator-only rule, a request left behind, a node on another
-  network, the origin the service requires, refusals), and no crypto term on any screen or confirmation window.
+  network, the origin the service requires, refusals), adding a phone (the QR, the 4-digit code), the window while a
+  change is written, and no crypto term on any screen or confirmation window.
+- `npm run test:android` (`test/android-app.js`): the Android app's pages in Chromium, the native side simulated:
+  the phone's key (made natively), linking by the QR, the home and the account, a revoked phone, the update notice,
+  the engine of a project's site (readings, connecting, the catalog's refusals) and its provider (announced at once).
+  The native code (`PhoneKeyTest`, `Secp256k1Test`, against ethers), lint and the APK: `.github/workflows/android.yml`.
 
 **Dependencies** (audit A17 / Q-02, checked 2026-11-15 with `npm audit`). What runs on the server, the account
 service (`tools/creator`: ethers 6.17.0, nodemailer), has no known advisory; CI installs it as the server does. The

@@ -85,6 +85,9 @@ class Bridge(private val activity: Activity) {
     }
 
     private fun rpc(proxy: JavaScriptReplyProxy, id: Int, method: String, params: JSONArray) {
+        // Readings only, here too (the engine and the service check the same): nothing else reaches a node, LUKSO's
+        // public one included.
+        if (method !in READ) { answer(proxy, id, JSONObject().put("error", JSONObject().put("code", 4200).put("message", "Not a reading.")), null); return }
         val body = JSONObject().put("jsonrpc", "2.0").put("id", 1).put("method", method).put("params", params).toString()
         val parsed = try {
             val r = send(BuildConfig.SERVICE + "/api/rpc", body, appHeader = true)
@@ -126,6 +129,9 @@ class Bridge(private val activity: Activity) {
         // account's profile.
         val PATHS = setOf("/api/pair", "/api/lookup", "/api/profile/read")
         const val LUKSO_PUBLIC = "https://rpc.mainnet.lukso.network"
+        val READ = setOf("eth_chainId", "eth_blockNumber", "eth_call", "eth_estimateGas", "eth_gasPrice", "eth_feeHistory", "eth_maxPriorityFeePerGas",
+            "eth_getBalance", "eth_getCode", "eth_getStorageAt", "eth_getTransactionCount", "eth_getTransactionByHash", "eth_getTransactionReceipt",
+            "eth_getBlockByNumber", "eth_getBlockByHash", "eth_getLogs")
         const val ORIGIN_HOST = "appassets.androidplatform.net"
     }
 }

@@ -30,7 +30,13 @@ technical words, only ChainIntegrate's sites. **Status: 0.6.4** (what changed in
      name, administrator or access; "ChainIntegrate will never ask you to authorize a computer"; one more
      confirmation for an administrator; the password inside the confirmation), "Revoke" for the others, and
      "Update" for an access whose allowed operations are not the catalog's of today (`UPRelay.updateDevice`);
+   - "Add a phone (WIP)" (0.6.4, administrators): a name and a role, then a QR the Android app scans (the service's
+     `/api/pair`, `shared/pair.js`); the same confirmation as for a computer, with the 4-digit code the phone shows
+     and "The phone shows the same code" to tick;
    - "Connected sites": the projects' sites that see the account's address, each can be disconnected;
+   - while a change is written into the account (here or in the confirmation window), a window over the page says
+     so and the page cannot be used until it is done (0.6.5, not yet released);
+   - the footer: the extension's version (0.6.4);
    - this computer's code and name; "Check the backup copy", "Create a new backup copy" (after a check: move the
      copy off the computer; checked more than six months ago: a reminder); "Remove the access from this
      computer", after a confirmation that names the account.

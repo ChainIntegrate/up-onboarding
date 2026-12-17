@@ -878,8 +878,9 @@ function latestExtension() {
 
 // The Android app's latest released version (web/android/latest.txt, updated right after each release and the check
 // of its APK; absent before the first), its APK on this repository's releases and the APK's SHA-256
-// (web/android/<version>/SHA256SUMS, committed then): the app compares the version with its own, downloads the APK and
-// installs it only if its SHA-256 is this one (Android then checks it is signed with the same key).
+// (web/android/<version>/SHA256SUMS, committed then, announced only with it): the app compares the version with its
+// own and opens the APK in the phone's browser; Android installs it over the app only if it is signed with the same
+// release key.
 function latestAndroid() {
   try {
     const dir = path.join(__dirname, "..", "..", "web", "android");

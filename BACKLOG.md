@@ -25,6 +25,12 @@ and conversations that cite them stay readable.
     Android Keystore. The creation's "device" role is ready for it (item 10); it joins an existing account as a
     second computer does (0.5.0). Design agreed 2026-12-14 in [android/README.md](android/README.md): authorized from
     the extension showing a QR the phone scans (access by default, administrator by choice), no backup of the app (a new phone is authorized again).
+    **Done, 0.1.3 (2026-12-17)**: the phone's key in native code, linking with the QR, the home with the projects'
+    sites in the app (connecting, readings), signed releases and the update from the app. **Next**: the signing
+    window (sign-ins, signatures, operations through the relay); the app in the privacy notice (text to approve);
+    the connected sites listed in the app, each disconnectable; the page `/telefono`; authorizing a new phone from an
+    administrator phone; the release environment's protection rules on GitHub (deployment refs: `main` and tags
+    `android-v*`; a required reviewer).
 18. **The Chrome Web Store** (even unlisted): Chrome then verifies the extension's files, updates it and syncs it
     between the client's computers. The extension's ID is already fixed for it (`manifest.json` `key`). Also asked by
     the review of 2026-11-20 before real data (X-04, accepted until the clients are many).
