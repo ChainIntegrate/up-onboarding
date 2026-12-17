@@ -73,11 +73,11 @@ class PhoneKey(private val context: Context) {
     fun hardware(): String? = try {
         val k = keyStore().getKey(ALIAS, null) as SecretKey
         val info = SecretKeyFactory.getInstance(k.algorithm, "AndroidKeyStore").getKeySpec(k, KeyInfo::class.java) as KeyInfo
-        when (info.securityLevel) {
+        if (android.os.Build.VERSION.SDK_INT >= 31) when (info.securityLevel) {
             KeyProperties.SECURITY_LEVEL_STRONGBOX -> "strongbox"
             KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT -> "tee"
             else -> "software"
-        }
+        } else @Suppress("DEPRECATION") if (info.isInsideSecureHardware) "tee" else "software"
     } catch (e: Exception) { null }
 
     private fun aesKey(strongBox: Boolean): SecretKey {
