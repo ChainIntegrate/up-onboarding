@@ -35,6 +35,7 @@
       badQr: "❌ Questo QR non è quello dell'estensione ChainIntegrate Account.",
       pairGone: "❌ Il QR è scaduto o è già stato usato: sul computer premi di nuovo «Mostra il QR».",
       joined: "✅ Il telefono è collegato al tuo account.",
+      revoked: "Questo telefono non è più autorizzato sul tuo account (è stato revocato). Per usarlo di nuovo, collegalo con il QR.",
       err_cancelled: "Operazione annullata.",
       err_no_lock: "❌ Il telefono non ha un blocco schermo: impostane uno (PIN, sequenza o impronta) nelle impostazioni di Android, poi riprova.",
       err_no_key: "❌ La chiave di questo telefono non c'è più: reinstalla l'app.",
@@ -78,6 +79,7 @@
       badQr: "❌ This QR is not the ChainIntegrate Account extension's.",
       pairGone: "❌ The QR has expired or was already used: on the computer press «Show the QR» again.",
       joined: "✅ The phone is linked to your account.",
+      revoked: "This phone is no longer authorized on your account (it was revoked). To use it again, link it with the QR.",
       err_cancelled: "Cancelled.",
       err_no_lock: "❌ The phone has no screen lock: set one (PIN, pattern or fingerprint) in Android's settings, then try again.",
       err_no_key: "❌ This phone's key is gone: reinstall the app.",
@@ -182,6 +184,11 @@
     try {
       const r = await App.post("/api/profile/read", { account: state.account.up, signer: state.address });
       if (r.status !== 200 || !r.body) return;
+      // The account's keys read, and this phone's not among them: revoked from a computer.
+      if (Array.isArray(r.body.keys) && !r.body.keys.some((k) => ethers.isAddress(k) && ethers.getAddress(k) === state.address)) {
+        state.account = null; await App.store.set("account", null);
+        showPair(); say(t("revoked")); return;
+      }
       $("accName").textContent = r.body.name || "";
       $("accRole").textContent = r.body.role === "admin" ? t("roleAdmin") : r.body.role === "access" ? t("roleAccess") : "";
     } catch (e) { /* the address is enough */ }

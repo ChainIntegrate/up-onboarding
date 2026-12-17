@@ -59,7 +59,10 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
         return reply(200, { account: p.account });
       }
       if (args.path === "/api/lookup") { const up = service.authorized.get(ethers.getAddress(body.address)); return up ? reply(200, { up, network: "lukso" }) : reply(404, { error: "not_found" }); }
-      if (args.path === "/api/profile/read") return reply(200, { account: body.account, name: "rossi-srl", role: "access", keys: [], devices: [] });
+      if (args.path === "/api/profile/read") {
+        const mine = [...service.authorized].filter(([, up]) => up === body.account).map(([k]) => k);
+        return reply(200, { account: body.account, name: "rossi-srl", role: mine.includes(ethers.getAddress(body.signer)) ? "access" : null, keys: mine, devices: [] });
+      }
       return reply(404, { error: "not_found" });
     }
     return { ok: false, error: "unknown_method" };
@@ -121,6 +124,12 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
   // reopened: straight to the account
   await page.reload(); await visible("sMain");
   check((await page.textContent("#accAddr")) === ACCOUNT, "reopened: the account at once");
+
+  // revoked from a computer: the app says so and goes back to linking
+  service.authorized.delete(PHONE);
+  await page.reload(); await visible("sPair");
+  check(/non è più autorizzato/.test(await page.textContent("#msg")) && !native.store.account, "a phone revoked from a computer: said, the account forgotten, back to linking");
+  service.authorized.set(PHONE, ACCOUNT); native.store.account = JSON.stringify({ up: ACCOUNT, network: "lukso" });
 
   // the same QR again: used
   native.store = {};
