@@ -300,6 +300,7 @@ async function verify(page, file, pw) {
       : phoneAnswered ? { state: "answered", address: PHONE_KEY } : { state: "waiting" };
     r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
   });
+  check((await page.textContent("#extVersion")) === "Estensione ChainIntegrate Account, versione " + JSON.parse(fs.readFileSync(path.join(EXT, "manifest.json"))).version, "the footer shows the extension's version");
   check(await page.isVisible("#phoneAddBox") && /Aggiungi un telefono \(WIP\)/.test(await page.textContent("#phoneAddBox summary")), "\"Add a phone\" is shown to administrators, marked WIP");
   await page.click("#phoneAddBox summary");
   await page.click("#phoneQrBtn");

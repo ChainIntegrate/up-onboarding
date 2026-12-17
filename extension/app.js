@@ -208,6 +208,7 @@
       termsMissing: "❌ Per creare l'account leggi e accetta i termini di servizio.",
       termsChanged: (v) => `I <a href="https://account.chainintegrate.it/termini.html?lang=it" target="_blank" rel="noopener">termini di servizio</a> e l'<a href="https://account.chainintegrate.it/privacy.html?lang=it" target="_blank" rel="noopener">informativa sulla privacy</a> sono stati aggiornati il ${v.date}.`,
       termsSeen: "Ho letto",
+      extVersion: (v) => `Estensione ChainIntegrate Account, versione ${v.v}`,
       footerHtml: `ChainIntegrate · Assistenza: <a href="mailto:info@chainintegrate.it">info@chainintegrate.it</a> o <a href="https://t.me/Simone_1977_2" target="_blank" rel="noopener">Telegram</a> · <a href="https://account.chainintegrate.it/guida.html?lang=it" target="_blank" rel="noopener">Guida</a> · <a href="https://account.chainintegrate.it/termini.html?lang=it" target="_blank" rel="noopener">Termini</a> · <a href="https://account.chainintegrate.it/privacy.html?lang=it" target="_blank" rel="noopener">Privacy</a>`,
       sitesTitle: "Siti collegati",
       sitesNote: "I siti dei progetti ChainIntegrate a cui hai collegato il tuo account: vedono il suo indirizzo e possono chiederti conferme. Ogni operazione la confermi tu, ogni volta, in una finestra di questa estensione.",
@@ -402,6 +403,7 @@
       termsMissing: "❌ To create the account, read and accept the terms of service.",
       termsChanged: (v) => `The <a href="https://account.chainintegrate.it/termini.html?lang=en" target="_blank" rel="noopener">terms of service</a> and the <a href="https://account.chainintegrate.it/privacy.html?lang=en" target="_blank" rel="noopener">privacy policy</a> were updated on ${v.date}.`,
       termsSeen: "Read",
+      extVersion: (v) => `ChainIntegrate Account extension, version ${v.v}`,
       footerHtml: `ChainIntegrate · Support: <a href="mailto:info@chainintegrate.it">info@chainintegrate.it</a> or <a href="https://t.me/Simone_1977_2" target="_blank" rel="noopener">Telegram</a> · <a href="https://account.chainintegrate.it/guida.html?lang=en" target="_blank" rel="noopener">Guide</a> · <a href="https://account.chainintegrate.it/termini.html?lang=en" target="_blank" rel="noopener">Terms</a> · <a href="https://account.chainintegrate.it/privacy.html?lang=en" target="_blank" rel="noopener">Privacy</a>`,
       sitesTitle: "Connected sites",
       sitesNote: "The sites of ChainIntegrate's projects you connected your account to: they see its address and may ask you for confirmations. You confirm every operation yourself, each time, in a window of this extension.",
@@ -1094,6 +1096,7 @@
     document.querySelectorAll("[data-i18n-html]").forEach((el) => { el.innerHTML = t(el.getAttribute("data-i18n-html")); });
     document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => { el.placeholder = t(el.getAttribute("data-i18n-placeholder")); });
     $("langToggle").textContent = t("langToggleBtn");
+    $("extVersion").textContent = t("extVersion", { v: chrome.runtime.getManifest().version });
     if (latest) showUpdate();
     if (account && !account.up) { syncName(); showAvatar(); }
     if (account && account.up) { syncEditName(); showEditAvatar(); renderDevices(); }
