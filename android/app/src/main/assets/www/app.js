@@ -52,9 +52,7 @@
       noticesLink: "Licenze",
       updateText: (v) => `È disponibile la versione ${v} dell'app.`,
       updateBtn: "Aggiorna",
-      updating: "Scarico l'aggiornamento e lo controllo…",
-      updateReady: "Conferma l'installazione nella finestra di Android. La chiave del telefono resta. La prima volta Android chiede di consentire l'installazione da questa app: attivala e torna indietro.",
-      err_update_mismatch: "❌ Il file scaricato non è quello pubblicato da ChainIntegrate: non lo installo. Riprova più tardi.",
+      updateReady: "Il browser scarica l'aggiornamento: aprilo dalla notifica o dai Download e installalo sopra questa app. La chiave del telefono resta. Non disinstallare l'app per aggiornarla.",
     },
     en: {
       loading: "One moment…",
@@ -100,9 +98,7 @@
       noticesLink: "Licenses",
       updateText: (v) => `Version ${v} of the app is available.`,
       updateBtn: "Update",
-      updating: "Downloading the update and checking it…",
-      updateReady: "Confirm the installation in Android's window. The phone's key stays. The first time Android asks to allow installing from this app: turn it on and go back.",
-      err_update_mismatch: "❌ The file downloaded is not the one ChainIntegrate published: not installing it. Try again later.",
+      updateReady: "The browser downloads the update: open it from the notification or Downloads and install it over this app. The phone's key stays. Do not uninstall the app to update it.",
     },
   };
   let LANG = /^it\b/i.test(navigator.language || "") ? "it" : "en";
@@ -252,14 +248,12 @@
     $("updateBox").hidden = !latest;
     applyI18n();
   }
-  // The update: downloaded and checked by the app (its SHA-256, the one the service published), installed by Android
-  // over this version (same signing key: the phone's key stays).
+  // The update: the APK of this repository's releases, downloaded by the phone's browser and installed over this
+  // version by Android, which accepts it only if it is signed with the same key (the phone's key stays). The app does
+  // not install apps itself: no permission to install packages (Play Protect blocks an unknown app that has it).
   $("updateLink").addEventListener("click", async () => {
     if (!latest) return;
-    $("updateLink").disabled = true; say(t("updating"));
-    try { await App.call("update", { url: latest.download, sha256: latest.sha256 }); say(t("updateReady")); }
-    catch (e) { say(explain(e), "err"); }
-    finally { $("updateLink").disabled = false; }
+    await App.call("openUrl", { url: latest.download }); say(t("updateReady"));
   });
 
   (async () => {

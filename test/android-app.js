@@ -48,7 +48,6 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
     if (method === "set") { if (args.value == null) delete native.store[args.key]; else native.store[args.key] = args.value; return { ok: true, result: true }; }
     if (method === "openUrl") { native.opened = args.url; return { ok: true, result: true }; }
     if (method === "openSite") { native.site = args; return { ok: true, result: true }; }
-    if (method === "update") { native.update = args; return args.sha256 === "ff".repeat(32) ? { ok: false, error: "update_mismatch" } : { ok: true, result: true }; }
     if (method === "post") {
       const body = JSON.parse(args.body); service.calls.push([args.path, body]);
       const reply = (status, b) => ({ ok: true, result: { status, body: JSON.stringify(b) } });
@@ -162,14 +161,9 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
   native.health.android.sha256 = "ab".repeat(32);
   await page.reload(); await page.waitForSelector("#updateBox:not([hidden])");
   await page.click("#updateLink");
-  await page.waitForFunction(() => /Conferma l'installazione/.test(document.querySelector("#msg").textContent));
-  check(/0\.2\.0/.test(await page.textContent("#updateBox")) && native.update.url === native.health.android.download && native.update.sha256 === "ab".repeat(32),
-    "a newer version is announced; \"Update\" has the app download it, check its SHA-256 and hand it to Android's installer");
-  native.health.android.sha256 = "ff".repeat(32);
-  await page.reload(); await page.waitForSelector("#updateBox:not([hidden])");
-  await page.click("#updateLink");
-  await page.waitForFunction(() => /non è quello pubblicato/.test(document.querySelector("#msg").textContent));
-  check(true, "a download that is not the published file is not installed, and the app says so");
+  await page.waitForFunction(() => /scarica l'aggiornamento/.test(document.querySelector("#msg").textContent));
+  check(/0\.2\.0/.test(await page.textContent("#updateBox")) && native.opened === native.health.android.download,
+    "a newer version is announced; \"Update\" opens its APK (this repository's releases) in the phone's browser, to install over the app");
 
   // ---- the engine of a project's site in the app (SiteActivity: engine.html), as the extension's background.js
   {

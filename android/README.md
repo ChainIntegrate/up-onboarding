@@ -51,9 +51,11 @@ As the extension's and UP Wallet for Android's (`.github/workflows/android.yml`)
   `android-v<version>` with the APK's SHA-256 and the signer's certificate in the notes;
 - then, after checking the release's APK, `web/android/<version>/SHA256SUMS` (from the release) and
   `web/android/latest.txt` are committed: the service's `/api/health` names the latest APK and its SHA-256; the app
-  compares the version with its own (shown in its footer) and offers "Update": it downloads the APK (only a file of
-  this repository's releases), installs it only if its SHA-256 is the published one, and Android installs it over
-  the old version only if it is signed with the same release key. The phone's key and the account stay.
+  compares the version with its own (shown in its footer) and offers "Update", which opens the APK (only a file of
+  this repository's releases) in the phone's browser; Android installs it over the old version only if it is signed
+  with the same release key. The phone's key and the account stay. The app has no permission to install packages
+  (0.1.2 had it, to download and install the update itself: Play Protect then blocked it as harmful, the pattern of
+  an unknown app that installs others; removed in 0.1.3, as UP Wallet for Android).
 - `versionCode` comes from `versionName` (major × 10000 + minor × 100 + patch), so it always goes up.
 - The release key's certificate (SHA-256): `d0cd2540399e5e9924520f7aa7e9ec092cd4055c903a91706b682c658703c4a0`
   (`CN=ChainIntegrate Account, O=ChainIntegrate`), the same in every release.

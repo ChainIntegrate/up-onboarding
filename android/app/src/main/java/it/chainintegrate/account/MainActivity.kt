@@ -32,9 +32,6 @@ import javax.crypto.Cipher
  *   scan                   a QR's text, by Google's code scanner (no camera permission for the app)
  *   health                 the service's /api/health (the latest released APK, for the update notice)
  *   openSite { name, url, origins }   a project's site in the app (SiteActivity)
- *   update { url, sha256 } the announced APK (this repository's releases only) downloaded, its SHA-256 checked against
- *                          the one the service published, then given to Android's installer, which installs it over
- *                          this version only if it is signed with the same key (the phone's key stays)
  */
 class MainActivity : AppCompatActivity() {
     private lateinit var web: WebView
@@ -88,11 +85,6 @@ class MainActivity : AppCompatActivity() {
             }
             "scan" -> scan(proxy, id)
             "health" -> bridge.io.execute { health(proxy, id) }
-            "update" -> {
-                val url = args.optString("url"); val sha = args.optString("sha256")
-                if (!UPDATE.matches(url) || !Regex("^[0-9a-f]{64}$").matches(sha)) { bridge.answer(proxy, id, null, "bad_request"); return }
-                bridge.io.execute { update(proxy, id, url, sha) }
-            }
             "openSite" -> {
                 // The catalog's sites only (the home page lists them from shared/catalog.js): https, ChainIntegrate's.
                 val url = args.optString("url")
@@ -138,28 +130,6 @@ class MainActivity : AppCompatActivity() {
             .addOnFailureListener { e -> bridge.answer(proxy, id, null, if (e is MlKitException && e.errorCode == MlKitException.UNAVAILABLE) "scanner_missing" else "scanner") }
     }
 
-    private fun update(proxy: JavaScriptReplyProxy, id: Int, url: String, sha: String) {
-        val dir = java.io.File(cacheDir, "updates").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
-        val file = java.io.File(dir, "update.apk")
-        try {
-            val c = URL(url).openConnection() as HttpURLConnection
-            c.connectTimeout = 20000; c.readTimeout = 60000
-            if (c.responseCode != 200 || !c.url.protocol.equals("https")) { bridge.answer(proxy, id, null, "network"); return }
-            val md = java.security.MessageDigest.getInstance("SHA-256")
-            var total = 0L
-            c.inputStream.use { input -> file.outputStream().use { out ->
-                val buf = ByteArray(65536)
-                while (true) { val n = input.read(buf); if (n < 0) break; total += n; if (total > 100L * 1024 * 1024) throw IllegalStateException("too large"); md.update(buf, 0, n); out.write(buf, 0, n) }
-            } }
-            if (PhoneKey.hex(md.digest()) != "0x$sha") { file.delete(); bridge.answer(proxy, id, null, "update_mismatch"); return }
-        } catch (e: Exception) { file.delete(); bridge.answer(proxy, id, null, "network"); return }
-        runOnUiThread {
-            val uri = androidx.core.content.FileProvider.getUriForFile(this, "it.chainintegrate.account.updates", file)
-            startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-            bridge.answer(proxy, id, true, null)
-        }
-    }
-
     // The service's /api/health: the latest released APK, for the update notice.
     private fun health(proxy: JavaScriptReplyProxy, id: Int) {
         try {
@@ -172,6 +142,5 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private val SITE = Regex("^https://[a-z0-9.-]+\\.chainintegrate\\.it$")
-        private val UPDATE = Regex("^https://github\\.com/ChainIntegrate/up-onboarding/releases/download/android-v[0-9.]+/chainintegrate-account-[0-9.]+\\.apk$")
     }
 }
