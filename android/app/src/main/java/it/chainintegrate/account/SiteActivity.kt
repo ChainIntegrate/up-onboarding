@@ -38,6 +38,14 @@ class SiteActivity : AppCompatActivity() {
     private val queued = mutableListOf<() -> Unit>()
     private var seq = 0
     private val pending = HashMap<Int, Pair<JavaScriptReplyProxy, Int>>() // engine's id -> (the site's channel, the site's id)
+    // The signing window: one at a time; its answer goes back to the engine's "sign" call.
+    private var signing: Pair<JavaScriptReplyProxy, Int>? = null
+    private val signer = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r ->
+        val (proxy, id) = signing ?: return@registerForActivityResult
+        signing = null
+        val a = r.data?.getStringExtra("answer")?.let { try { JSONObject(it) } catch (e: Exception) { null } }
+        bridge.answer(proxy, id, a ?: JSONObject().put("error", JSONObject().put("code", 4001).put("message", "The request was cancelled.")), null)
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -76,6 +84,11 @@ class SiteActivity : AppCompatActivity() {
                     p.first.postMessage(out.toString())
                 }
                 bridge.answer(proxy, id, true, null)
+            } else if (method == "sign") {
+                // A request the engine checked against the catalog: the signing window shows it and answers.
+                if (signing != null) { bridge.answer(proxy, id, JSONObject().put("error", JSONObject().put("code", -32002).put("message", "A request of this site is already waiting for confirmation.")), null); return@listen }
+                signing = proxy to id
+                signer.launch(Intent(this, SignerActivity::class.java).putExtra("request", args.optJSONObject("request")?.toString() ?: "{}"))
             } else if (!bridge.handle(proxy, id, method, args)) bridge.answer(proxy, id, null, "unknown_method")
         }
         engine.loadUrl(Pages.page("engine.html"))

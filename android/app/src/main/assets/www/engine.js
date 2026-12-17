@@ -20,7 +20,6 @@
     unauthorized: { code: 4100, message: "Connect ChainIntegrate Account to this site first (eth_requestAccounts)." },
     noAccount: { code: 4100, message: "ChainIntegrate Account has no account on this phone yet." },
     unsupported: { code: 4200, message: "ChainIntegrate Account does not support this method." },
-    notYet: { code: 4200, message: "Signatures and operations come in the next version of the ChainIntegrate Account app: use the extension on a computer meanwhile." },
     chain: { code: 4902, message: "ChainIntegrate Account works only on its account's network." },
     network: { code: -32603, message: "The network cannot be read now." },
   };
@@ -89,7 +88,8 @@
     if (!connected) return { error: ERR.unauthorized };
     const pre = precheck(project, account, chainId, m.origin, method, params);
     if (pre.error) return pre;
-    return { error: ERR.notYet }; // the signing window (SignerActivity) comes next
+    // The signing window (SignerActivity: signer.html) describes it again, checks it, asks for the fingerprint, answers.
+    return App.call("sign", { request: { origin: m.origin, method, params, project: project.id, account, chainId, network } });
   }
 
   window.Engine = {

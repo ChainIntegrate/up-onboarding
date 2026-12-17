@@ -1,17 +1,11 @@
 package it.chainintegrate.account
 
 import android.annotation.SuppressLint
-import android.app.KeyguardManager
 import android.content.Intent
 import android.os.Bundle
-import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.webkit.WebView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
-import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
-import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
-import androidx.biometric.BiometricPrompt
-import androidx.core.content.ContextCompat
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebViewFeature
 import com.google.mlkit.common.MlKitException
@@ -21,7 +15,6 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
-import javax.crypto.Cipher
 
 /**
  * The app's home: a web page from the app's own files (assets/www/index.html at
@@ -36,7 +29,6 @@ import javax.crypto.Cipher
 class MainActivity : AppCompatActivity() {
     private lateinit var web: WebView
     private lateinit var bridge: Bridge
-    private var prompting = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -65,7 +57,7 @@ class MainActivity : AppCompatActivity() {
             "create" -> {
                 if (key.exists()) { bridge.answer(proxy, id, null, "exists"); return }
                 val cipher = try { key.encryptCipher() } catch (e: Exception) { bridge.answer(proxy, id, null, "keystore"); return }
-                prompt(proxy, id, cipher,
+                bridge.prompt(proxy, id, cipher,
                     if (it) "Crea la chiave di questo telefono" else "Create this phone's key",
                     if (it) "La chiave resta nel telefono, protetta dalla tua impronta, dal volto o dal PIN." else "The key stays in the phone, guarded by your fingerprint, face or PIN.") { c -> key.create(c) }
             }
@@ -75,10 +67,9 @@ class MainActivity : AppCompatActivity() {
                 if (address == null) { bridge.answer(proxy, id, null, "no_key"); return }
                 val message = try { PhoneKey.pairMessage(pairId, address) } catch (e: Exception) { bridge.answer(proxy, id, null, "bad_request"); return }
                 if (!PhoneKey.isAddress(account)) { bridge.answer(proxy, id, null, "bad_request"); return }
-                val cipher = try { key.decryptCipher() } catch (e: KeyPermanentlyInvalidatedException) { bridge.answer(proxy, id, null, "invalidated"); return }
-                    catch (e: Exception) { bridge.answer(proxy, id, null, "keystore"); return }
+                val cipher = bridge.decryptCipherOr(proxy, id) ?: return
                 val acc = PhoneKey.checksum(account)
-                prompt(proxy, id, cipher,
+                bridge.prompt(proxy, id, cipher,
                     if (it) "Collega questo telefono" else "Link this phone",
                     if (it) "Collega questo telefono all'account $acc. Conferma solo se l'hai chiesto tu dall'estensione sul tuo computer."
                     else "Link this phone to the account $acc. Confirm only if you asked for it from the extension on your computer.") { c -> key.signMessage(c, message) }
@@ -96,29 +87,6 @@ class MainActivity : AppCompatActivity() {
             }
             else -> bridge.answer(proxy, id, null, "unknown_method")
         }
-    }
-
-    // The system prompt (fingerprint, face or the screen lock's PIN), bound to the cipher: the Keystore releases the
-    // AES key for this one operation only after it succeeds. One prompt at a time.
-    private fun prompt(proxy: JavaScriptReplyProxy, id: Int, cipher: Cipher, title: String, description: String, then: (Cipher) -> String) {
-        if (!(getSystemService(KEYGUARD_SERVICE) as KeyguardManager).isDeviceSecure) { bridge.answer(proxy, id, null, "no_lock"); return }
-        if (prompting) { bridge.answer(proxy, id, null, "busy"); return }
-        prompting = true
-        val p = BiometricPrompt(this, ContextCompat.getMainExecutor(this), object : BiometricPrompt.AuthenticationCallback() {
-            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                prompting = false
-                val c = result.cryptoObject?.cipher ?: run { bridge.answer(proxy, id, null, "keystore"); return }
-                bridge.io.execute { try { bridge.answer(proxy, id, then(c), null) } catch (e: Exception) { bridge.answer(proxy, id, null, "keystore") } }
-            }
-            override fun onAuthenticationError(code: Int, msg: CharSequence) {
-                prompting = false
-                bridge.answer(proxy, id, null, if (code == BiometricPrompt.ERROR_NO_BIOMETRICS || code == BiometricPrompt.ERROR_NO_DEVICE_CREDENTIAL) "no_lock" else "cancelled")
-            }
-        })
-        try {
-            p.authenticate(BiometricPrompt.PromptInfo.Builder().setTitle(title).setDescription(description).setConfirmationRequired(true)
-                .setAllowedAuthenticators(BIOMETRIC_STRONG or DEVICE_CREDENTIAL).build(), BiometricPrompt.CryptoObject(cipher))
-        } catch (e: Exception) { prompting = false; bridge.answer(proxy, id, null, "keystore") }
     }
 
     // Google's code scanner (Play services) handles the camera: the app has no camera permission and gets the text.

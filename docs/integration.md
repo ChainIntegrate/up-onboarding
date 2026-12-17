@@ -165,8 +165,8 @@ computers added or revoked since its last opening, and advises a second administ
   (counterparties and settings), not their content. The data key stays in the owner page, never in the extension.
 - **The phone**: the Android app (0.1.3, [../android/README.md](../android/README.md)) opens the catalog's sites in the
   app and offers them the account as the extension does (EIP-6963, the same `rdns` `it.chainintegrate.account`, the
-  same methods and catalog): a project needs nothing new. Connecting is asked natively; signatures and operations come
-  with the app's signing window (next). A project's texts that name "the extension's window" are better neutral
+  same methods and catalog): a project needs nothing new. Connecting is asked natively; signatures and operations open
+  the app's signing window (0.1.4: the extension's words and checks, the fingerprint, operations through the relay). A project's texts that name "the extension's window" are better neutral
   ("the ChainIntegrate Account window").
 - **Accounts not created by the service** (existing Universal Profiles that authorize a ChainIntegrate key): not
   served by the relay today.

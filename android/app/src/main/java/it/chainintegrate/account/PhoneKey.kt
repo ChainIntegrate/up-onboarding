@@ -69,6 +69,18 @@ class PhoneKey(private val context: Context) {
         } finally { priv.fill(0) }
     }
 
+    /** A 32-byte digest signed with the authenticated cipher (the signing window's only: SignerActivity, which shows
+     *  what it is first); the signature checked against the key's address. */
+    fun signDigest(cipher: Cipher, digest: ByteArray): String {
+        require(digest.size == 32)
+        val priv = cipher.doFinal(unb64(prefs.getString("ct", "")!!))
+        try {
+            val sig = Secp256k1.sign(priv, digest)
+            if (!Secp256k1.recoverAddress(digest, sig).equals(address(), ignoreCase = true)) throw IllegalStateException("signature check")
+            return hex(sig)
+        } finally { priv.fill(0) }
+    }
+
     /** Where the Keystore key lives: "strongbox", "tee" or "software". */
     fun hardware(): String? = try {
         val k = keyStore().getKey(ALIAS, null) as SecretKey

@@ -26,7 +26,7 @@ import java.util.concurrent.Executors
  *   openUrl { url }        an https link in the phone's browser
  * Messages: { id, method, args } → { id, ok: true, result } or { id, ok: false, error }.
  */
-class Bridge(private val activity: Activity) {
+class Bridge(private val activity: androidx.appcompat.app.AppCompatActivity, private val extraPaths: Set<String> = emptySet()) {
     val key = PhoneKey(activity)
     val io = Executors.newCachedThreadPool()
 
@@ -42,7 +42,7 @@ class Bridge(private val activity: Activity) {
             "status" -> answer(proxy, id, JSONObject().put("exists", key.exists()).put("address", key.address() ?: JSONObject.NULL).put("hardware", key.hardware() ?: JSONObject.NULL), null)
             "post" -> {
                 val path = args.optString("path")
-                if (path !in PATHS) answer(proxy, id, null, "bad_path")
+                if (path !in PATHS && path !in extraPaths) answer(proxy, id, null, "bad_path")
                 else io.execute { post(proxy, id, path, args.optString("body")) }
             }
             "rpc" -> io.execute { rpc(proxy, id, args.optString("method"), args.optJSONArray("params") ?: JSONArray()) }
@@ -74,6 +74,36 @@ class Bridge(private val activity: Activity) {
     }
 
     private fun store() = activity.getSharedPreferences("store", Context.MODE_PRIVATE)
+
+    // The system prompt (fingerprint, face or the screen lock's PIN), bound to the cipher: the Keystore releases the
+    // AES key for this one operation only after it succeeds. One prompt at a time.
+    private var prompting = false
+    fun prompt(proxy: JavaScriptReplyProxy, id: Int, cipher: javax.crypto.Cipher, title: String, description: String, then: (javax.crypto.Cipher) -> Any) {
+        if (!(activity.getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager).isDeviceSecure) { answer(proxy, id, null, "no_lock"); return }
+        if (prompting) { answer(proxy, id, null, "busy"); return }
+        prompting = true
+        val p = androidx.biometric.BiometricPrompt(activity, androidx.core.content.ContextCompat.getMainExecutor(activity), object : androidx.biometric.BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: androidx.biometric.BiometricPrompt.AuthenticationResult) {
+                prompting = false
+                val c = result.cryptoObject?.cipher ?: run { answer(proxy, id, null, "keystore"); return }
+                io.execute { try { answer(proxy, id, then(c), null) } catch (e: Exception) { answer(proxy, id, null, "keystore") } }
+            }
+            override fun onAuthenticationError(code: Int, msg: CharSequence) {
+                prompting = false
+                answer(proxy, id, null, if (code == androidx.biometric.BiometricPrompt.ERROR_NO_BIOMETRICS || code == androidx.biometric.BiometricPrompt.ERROR_NO_DEVICE_CREDENTIAL) "no_lock" else "cancelled")
+            }
+        })
+        try {
+            p.authenticate(androidx.biometric.BiometricPrompt.PromptInfo.Builder().setTitle(title.take(60)).setDescription(description.take(300)).setConfirmationRequired(true)
+                .setAllowedAuthenticators(androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG or androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL).build(),
+                androidx.biometric.BiometricPrompt.CryptoObject(cipher))
+        } catch (e: Exception) { prompting = false; answer(proxy, id, null, "keystore") }
+    }
+
+    /** The cipher that opens the phone's key, or the error to answer. */
+    fun decryptCipherOr(proxy: JavaScriptReplyProxy, id: Int): javax.crypto.Cipher? = try { key.decryptCipher() }
+        catch (e: android.security.keystore.KeyPermanentlyInvalidatedException) { answer(proxy, id, null, "invalidated"); null }
+        catch (e: Exception) { answer(proxy, id, null, "keystore"); null }
 
     // The account service only, JSON in, the status and the text out. No Origin header: the service's origin checks
     // are for browsers.

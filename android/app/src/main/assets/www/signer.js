@@ -1,0 +1,215 @@
+// The app's signing window (SignerActivity.kt), as the extension's confirm.js: the request of a project's site is
+// described again from the catalog (shared/catalog.js) with the extension's words, checked on the network (the
+// registry made by the project, the car is yours, the 10-car limit, a project's administrator-only requests read from
+// the account), and only after "Confirm" and the fingerprint, face or PIN signed by the phone's key (native code,
+// "signDigest": the key never reaches this page). An operation goes through ChainIntegrate's relay, the service paying.
+// This page has no network of its own: the service and the readings through the native side (Bridge).
+"use strict";
+(function () {
+  const $ = (id) => document.getElementById(id);
+  let LANG = /^it\b/i.test(navigator.language || "") ? "it" : "en";
+  const I18N = {
+    it: {
+      lang: "EN", cancel: "Annulla", ok: "Conferma",
+      site: "Richiesto da", account: "Account",
+      noteSign: "È una conferma: il tuo account non cambia.",
+      noteCall: "L'operazione viene registrata a nome del tuo account.",
+      checking: "Controllo la richiesta…", sending: "Invio in corso: può richiedere qualche secondo…",
+      writingTitle: "Sto registrando la modifica nel tuo account…",
+      writingText: "Ci vuole circa mezzo minuto. Non chiudere l'app.",
+      done: "✅ Fatto. Torno al sito.",
+      promptTitle: "Conferma con ChainIntegrate Account",
+      wrongAccount: "❌ Il sito chiede un account diverso da quello di questo telefono.",
+      notAllowed: "❌ Questa richiesta non è tra le operazioni previste per questo sito: non la confermare. ({r})",
+      notProject: "❌ Il registro indicato non risulta creato da questo progetto: richiesta rifiutata.",
+      car_limit: "❌ Hai raggiunto il limite di 10 auto del libretto gratuito.",
+      car_not_yours: "❌ Quest'auto non è nel tuo libretto: richiesta rifiutata.",
+      car_not_offered: "❌ Quest'auto non ti è stata offerta: richiesta rifiutata.",
+      adminOnly: "❌ Le richieste di {p} si confermano solo da un dispositivo amministratore del tuo account. Questo telefono ha un accesso.",
+      network_unreadable: "❌ Non riesco a leggere la rete per controllare la richiesta. Riprova tra poco.",
+      cancelled: "Conferma annullata.", failed: "❌ Non è andata a buon fine: {e}",
+      err_network: "ChainIntegrate non è raggiungibile.", err_refused: "l'operazione è stata rifiutata", err_daily_limit: "troppe operazioni oggi, riprova domani",
+      err_no_lock: "il telefono non ha un blocco schermo", err_invalidated: "Android ha disattivato la chiave di questo telefono", err_keystore: "il telefono non ha potuto usare la chiave",
+    },
+    en: {
+      lang: "IT", cancel: "Cancel", ok: "Confirm",
+      site: "Asked by", account: "Account",
+      noteSign: "It is a confirmation: your account does not change.",
+      noteCall: "The operation is recorded in your account's name.",
+      checking: "Checking the request…", sending: "Sending: it may take a few seconds…",
+      writingTitle: "Recording the change into your account…",
+      writingText: "It takes about half a minute. Do not close the app.",
+      done: "✅ Done. Back to the site.",
+      promptTitle: "Confirm with ChainIntegrate Account",
+      wrongAccount: "❌ The site asks for an account other than this phone's.",
+      notAllowed: "❌ This request is not among the operations foreseen for this site: do not confirm it. ({r})",
+      notProject: "❌ The registry given was not created by this project: request refused.",
+      car_limit: "❌ You reached the free logbook's limit of 10 cars.",
+      car_not_yours: "❌ This car is not in your logbook: request refused.",
+      car_not_offered: "❌ This car was not offered to you: request refused.",
+      adminOnly: "❌ {p}'s requests are confirmed only from an administrator device of your account. This phone has an access.",
+      network_unreadable: "❌ The network cannot be read to check the request. Try again shortly.",
+      cancelled: "Confirmation cancelled.", failed: "❌ It did not work: {e}",
+      err_network: "ChainIntegrate cannot be reached.", err_refused: "the operation was refused", err_daily_limit: "too many operations today, try again tomorrow",
+      err_no_lock: "the phone has no screen lock", err_invalidated: "Android disabled this phone's key", err_keystore: "the phone could not use the key",
+    },
+  };
+  const t = (k, v = {}) => String(I18N[LANG][k] || k).replace(/\{(\w+)\}/g, (_, x) => (x in v ? v[x] : ""));
+  const say = (text, cls) => { $("msg").textContent = text; $("msg").className = "msg " + (cls || ""); };
+
+  let req = null, said = null, phone = null, answered = false;
+
+  async function answer(payload) {
+    if (answered) return;
+    answered = true;
+    await App.call("answer", payload);
+  }
+  const close = () => App.call("close");
+  const cancel = async () => { await answer({ error: { code: 4001, message: "The request was cancelled." } }); close(); };
+
+  // The network as ethers needs it for the catalog's checks: readings through the native side (the service's
+  // /api/rpc, LUKSO's public node when it does not answer). A refused call is CALL_EXCEPTION, as ethers' own.
+  const network = {
+    async call(tx) {
+      const r = await App.call("rpc", { method: "eth_call", params: [{ to: tx.to, data: tx.data }, "latest"] });
+      if (r && r.error) throw Object.assign(new Error(r.error.message || "call"), { code: "CALL_EXCEPTION", data: r.error.data });
+      return r.result;
+    },
+  };
+
+  // What the request is, from the catalog: { title, lines, kind, digest, needs, call }.
+  function describe(current) {
+    const project = UPCatalog.projectForOrigin(req.origin);
+    if (!project || project.id !== req.project) return { error: "site" };
+    const ctx = { origin: req.origin, account: req.account, chainId: req.chainId };
+    const p = req.params || [];
+    const same = (a) => typeof a === "string" && ethers.isAddress(a) && ethers.getAddress(a) === req.account;
+    if (req.method === "personal_sign") {
+      if (!same(p[1])) return { error: "other_account" };
+      let text;
+      try { text = ethers.isHexString(p[0]) ? ethers.toUtf8String(p[0]) : String(p[0]); } catch (e) { return { error: "not_text" }; }
+      return { ...UPCatalog.message(project, text, ctx), projectName: project.name };
+    }
+    if (req.method === "eth_signTypedData_v4") {
+      if (!same(p[0])) return { error: "other_account" };
+      let typed = p[1];
+      try { if (typeof typed === "string") typed = JSON.parse(typed); } catch (e) { return { error: "typed" }; }
+      return { ...UPCatalog.typedData(project, typed, { ...ctx, current }), projectName: project.name };
+    }
+    if (req.method === "eth_sendTransaction") {
+      const tx = p[0] || {};
+      if (!same(tx.from)) return { error: "other_account" };
+      const data = tx.data !== undefined ? tx.data : tx.input;
+      let value;
+      try { value = BigInt(tx.value || 0); } catch (e) { return { error: "value" }; }
+      const r = UPCatalog.call({ chainId: req.chainId, to: tx.to, data, value, account: req.account }, project);
+      return r.ok ? { ...r, call: { to: ethers.getAddress(tx.to), data }, projectName: project.name } : r;
+    }
+    return { error: "method" };
+  }
+
+  function render() {
+    document.documentElement.lang = LANG;
+    $("langToggle").textContent = t("lang");
+    $("cancel").textContent = t("cancel");
+    $("ok").textContent = t("ok");
+    if (!req) return;
+    $("acct").textContent = `${t("account")} ${req.account.slice(0, 6)}…${req.account.slice(-4)}`;
+    $("site").textContent = `${t("site")} ${new URL(req.origin).host}`;
+    $("writingTitle").textContent = t("writingTitle"); $("writingText").textContent = t("writingText");
+    if (!said || !said.ok) return;
+    $("title").textContent = said.title[LANG];
+    const ul = $("what"); ul.innerHTML = "";
+    for (const l of said.lines) ul.appendChild(Object.assign(document.createElement("li"), { textContent: l[LANG], className: l.sensitive ? "sensitive" : "" }));
+    $("note").textContent = said.note ? said.note[LANG] : said.kind === "call" ? t("noteCall") : t("noteSign");
+  }
+  $("langToggle").addEventListener("click", () => { LANG = LANG === "it" ? "en" : "it"; render(); });
+
+  const service = async (path, body) => {
+    let r;
+    try { r = await App.post(path, body); } catch (e) { throw Object.assign(new Error(t("err_network")), { shown: true }); }
+    if (r.status !== 200) throw Object.assign(new Error(I18N[LANG]["err_" + (r.body && r.body.error)] || (r.body && (r.body.reason || r.body.error)) || String(r.status)), { shown: true });
+    return r.body;
+  };
+  // The operation through ChainIntegrate's relay: the nonce from the service, the LSP25 digest signed by the phone's key.
+  async function relaySend(payload, prompt) {
+    const n = await service("/api/relay/nonce", { account: req.account, signer: phone });
+    if (Number(n.chainId) !== Number(req.chainId)) throw Object.assign(new Error(t("err_refused")), { shown: true });
+    const base = Number.isInteger(n.time) && n.time > 0 ? n.time : Math.floor(Date.now() / 1000);
+    const validity = UPRelay.validity(0, base + 600);
+    const digest = UPRelay.digest({ chainId: n.chainId, keyManager: n.keyManager, nonce: BigInt(n.nonce), validity, payload });
+    const signature = await App.call("signDigest", { digest, ...prompt });
+    $("writing").hidden = false;
+    try { return await service("/api/relay", { account: req.account, nonce: n.nonce, validity: validity.toString(), payload, signature }); }
+    finally { $("writing").hidden = true; }
+  }
+
+  $("ok").addEventListener("click", async () => {
+    if (!said || !said.ok || answered) return;
+    $("ok").disabled = true; $("cancel").disabled = true;
+    try {
+      if (said.needs && said.needs.length) {
+        say(t("checking"), "dim");
+        let met;
+        try { met = await UPCatalog.checkNeeds(network, said.needs); } catch (e) { met = { ok: false, reason: "network_unreadable" }; }
+        if (!met.ok) {
+          say(t(I18N[LANG][met.reason] ? met.reason : "notProject"), "err");
+          if (met.reason !== "network_unreadable") { await answer({ error: { code: 4100, message: "Not allowed by ChainIntegrate Account (" + met.reason + ")." } }); }
+          else $("ok").disabled = false;
+          return;
+        }
+      }
+      // The fingerprint prompt says what is confirmed (the request's first line).
+      const prompt = { title: t("promptTitle"), text: `${said.projectName}: ${said.lines[0] ? said.lines[0][LANG] : said.title[LANG]}` };
+      let result;
+      if (said.kind === "call") { say(t("sending"), "dim"); result = (await relaySend(UPRelay.projectCall(said.call.to, said.call.data), prompt)).tx; }
+      else result = await App.call("signDigest", { digest: said.digest, ...prompt });
+      await answer({ result });
+      say(t("done"), "ok");
+      setTimeout(close, 900);
+    } catch (e) {
+      if (e && e.code === "cancelled") { say(t("cancelled")); $("ok").disabled = false; }
+      else {
+        const why = e && e.shown ? e.message : e && e.code && I18N[LANG]["err_" + e.code] ? t("err_" + e.code) : String(e && e.message || e).slice(0, 120);
+        say(t("failed", { e: why }), "err");
+        await answer({ error: { code: -32603, message: "The operation did not complete." } });
+      }
+    } finally { $("cancel").disabled = false; }
+  });
+  $("cancel").addEventListener("click", cancel);
+
+  function refuse(text, reason) {
+    render(); $("box").classList.add("warn"); $("title").textContent = text; $("ok").hidden = true; $("cancel").textContent = t("cancel");
+    return answer({ error: { code: 4100, message: `Not allowed by ChainIntegrate Account (${reason}).` } });
+  }
+
+  (async () => {
+    render();
+    req = await App.call("request");
+    const st = await App.call("status");
+    phone = st && st.address ? ethers.getAddress(st.address) : null;
+    const acc = await App.store.get("account");
+    if (!req || !req.account || !phone || !acc || !acc.up || ethers.getAddress(acc.up) !== ethers.getAddress(req.account)) {
+      if (req && req.account) return refuse(t("wrongAccount"), "other_account");
+      return cancel();
+    }
+    req.account = ethers.getAddress(req.account);
+    said = describe();
+    // A request described from the registry's current values (GasTrace's SetData): read them, describe it again.
+    if (said.ok && said.reads && said.reads.length) {
+      try { said = describe(await UPCatalog.readCurrent(network, said.reads)); } catch (e) { said = { ok: false, error: "network_unreadable" }; }
+    }
+    // A project whose requests only an administrator device may confirm: this phone's permissions read from the account.
+    if (said.ok && said.signer === "admin") {
+      try {
+        const perms = await new ethers.Contract(req.account, ["function getData(bytes32) view returns (bytes)"], network).getData(UPRelay.permKey(phone));
+        if (!perms || perms === "0x" || (BigInt(perms) & 0x4n) === 0n) said = { ok: false, error: "admin_only", projectName: said.projectName };
+      } catch (e) { said = { ok: false, error: "network_unreadable" }; }
+    }
+    if (said.error === "admin_only") return refuse(t("adminOnly", { p: said.projectName }), "admin_only");
+    if (said.error === "network_unreadable") { render(); $("title").textContent = t("network_unreadable"); $("ok").hidden = true; return answer({ error: { code: -32603, message: "The network cannot be read now." } }); }
+    if (!said.ok) return refuse(t("notAllowed", { r: said.error }), said.error);
+    render();
+    $("ok").hidden = false;
+  })();
+})();

@@ -22,6 +22,10 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".SignerActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity
             android:name=".SiteActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden" />

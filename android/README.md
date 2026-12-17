@@ -32,7 +32,7 @@ As UP Wallet for Android's phone key (ChainIntegrate/up-wallet-android, `PhoneKe
 - The account service only, `https://account.chainintegrate.it` (`BuildConfig.SERVICE`), and there only
   `/api/pair`, `/api/lookup`, `/api/profile/read` (POST) and `/api/health` (GET), from native code (no browser
   origin; the service's origin checks are for browsers). **No RPC node**: ChainIntegrate's node, its address and its
-  access key stay on the server; when the app reads the network (the projects' sites, next) it does so through
+  access key stay on the server; when the app reads the network (the projects' sites) it does so through
   the service's `/api/rpc`, read methods only, as the extension.
 - The page is the app's own files (`https://appassets.androidplatform.net/assets/www/`, `WebViewAssetLoader`), with a
   Content-Security-Policy that allows only its own scripts; any other link opens in the phone's browser; the
@@ -138,7 +138,7 @@ The extension's own backup file (password-protected) stays as it is, for the com
 ## Structure
 
 - A native shell in Kotlin: the phone's key and the fingerprint (BiometricPrompt), the QR (Google's code scanner), the
-  in-app browser (WebView limited to the catalog's sites), the signing window (next).
+  in-app browser (WebView limited to the catalog's sites), the signing window (0.1.4).
 - The shared JavaScript (`../shared/`, copied by `tools/sync-shared.js` as for the extension and the site) run in a
   separate WebView with no network of its own, called by the shell: one source for the rules on every device.
 - The extension's integrity check has a counterpart: the app's signature (Play Store or ChainIntegrate's signing key).
@@ -164,7 +164,16 @@ Android's "unknown sources" permission for the browser is asked once; the guide 
   catalog's sites only, with its channel for those origins only; the requests are answered by the engine
   (`assets/www/engine.html`, `engine.js`: `shared/catalog.js`, the extension's rules), an invisible page of the
   app's own origin. Connecting a site asks the owner natively. Signatures and operations: checked against the
-  catalog, then (next) the signing window; until then refused with "the next version".
+  catalog, then the signing window.
+- `app/src/main/java/.../SignerActivity.kt` and `assets/www/signer.html`, `signer.js` (0.1.4): the signing window, as the
+  extension's confirmation window (`confirm.js`) and UP Wallet's `SignerActivity`: a screen of its own over the site,
+  only the app's page; the request described again from the catalog with the extension's words, checked on the
+  network (the registry made by the project, the car is yours, the 10-car limit, a project's administrator-only
+  requests read from this phone's permissions on the account), "Confirm", then the fingerprint, face or PIN (the
+  prompt names the project and what is confirmed) and the phone's key signs natively (`signDigest`, which only this
+  screen may ask). An operation goes through the service's relay (`/api/relay/nonce`, `/api/relay`, allowed for this
+  screen only), with a window over the screen while it is written. Cancelling or closing answers the site
+  "cancelled".
 - The home: an icon per project of `shared/catalog.js` (its logo from its own repository, `assets/www/projects/`,
   else its initial), then "Account" (address, this phone's role, the public profile). A phone revoked from a
   computer says so and goes back to linking.
@@ -174,9 +183,8 @@ Android's "unknown sources" permission for the browser is asked once; the guide 
 - Tested: `npm run test:android` (the page in Chromium, the native side simulated); the native code by
   `PhoneKeyTest` and `Secp256k1Test` (JUnit, against ethers) in `.github/workflows/android.yml`.
 
-Not yet: the projects' sites in the app (the in-app browser and a signing window of its own, as UP Wallet's
-`SignerActivity`: its own WebView with no network, what is signed computed again there), the app in the privacy
-policy (to approve), the page `/telefono` on the site, the first release (the release key to create).
+Not yet: the connected sites listed in the app (each disconnectable), the page `/telefono` on the site, authorizing a
+new phone from an administrator phone, the account's devices in the app.
 
 ## To decide later
 

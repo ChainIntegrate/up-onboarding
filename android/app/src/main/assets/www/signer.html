@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>ChainIntegrate Account</title>
+<link rel="stylesheet" href="app.css">
+<script src="vendor/ethers-6.13.4.umd.min.js"></script>
+<script src="shared/catalog.js"></script>
+<script src="shared/relay.js"></script>
+<script src="native.js"></script>
+</head>
+<body>
+<div id="writing" hidden role="alertdialog" aria-modal="true"><div class="wbox"><div class="spin"></div><b id="writingTitle"></b><span id="writingText"></span></div></div>
+<header><img src="icon.png" alt=""><span>ChainIntegrate Account</span><button id="langToggle" class="link" type="button">EN</button></header>
+<main>
+  <section id="box">
+    <p class="dim" id="acct"></p>
+    <h1 id="title"></h1>
+    <p class="dim" id="site"></p>
+    <ul class="what" id="what"></ul>
+    <p class="note" id="note"></p>
+    <button id="ok" type="button" hidden></button>
+    <button id="cancel" class="secondary" type="button"></button>
+    <div class="msg" id="msg"></div>
+  </section>
+</main>
+<script src="signer.js"></script>
+</body>
+</html>

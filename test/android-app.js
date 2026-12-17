@@ -180,6 +180,7 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
       if (method === "confirm") { eng.asked = args; return { ok: true, result: eng.confirm }; }
       if (method === "rpc") { eng.rpc.push(args); return { ok: true, result: { result: "0x1234" } }; }
       if (method === "siteReply") { eng.replies.push(args); return { ok: true, result: true }; }
+      if (method === "sign") { (eng.signs = eng.signs || []).push(args); return { ok: true, result: { result: "0xsig" } }; }
       return { ok: false, error: "unknown_method" };
     });
     await ectx.addInitScript(() => {
@@ -211,7 +212,7 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
     const iat = new Date().toISOString(), exp = new Date(Date.now() + 86400000).toISOString();
     const msg = `cartrace.chainintegrate.it wants you to sign in with your Ethereum account:\n${ACCOUNT}\n\nSign in to CarTrace.\n\nURI: https://cartrace.chainintegrate.it\nVersion: 1\nChain ID: 42\nNonce: ${"ab".repeat(12)}\nIssued At: ${iat}\nExpiration Time: ${exp}`;
     const sg = await ask(CT, "personal_sign", [ethers.hexlify(ethers.toUtf8Bytes(msg)), ACCOUNT]);
-    check(sg.error.code === 4200 && /next version/.test(sg.error.message), "site: a sign-in in the catalog waits for the signing window (next version)");
+    check(eng.signs && eng.signs[0].request.method === "personal_sign" && eng.signs[0].request.project === "cartrace" && sg.result === "0xsig", "site: a sign-in in the catalog goes to the signing window");
     check((await ask(CT, "personal_sign", [ethers.hexlify(ethers.toUtf8Bytes("Send me everything")), ACCOUNT])).error.code === 4100, "site: a message outside the catalog is refused at once");
     const VI = new ethers.Interface(["function setFactory(address,bool)"]);
     check((await ask(CT, "eth_sendTransaction", [{ from: ACCOUNT, to: "0x7dEba0721335F97c25A48ad86bB4717B1E2c8Bd4", data: VI.encodeFunctionData("setFactory", [ACCOUNT, true]) }])).error.message.includes("not_in_catalog"), "site: an operation outside the catalog is refused at once");
@@ -242,6 +243,116 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
     const cid = await g.evaluate(() => new Promise((res) => { window.addEventListener("eip6963:announceProvider", (ev) => ev.detail.provider.request({ method: "eth_chainId" }).then(res)); window.dispatchEvent(new Event("eip6963:requestProvider")); }));
     check(cid === "0x2a" && !(await g.evaluate(() => "ethereum" in window || "lukso" in window)), "site: its requests go through the app's channel; nothing set as window.ethereum or window.lukso");
     await pctx.close();
+  }
+
+  // ---- the signing window (SignerActivity: signer.html): a project's request described, checked, signed by the
+  // phone's key (natively, after the fingerprint), operations through the relay
+  {
+    const UPCatalog = require("../shared/catalog.js"), UPRelay = require("../shared/relay.js");
+    const PHONE_W = ethers.Wallet.createRandom();
+    const VEH = "0x7dEba0721335F97c25A48ad86bB4717B1E2c8Bd4", FACT = "0x0680Cb113E7A11513E60fA970081bEC95D33C5E7", KM = ethers.Wallet.createRandom().address;
+    const CT = "https://cartrace.chainintegrate.it";
+    const VI = new ethers.Interface(["function tokenOwnerOf(bytes32) view returns (address)", "function balanceOf(address) view returns (uint256)", "function getData(bytes32) view returns (bytes)",
+      "function registryCount() view returns (uint256)", "function updateRecord(bytes32,bytes32,bytes)", "function offerTransfer(bytes32,address)", "function mint(bytes32,bytes32,bytes)", "function setFactory(address,bool)"]);
+    const CAR = ethers.id("car-1");
+    async function runSigner(request, { perms = UPRelay.ACCESS_PERMS, cars = 0, relayDelay = 0, cancel = false } = {}) {
+      const out = { prompts: [], posts: [], closed: false };
+      const sctx = await browser.newContext({ locale: "it-IT" });
+      await sctx.route(ORIGIN + "/assets/www/**", (r) => {
+        const file = path.join(WWW, new URL(r.request().url()).pathname.replace("/assets/www/", ""));
+        r.fulfill({ status: 200, contentType: { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png" }[path.extname(file)], body: fs.readFileSync(file) });
+      });
+      await sctx.exposeBinding("__native", async (_s, method, args) => {
+        const ok = (result) => ({ ok: true, result });
+        if (method === "request") return ok(request);
+        if (method === "status") return ok({ exists: true, address: PHONE_W.address });
+        if (method === "get") return ok(args.key === "account" ? JSON.stringify({ up: ACCOUNT, network: "lukso" }) : null);
+        if (method === "rpc") {
+          const [{ to, data }] = args.params, sel = data.slice(0, 10);
+          if (ethers.getAddress(to) === VEH && sel === VI.getFunction("tokenOwnerOf").selector) return ok({ result: VI.encodeFunctionResult("tokenOwnerOf", [ACCOUNT]) });
+          if (ethers.getAddress(to) === VEH && sel === VI.getFunction("balanceOf").selector) return ok({ result: VI.encodeFunctionResult("balanceOf", [cars]) });
+          if (ethers.getAddress(to) === FACT && sel === VI.getFunction("registryCount").selector) return ok({ result: VI.encodeFunctionResult("registryCount", [0]) });
+          if (ethers.getAddress(to) === ACCOUNT && sel === VI.getFunction("getData").selector) return ok({ result: VI.encodeFunctionResult("getData", [ethers.zeroPadValue(ethers.toBeHex(perms), 32)]) });
+          return ok({ error: { code: 3, message: "execution reverted" } });
+        }
+        if (method === "signDigest") {
+          out.prompts.push(args);
+          if (cancel) return { ok: false, error: "cancelled" };
+          return ok(PHONE_W.signingKey.sign(args.digest).serialized);
+        }
+        if (method === "post") {
+          const body = JSON.parse(args.body); out.posts.push([args.path, body]);
+          if (args.path === "/api/relay/nonce") return ok({ status: 200, body: JSON.stringify({ chainId: 42, keyManager: KM, nonce: "7", time: Math.floor(Date.now() / 1000) }) });
+          if (args.path === "/api/relay") { if (relayDelay) await new Promise((x) => setTimeout(x, relayDelay)); return ok({ status: 200, body: JSON.stringify({ tx: "0x" + "ab".repeat(32) }) }); }
+          return ok({ status: 404, body: "{}" });
+        }
+        if (method === "answer") { out.answer = args; return ok(true); }
+        if (method === "close") { out.closed = true; return ok(true); }
+        return { ok: false, error: "unknown_method" };
+      });
+      await sctx.addInitScript(() => {
+        const port = { onmessage: null, postMessage(json) { const m = JSON.parse(json); window.__native(m.method, m.args).then((r) => setTimeout(() => port.onmessage && port.onmessage({ data: JSON.stringify({ id: m.id, ...r }) }), 0)); } };
+        window.Native = port;
+      });
+      const w = await sctx.newPage();
+      w.on("pageerror", (x) => errors.push("signer: " + x.message));
+      await w.goto(ORIGIN + "/assets/www/signer.html");
+      return { w, out, close: () => sctx.close() };
+    }
+    const base = { origin: CT, project: "cartrace", account: ACCOUNT, chainId: 42, network: "lukso" };
+    const waitFor = async (f, ms = 15000) => { for (let i = 0; i < ms / 50 && !f(); i++) await new Promise((r) => setTimeout(r, 50)); };
+
+    // the sign-in: described, signed natively after the prompt
+    const iat = new Date().toISOString(), exp = new Date(Date.now() + 86400000).toISOString();
+    const msg = `cartrace.chainintegrate.it wants you to sign in with your Ethereum account:\n${ACCOUNT}\n\nSign in to CarTrace.\n\nURI: https://cartrace.chainintegrate.it\nVersion: 1\nChain ID: 42\nNonce: ${"cd".repeat(12)}\nIssued At: ${iat}\nExpiration Time: ${exp}`;
+    let r = await runSigner({ ...base, method: "personal_sign", params: [ethers.hexlify(ethers.toUtf8Bytes(msg)), ACCOUNT] });
+    await r.w.waitForSelector("#ok:not([hidden])");
+    check(/Conferma che sei tu, per accedere a CarTrace/.test(await r.w.textContent("#what")) && /cartrace\.chainintegrate\.it/.test(await r.w.textContent("#site")), "signer: the sign-in described in the extension's words, with the site");
+    const bodyText = await r.w.textContent("body");
+    check(!/\b(blockchain|cripto\w*|crypto\w*|wallet|token\w*|gas|lyx|ethereum|transazion[ei])\b/i.test(bodyText), "signer: no crypto word on the screen");
+    await r.w.click("#ok"); await waitFor(() => r.out.answer && r.out.closed);
+    check(r.out.prompts[0].digest === ethers.hashMessage(msg) && /CarTrace/.test(r.out.prompts[0].text) && ethers.verifyMessage(msg, r.out.answer.result) === PHONE_W.address,
+      "signer: confirmed, the phone's key signs the sign-in natively (the prompt names the project), and the site gets the signature");
+    await r.close();
+
+    // a car's operation through the relay: the car is the account's (read on the network), the window while written
+    r = await runSigner({ ...base, method: "eth_sendTransaction", params: [{ from: ACCOUNT, to: VEH, data: VI.encodeFunctionData("updateRecord", [CAR, ethers.id("c"), "0x12"]) }] }, { relayDelay: 1500 });
+    await r.w.waitForSelector("#ok:not([hidden])");
+    check(/Aggiorna la scheda della tua auto/.test(await r.w.textContent("#what")), "signer: a car's operation described");
+    await r.w.click("#ok");
+    await r.w.waitForSelector("#writing:not([hidden])", { timeout: 15000 });
+    check(/registrando la modifica/.test(await r.w.textContent("#writing")), "signer: while the operation is written, a window over the screen says so");
+    await waitFor(() => r.out.answer);
+    const rel = r.out.posts.find((x) => x[0] === "/api/relay")[1];
+    const relDigest = UPRelay.digest({ chainId: 42, keyManager: KM, nonce: 7n, validity: BigInt(rel.validity), payload: rel.payload });
+    check(r.out.answer.result === "0x" + "ab".repeat(32) && ethers.recoverAddress(relDigest, rel.signature) === PHONE_W.address && UPRelay.check(rel.payload, { signer: PHONE_W.address, chainId: 42, account: ACCOUNT }).ok,
+      "signer: the operation goes through the relay, signed by the phone's key, and the site gets its reference");
+    await r.close();
+
+    // offering a car: an administrator's only, this phone has an access
+    r = await runSigner({ ...base, method: "eth_sendTransaction", params: [{ from: ACCOUNT, to: VEH, data: VI.encodeFunctionData("offerTransfer", [CAR, PHONE_W.address]) }] });
+    await waitFor(() => r.out.answer);
+    check(/solo da un dispositivo amministratore/.test(await r.w.textContent("#title")) && /admin_only/.test(r.out.answer.error.message) && !r.out.prompts.length, "signer: an administrator-only request from an access phone is refused, no fingerprint asked");
+    await r.close();
+
+    // the 11th car of a free logbook
+    r = await runSigner({ ...base, method: "eth_sendTransaction", params: [{ from: ACCOUNT, to: VEH, data: VI.encodeFunctionData("mint", [ethers.id("VIN"), ethers.id("c"), "0x12"]) }] }, { cars: 10 });
+    await r.w.waitForSelector("#ok:not([hidden])"); await r.w.click("#ok"); await waitFor(() => r.out.answer);
+    check(/limite di 10 auto del libretto gratuito/.test(await r.w.textContent("#msg")) && /car_limit/.test(r.out.answer.error.message) && !r.out.prompts.length, "signer: the 11th car is refused, with the free logbook's limit said");
+    await r.close();
+
+    // outside the catalog, and a cancelled fingerprint
+    r = await runSigner({ ...base, method: "eth_sendTransaction", params: [{ from: ACCOUNT, to: VEH, data: VI.encodeFunctionData("setFactory", [ACCOUNT, true]) }] });
+    await waitFor(() => r.out.answer);
+    check(/non è tra le operazioni previste/.test(await r.w.textContent("#title")) && r.out.answer.error.code === 4100, "signer: an operation outside the catalog is refused");
+    await r.close();
+    r = await runSigner({ ...base, method: "personal_sign", params: [ethers.hexlify(ethers.toUtf8Bytes(msg)), ACCOUNT] }, { cancel: true });
+    await r.w.waitForSelector("#ok:not([hidden])"); await r.w.click("#ok");
+    await r.w.waitForFunction(() => /annullata/.test(document.querySelector("#msg").textContent));
+    check(!r.out.answer && await r.w.isEnabled("#ok"), "signer: a cancelled fingerprint answers nothing, the confirmation can be tried again");
+    await r.w.click("#cancel"); await waitFor(() => r.out.answer && r.out.closed);
+    check(r.out.answer && r.out.answer.error.code === 4001 && r.out.closed, "signer: Cancel answers the site \"cancelled\" and closes");
+    await r.close();
   }
 
   check(!errors.length, "no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));
