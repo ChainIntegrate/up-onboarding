@@ -80,6 +80,13 @@ and conversations that cite them stay readable.
 
 ## Release history
 
+### Android app 0.1.3 (released 2026-12-17)
+
+No permission to install packages (0.1.2 had it for its own update, and Play Protect blocked it as harmful): "Update"
+opens the release's APK in the browser. The engine of a project's site loads (0.1.2 replaced the WebView client that
+serves the app's files: a site's requests had no answer); a request never left waiting; the square mark as the
+app's logo. APK SHA-256 `a08c2b1af3bf97d6914c5c293a53a686b18c672935fd8429ec2e3686fae82f78`, signer `d0cd2540…c4a0`.
+
 ### Android app 0.1.2 (released 2026-12-17)
 
 The first signed release of ChainIntegrate Account for Android (android/README.md): the phone's key in native code
