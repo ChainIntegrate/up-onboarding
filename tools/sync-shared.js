@@ -15,7 +15,7 @@ const COPIES = [
   ...shared.map((f) => [`shared/${f}`, `android/app/src/main/assets/www/shared/${f}`]),
   ["extension/vendor/ethers-6.13.4.umd.min.js", "android/app/src/main/assets/www/vendor/ethers-6.13.4.umd.min.js"],
   ["extension/vendor/ethers-6.13.4.LICENSE.txt", "android/app/src/main/assets/www/vendor/ethers-6.13.4.LICENSE.txt"],
-  ["web/logo.png", "android/app/src/main/assets/www/logo.png"],
+  ["web/icon-192.png", "android/app/src/main/assets/www/icon.png"],
   ["web/lib/ui.js", "extension/lib/ui.js"],
   ["web/lib/theme.js", "extension/lib/theme.js"],
   ["web/logo.png", "extension/img/logo.png"],

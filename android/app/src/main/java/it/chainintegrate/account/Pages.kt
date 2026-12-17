@@ -22,9 +22,10 @@ object Pages {
 
     fun supported() = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
 
-    /** A WebView that shows only the app's files: nothing else loads in it; a link elsewhere opens in the browser. */
+    /** A WebView that shows only the app's files: nothing else loads in it; a link elsewhere opens in the browser.
+     *  `loaded` runs when a page has finished loading (its client must stay this one: it serves the app's files). */
     @SuppressLint("SetJavaScriptEnabled")
-    fun appWebView(context: Context): WebView {
+    fun appWebView(context: Context, loaded: (() -> Unit)? = null): WebView {
         val web = WebView(context)
         web.settings.apply {
             javaScriptEnabled = true
@@ -42,6 +43,7 @@ object Pages {
                 if (request.url.scheme == "https") context.startActivity(Intent(Intent.ACTION_VIEW, request.url))
                 return true
             }
+            override fun onPageFinished(view: WebView, url: String) { loaded?.invoke() }
         }
         return web
     }

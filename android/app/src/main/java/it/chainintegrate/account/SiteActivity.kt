@@ -61,7 +61,7 @@ class SiteActivity : AppCompatActivity() {
         bar.addView(titles); bar.addView(close)
 
         site = WebView(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f) }
-        engine = Pages.appWebView(this).apply { visibility = View.GONE }
+        engine = Pages.appWebView(this) { if (!engineReady) { engineReady = true; queued.forEach { it() }; queued.clear() } }.apply { visibility = View.GONE }
         root.addView(bar); root.addView(site); root.addView(engine)
         setContentView(root)
         Pages.keepClearOfBars(root)
@@ -77,9 +77,6 @@ class SiteActivity : AppCompatActivity() {
                 }
                 bridge.answer(proxy, id, true, null)
             } else if (!bridge.handle(proxy, id, method, args)) bridge.answer(proxy, id, null, "unknown_method")
-        }
-        engine.webViewClient = object : WebViewClientCompat() {
-            override fun onPageFinished(view: WebView, u: String) { engineReady = true; queued.forEach { it() }; queued.clear() }
         }
         engine.loadUrl(Pages.page("engine.html"))
 
@@ -112,6 +109,11 @@ class SiteActivity : AppCompatActivity() {
                     pending[n] = proxy to m.optInt("id")
                     val req = JSONObject().put("id", n).put("origin", origin).put("method", m.optString("method")).put("params", m.opt("params") ?: JSONObject.NULL)
                     engine.evaluateJavascript("Engine.request($req)", null)
+                    // A request never left waiting: no answer in 10 minutes (a confirmation may take a while) is an error.
+                    site.postDelayed({
+                        pending.remove(n)?.let { p -> p.first.postMessage(JSONObject().put("kind", "response").put("id", p.second)
+                            .put("error", JSONObject().put("code", -32603).put("message", "ChainIntegrate Account did not answer.")).toString()) }
+                    }, 600000)
                 }
             }
         }

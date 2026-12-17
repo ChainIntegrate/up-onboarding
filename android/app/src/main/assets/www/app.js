@@ -203,7 +203,7 @@
       box.appendChild(tile(p.name, "", ICONS[p.id] || null, COLORS[i % COLORS.length],
         () => App.call("openSite", { project: p.id, name: p.name, url: "https://" + host + "/", origins })));
     });
-    box.appendChild(tile(t("accountTile"), "", "logo.png", null, () => showAccount()));
+    box.appendChild(tile(t("accountTile"), "", "icon.png", null, () => showAccount()));
   }
   async function showMain() {
     $("homeName").textContent = state.profileName || "";
