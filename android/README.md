@@ -13,15 +13,45 @@ to the phone.
 
 ## The phone's key
 
-- Made by the app on first start and **sealed by the Android Keystore** (StrongBox where the phone has it, else the
-  TEE). The Keystore cannot sign with secp256k1, LUKSO's curve, so the account key is encrypted with an AES key that
-  lives in the Keystore and cannot be exported (`shared/keystore.js`, method "secret", as the extension's passkey):
-  the sealed key is useless off that phone.
-- It never leaves the phone: not shown, not exported, no recovery phrase. Each signature is unlocked with the
-  fingerprint, the face or the phone's PIN (`setUserAuthenticationRequired` on the Keystore's key); the clear key
-  stays in memory only for that signature.
-- Android's automatic backup is off (`android:allowBackup="false"`): a restored app without its key would be useless
-  and misleading.
+As UP Wallet for Android's phone key (ChainIntegrate/up-wallet-android, `PhoneKeyPlugin.java`, reviewed in Cross_Chain's
+`AUDIT.md`), decided 2026-12-17:
+- A secp256k1 key made by the app's **native code** (`PhoneKey.kt`, `Secp256k1.java` from up-wallet-android with its
+  tests against ethers), stored only encrypted with an AES-256-GCM key of the **Android Keystore** (StrongBox where
+  the phone has it, else the TEE; the app knows which). That AES key works only right after the owner's
+  fingerprint, face or PIN, **once per use** (a cipher bound to the prompt): every signature asks.
+- The private key is decrypted only in native code, to sign, then wiped. **It never reaches the app's page**: the
+  page gets the key's address and the signatures of requests the native code builds itself (today the pairing's
+  answer, `PhoneKey.pairMessage`, equal to `shared/pair.js`), never a digest to sign. The prompt names what is signed
+  ("Link this phone to the account 0x…").
+- No recovery phrase, no export, no backup (`allowBackup="false"`, `dataExtractionRules` excluding everything). A new
+  fingerprint does not lock the key out; removing the screen lock does (Android invalidates it): it is revoked from
+  the extension and a new one made.
+
+## What the app reaches
+
+- The account service only, `https://account.chainintegrate.it` (`BuildConfig.SERVICE`), and there only
+  `/api/pair`, `/api/lookup`, `/api/profile/read` (POST) and `/api/health` (GET), from native code (no browser
+  origin; the service's origin checks are for browsers). **No RPC node**: ChainIntegrate's node, its address and its
+  access key stay on the server; when the app reads the network (the projects' sites, next) it does so through
+  the service's `/api/rpc`, read methods only, as the extension.
+- The page is the app's own files (`https://appassets.androidplatform.net/assets/www/`, `WebViewAssetLoader`), with a
+  Content-Security-Policy that allows only its own scripts; any other link opens in the phone's browser; the
+  "Native" channel answers that origin's main frame only.
+- The QR is read by Google's code scanner (Play services): **the app has no camera permission**, it gets only the
+  text. A phone without Play services types the phone's code on the computer instead.
+
+## Releases and updates
+
+As the extension's and UP Wallet for Android's (`.github/workflows/android.yml`):
+- every push: the native code's tests, lint and a **debug APK** signed with the runner's throwaway key, for tests;
+- a release (Actions, "Android app", "Run workflow" on main, or a tag `android-v<versionName>`): a separate job in
+  the repository's **`release` environment**, the only one with the **release key** (its secrets
+  `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`; never in the
+  repository), builds the signed APK, checks its signature, adds GitHub's build provenance attestation, publishes
+  `android-v<version>` with the APK's SHA-256 and the signer's certificate in the notes;
+- then `web/android/latest.txt` is updated: the service's `/api/health` names the latest APK, the app compares it with
+  its own version (shown in its footer) and offers it, only when the link is a file of this repository's releases.
+  The app never calls GitHub by itself.
 
 ## Authorizing the phone
 
@@ -30,8 +60,9 @@ The device that authorizes shows a QR, the phone scans it: nothing to type or co
 1. On a computer of the account that is an **administrator**, in the extension, "Add a phone": the client gives the
    phone a name ("Phone of Mario") and chooses its role. The extension asks the service for a pairing (`/api/pair`)
    and shows a **QR**: the service's address, the pairing's one-time id, the account's address.
-2. The client installs the app and opens it: it makes its key (below) and opens the camera. It scans the QR and
-   sends its key's address to the service under that pairing, signed with its key.
+2. The client installs the app and opens it: it makes its key (above) and scans the QR (Google's code scanner). The
+   app answers the pairing with its key's address, signed by its key after the fingerprint (the prompt names the
+   account).
 3. The extension, waiting on the pairing, receives the phone's address. Both screens show the same **4-digit code**
    (made from the phone's address and the pairing id): the client checks they match and confirms on the computer
    with its password or passkey. A different key (someone who photographed the QR, or a tampered answer) gives a
@@ -94,35 +125,34 @@ The extension's own backup file (password-protected) stays as it is, for the com
 
 ## Structure
 
-- A native shell in Kotlin: the Keystore and the fingerprint (BiometricPrompt), the QR (camera), the in-app browser
-  (WebView limited to the catalog's sites), the confirmation screen.
+- A native shell in Kotlin: the phone's key and the fingerprint (BiometricPrompt), the QR (Google's code scanner), the
+  in-app browser (WebView limited to the catalog's sites), the signing window (next).
 - The shared JavaScript (`../shared/`, copied by `tools/sync-shared.js` as for the extension and the site) run in a
   separate WebView with no network of its own, called by the shell: one source for the rules on every device.
 - The extension's integrity check has a counterpart: the app's signature (Play Store or ChainIntegrate's signing key).
 
 ## Distribution (decided 2026-12-16)
 
-An **APK from account.chainintegrate.it**, as the extension: no store (Google Play asks an organization account for
-an app that holds blockchain keys, with the company's name shown). Signed with ChainIntegrate's own key, its SHA-256
-published, the update offered through `/api/health`. Built so that a store can be added later without changes.
+An **APK on this repository's releases, linked from account.chainintegrate.it**, as the extension's zip: no store
+(Google Play asks an organization account for an app that holds blockchain keys, with the company's name shown).
+Signed with ChainIntegrate's own release key, its SHA-256 and signer published, the update offered through
+`/api/health` (section "Releases and updates"). Built so that a store can be added later without changes.
 Android's "unknown sources" permission for the browser is asked once; the guide explains it.
 
 ## The code (first version)
 
-- `app/src/main/java/.../KeyVault.kt`: the Keystore's AES key (StrongBox where present, unlocked 15 seconds by the
-  fingerprint, face or PIN) and the 32-byte secret it encrypts.
-- `app/src/main/java/.../MainActivity.kt`: a WebView showing the app's own page
-  (`https://appassets.androidplatform.net/assets/www/`), and the "Native" message channel for that origin only:
-  `hasKey`, `unlock` (the secret, after the owner), `scan` (the QR, ZXing, no Google Play services), `post` (the
-  account service only, `BuildConfig.SERVICE` + `/api/…`), `get`/`set` (the app's private store), `openUrl`.
+- `app/src/main/java/.../PhoneKey.kt`, `Secp256k1.java`: the phone's key (above).
+- `app/src/main/java/.../MainActivity.kt`: the WebView with the app's page and the "Native" channel: `status`,
+  `create`, `signPair`, `scan`, `post`, `get`/`set` (the app's private store), `info`, `health`, `openUrl`.
 - `app/src/main/assets/www/`: the screens in HTML and JavaScript, with the shared code copied by
-  `tools/sync-shared.js`: the phone's key sealed with the secret (`keystore.js`, method "secret"), the QR read
-  (`pair.js`), the pairing answered with the key's signature, the 4-digit code, the account found by `/api/lookup`.
-- Tested: `npm run test:android` (the page in Chromium, the native side simulated); the APK is built by
-  `.github/workflows/android.yml` (a debug APK, the run's artifact "chainintegrate-account-debug").
+  `tools/sync-shared.js`: the QR read (`pair.js`), the pairing answered, the 4-digit code, the account found by
+  `/api/lookup`, the version and the update notice.
+- Tested: `npm run test:android` (the page in Chromium, the native side simulated); the native code by
+  `PhoneKeyTest` and `Secp256k1Test` (JUnit, against ethers) in `.github/workflows/android.yml`.
 
-Not yet: the projects' sites in the app (the in-app browser and the confirmations), the signed release APK and its
-page `/telefono` on the site.
+Not yet: the projects' sites in the app (the in-app browser and a signing window of its own, as UP Wallet's
+`SignerActivity`: its own WebView with no network, what is signed computed again there), the app in the privacy
+policy (to approve), the page `/telefono` on the site, the first release (the release key to create).
 
 ## To decide later
 
@@ -133,7 +163,6 @@ page `/telefono` on the site.
 
 ## What is ready in this repository
 
-- the key store (`shared/keystore.js`, method "secret");
 - the roles: `UPRelay.ACCESS_PERMS` / `UPDeploy.DEVICE_PERMS` and the administrator's;
 - the device changes: `UPRelay.addDevice`, `updateDevice`, `removeDevice`, checked by the service's relay;
 - the account found from its key: `/api/lookup`;

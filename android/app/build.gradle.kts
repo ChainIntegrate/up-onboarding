@@ -17,9 +17,20 @@ android {
         buildConfigField("String", "SERVICE", "\"https://account.chainintegrate.it\"")
     }
     buildFeatures { buildConfig = true }
+    // The release key: only in the release job (.github/workflows/android.yml, the repository's "release"
+    // environment), from its secrets; never in the repository. Debug APKs are signed with the runner's throwaway key.
+    signingConfigs {
+        create("release") {
+            System.getenv("ANDROID_KEYSTORE")?.let { storeFile = file(it) }
+            storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+            keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (System.getenv("ANDROID_KEYSTORE") != null) signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions {
@@ -33,6 +44,9 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("androidx.webkit:webkit:1.12.1")
-    // The QR scanner, without Google Play services (the app is installed from ChainIntegrate's site).
-    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+    // Google's code scanner (Play services): the camera is its own, the app has no camera permission (as UP Wallet).
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+    // secp256k1 for the phone's key (Secp256k1.java, from up-wallet-android).
+    implementation("org.bouncycastle:bcprov-jdk18on:1.78.1")
+    testImplementation("junit:junit:4.13.2")
 }

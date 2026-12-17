@@ -1,13 +1,13 @@
-// The Android app's screens (android/app/src/main/assets/www) in Chromium, the native side (MainActivity.kt) and
-// the account service answered here: creating the phone's key, joining an account by its QR (the pairing's answer
-// signed by the phone's key, the 4-digit code), the account found once the computer authorized it, the app
-// reopened. The Kotlin side itself is built and checked by .github/workflows/android.yml.
+// The Android app's screens (android/app/src/main/assets/www) in Chromium, the native side (MainActivity.kt,
+// PhoneKey.kt) and the account service answered here: creating the phone's key, joining an account by its QR (the
+// pairing's answer signed by the phone's key, the 4-digit code), the account found once the computer authorized
+// it, the app reopened, its version and a newer one announced. The Kotlin side itself is built and tested by
+// .github/workflows/android.yml (PhoneKeyTest, Secp256k1Test).
 "use strict";
 const path = require("path");
 const fs = require("fs");
 const { chromium } = require("playwright");
 const { ethers } = require("ethers");
-const K = require("../shared/keystore.js");
 const UPPair = require("../shared/pair.js");
 
 const WWW = path.join(__dirname, "..", "android", "app", "src", "main", "assets", "www");
@@ -27,18 +27,22 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
   });
 
   // The native side: the Keystore's secret, the camera, the store; the service's answers.
-  const native = { hasKey: false, secret: ethers.hexlify(ethers.randomBytes(32)), store: {}, scan: null, unlocks: 0, cancelNext: false };
+  // The phone's key lives only on the native side; the page gets its address and the pairing's signature.
+  const native = { key: null, store: {}, scan: null, prompts: [], cancelNext: false, health: { ok: true, android: null } };
   const service = { pairs: new Map(), authorized: new Map(), calls: [] };
   const ACCOUNT = ethers.Wallet.createRandom().address, PID = "0x" + "77".repeat(32);
   service.pairs.set(PID, { account: ACCOUNT, address: null });
   await ctx.exposeBinding("__native", async (_src, method, args) => {
-    if (method === "hasKey") return { ok: true, result: native.hasKey };
-    if (method === "unlock") {
-      native.unlocks++;
+    if (method === "status") return { ok: true, result: { exists: !!native.key, address: native.key ? native.key.address : null, hardware: native.key ? "tee" : null } };
+    if (method === "create" || method === "signPair") {
+      native.prompts.push([method, args]);
       if (native.cancelNext) { native.cancelNext = false; return { ok: false, error: "cancelled" }; }
-      if (args.create) native.hasKey = true;
-      return { ok: true, result: Buffer.from(ethers.getBytes(native.secret)).toString("base64") };
+      if (method === "create") { native.key = ethers.Wallet.createRandom(); return { ok: true, result: native.key.address }; }
+      if (!/^0x[0-9a-f]{64}$/.test(args.id) || !ethers.isAddress(args.account)) return { ok: false, error: "bad_request" };
+      return { ok: true, result: await native.key.signMessage(UPPair.answerMessage(args.id, native.key.address)) }; // PhoneKey.pairMessage
     }
+    if (method === "info") return { ok: true, result: { version: "0.1.0" } };
+    if (method === "health") return { ok: true, result: native.health };
     if (method === "scan") return native.scan ? { ok: true, result: native.scan } : { ok: false, error: "cancelled" };
     if (method === "get") return { ok: true, result: native.store[args.key] ?? null };
     if (method === "set") { if (args.value == null) delete native.store[args.key]; else native.store[args.key] = args.value; return { ok: true, result: true }; }
@@ -75,18 +79,18 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
   await page.goto(ORIGIN + "/assets/www/index.html");
   await visible("sStart");
   check(/Crea la chiave di questo telefono/.test(await page.textContent("#sStart")), "first start: create the phone's key");
+  await page.waitForFunction(() => /versione 0\.1\.0/.test(document.querySelector("#appVersion").textContent));
+  check(await page.isHidden("#updateBox"), "the footer shows the app's version; no update notice without a newer release");
 
   // the key: sealed with the Keystore's secret
   native.cancelNext = true;
   await page.click("#createBtn");
   await page.waitForFunction(() => /annullata/.test(document.querySelector("#msg").textContent));
-  check(await page.isVisible("#sStart") && !native.store.record, "cancelled fingerprint: nothing made");
+  check(await page.isVisible("#sStart") && !native.key, "cancelled fingerprint: nothing made");
   await page.click("#createBtn"); await visible("sPair");
-  const record = JSON.parse(native.store.record);
-  const opened = await K.open(record, { secret: ethers.getBytes(native.secret) });
-  check(record.method === "secret" && ethers.isAddress(record.address) && opened.length === 32 && !JSON.stringify(native.store).includes(ethers.hexlify(opened).slice(2)),
-    "the phone's key is stored sealed by the Keystore's secret, never in clear");
-  const PHONE = record.address;
+  const PHONE = native.key.address;
+  check(native.prompts.at(-1)[0] === "create" && native.prompts.at(-1)[1].lang === "it" && !JSON.stringify(native.store).includes(native.key.privateKey.slice(2)),
+    "the phone's key is made by the native side after the prompt; the page keeps no key");
   check((await page.textContent("#phoneCode")).replace(/\s/g, "") === PHONE.slice(2), "the phone's code is shown, for typing it if the camera cannot be used");
 
   // a QR that is not the extension's
@@ -99,6 +103,7 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
   native.scan = UPPair.link({ base: "https://account.chainintegrate.it", id: PID, account: ACCOUNT });
   await page.click("#scanBtn"); await visible("sCode");
   const ans = service.calls.find((c) => c[0] === "/api/pair")[1];
+  check(native.prompts.at(-1)[0] === "signPair" && native.prompts.at(-1)[1].id === PID && native.prompts.at(-1)[1].account === ACCOUNT, "the pairing is signed by the native side, its prompt naming the account");
   check(ans.op === "answer" && ans.id === PID && ans.address === PHONE && ethers.verifyMessage(UPPair.answerMessage(PID, PHONE), ans.signature) === PHONE,
     "scanning the QR answers the pairing with the phone's address, signed by its key");
   check((await page.textContent("#pin")) === UPPair.code(PID, PHONE), "the phone shows the 4-digit code the computer shows (" + UPPair.code(PID, PHONE) + ")");
@@ -118,13 +123,21 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
   check((await page.textContent("#accAddr")) === ACCOUNT, "reopened: the account at once");
 
   // the same QR again: used
-  native.store = { record: native.store.record };
+  native.store = {};
   await page.reload(); await visible("sPair");
   await page.click("#scanBtn");
   await page.waitForFunction(() => /scaduto o è già stato usato/.test(document.querySelector("#msg").textContent));
   check(true, "a QR already used: the phone says to show a new one");
   await page.click("#langToggle");
   check(/Link the phone to your account/.test(await page.textContent("#sPair")), "the language toggle works");
+  // a newer release announced by the service: only a file of this repository's releases
+  native.health = { ok: true, android: { version: "0.2.0", download: "https://example.com/app.apk" } };
+  await page.reload(); await visible("sPair"); await page.waitForTimeout(300);
+  check(await page.isHidden("#updateBox"), "an update link outside this repository's releases is not offered");
+  native.health = { ok: true, android: { version: "0.2.0", download: "https://github.com/ChainIntegrate/up-onboarding/releases/download/android-v0.2.0/chainintegrate-account-0.2.0.apk" } };
+  await page.reload(); await page.waitForSelector("#updateBox:not([hidden])");
+  await page.click("#updateLink");
+  check(/0\.2\.0/.test(await page.textContent("#updateBox")) && native.opened === native.health.android.download, "a newer version is announced, its APK opened in the phone's browser");
   check(!errors.length, "no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));
 
   await browser.close();

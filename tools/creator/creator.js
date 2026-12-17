@@ -872,12 +872,22 @@ function latestExtension() {
   catch (e) { return null; }
 }
 
+// The Android app's latest released version (web/android/latest.txt, updated right after each release; absent
+// before the first) and its APK on this repository's releases: the app compares it with its own.
+function latestAndroid() {
+  try {
+    const version = fs.readFileSync(path.join(__dirname, "..", "..", "web", "android", "latest.txt"), "utf8").trim();
+    return /^\d+\.\d+\.\d+$/.test(version) ? { version, download: `https://github.com/ChainIntegrate/up-onboarding/releases/download/android-v${version}/chainintegrate-account-${version}.apk` } : null;
+  }
+  catch (e) { return null; }
+}
+
 function serve(cfg) {
   const svc = makeService(cfg);
   const server = http.createServer((req, res) => {
     const send = (status, obj) => { res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(obj)); };
     const url = new URL(req.url, "http://x");
-    if (req.method === "GET" && url.pathname === "/api/health") return send(200, { ok: true, network: cfg.network, extension: latestExtension() });
+    if (req.method === "GET" && url.pathname === "/api/health") return send(200, { ok: true, network: cfg.network, extension: latestExtension(), android: latestAndroid() });
     const ROUTES = ["/api/create", "/api/lookup", "/api/account/check", "/api/relay/nonce", "/api/relay", "/api/profile", "/api/profile/read", "/api/rpc", "/api/admin/challenge", "/api/admin/session", "/api/admin/invites", "/api/pair"];
     if (req.method !== "POST" || !ROUTES.includes(url.pathname)) return send(404, { error: "not_found" });
     // nginx sets X-Real-IP; the service listens on localhost only, so the header comes from nginx.

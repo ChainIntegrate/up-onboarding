@@ -7,13 +7,13 @@
 <title>ChainIntegrate Account</title>
 <link rel="stylesheet" href="app.css">
 <script src="vendor/ethers-6.13.4.umd.min.js"></script>
-<script src="shared/keystore.js"></script>
 <script src="shared/pair.js"></script>
 <script src="native.js"></script>
 </head>
 <body>
 <header><img src="logo.png" alt=""><span>ChainIntegrate Account</span><button id="langToggle" class="link" type="button">EN</button></header>
 <main>
+  <div id="updateBox" class="update" hidden><span id="updateText"></span> <button id="updateLink" class="link" type="button" data-i18n="updateBtn"></button></div>
   <section id="sLoading"><p class="dim" data-i18n="loading"></p></section>
 
   <section id="sStart" hidden>
@@ -57,6 +57,10 @@
 
   <div class="msg" id="msg"></div>
 </main>
+<footer>
+  <div id="appVersion"></div>
+  <div><button id="privacyLink" class="link" type="button" data-i18n="privacyLink"></button> · <button id="noticesLink" class="link" type="button" data-i18n="noticesLink"></button></div>
+</footer>
 <script src="app.js"></script>
 </body>
 </html>

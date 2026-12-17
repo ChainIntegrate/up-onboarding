@@ -12,7 +12,7 @@ ChainIntegrate have **no key and no permission** on the accounts: they belong to
 
 | | |
 |---|---|
-| `GET /api/health` | `{ ok, network, extension: { version, download } }`: the network and the latest released extension |
+| `GET /api/health` | `{ ok, network, extension: { version, download }, android: { version, download } \| null }`: the network, the latest released extension and Android app (`web/android/latest.txt`, null before the first release) |
 | `POST /api/pair { op, … }` | adding a phone with a QR (`shared/pair.js`, [android/README.md](../../android/README.md)): `open { account }` (an account of this service) → `{ id, token, expires }`; `answer { id, address, signature }` (the phone, signing `UPPair.answerMessage` with its key; once) → `{ account }`; `wait { id, token }` → `{ state: "waiting" }` or `{ state: "answered", address }`. Valid 5 minutes, at most 3 open per account; in memory only, nothing written or logged; 10 opens/answers and 60 waits per minute per address |
 | `POST /api/create` | a new account (below) |
 | `POST /api/lookup { address }` | the account a key controls today, among the accounts this service created, read on the network (a key authorized later is found, a revoked one is not); 10 per minute per address |

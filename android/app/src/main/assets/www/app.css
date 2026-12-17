@@ -18,5 +18,7 @@ button:disabled { opacity: .5; }
 details { margin-top: 18px; }
 summary { cursor: pointer; color: var(--brand); }
 .msg { margin-top: 16px; }
+.update { padding: 10px 12px; border-left: 4px solid var(--brand); background: var(--panel); border-radius: 6px; margin-bottom: 12px; }
+footer { padding: 18px 16px 28px; text-align: center; color: var(--dim); font-size: .85em; }
 .msg.err { color: var(--err); }
 .msg.ok { color: var(--ok); }

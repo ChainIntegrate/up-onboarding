@@ -1,10 +1,11 @@
-// ChainIntegrate Account on the phone (android/README.md). This first version: the phone's key, sealed by the
-// Keystore's secret (KeyVault.kt, shared/keystore.js method "secret"); joining an account by scanning the QR an
-// administrator's extension shows (shared/pair.js, the service's /api/pair), comparing the 4-digit code; the
-// account, found by the service from the phone's key (/api/lookup). The projects' sites come next.
+// ChainIntegrate Account on the phone (android/README.md). This first version: the phone's key, made and kept by
+// the app's native code (PhoneKey.kt: the page only gets its address and the signatures it builds); joining an
+// account by scanning the QR an administrator's extension shows (shared/pair.js, the service's /api/pair),
+// comparing the 4-digit code; the account, found by the service from the phone's key (/api/lookup). The projects'
+// sites come next.
 "use strict";
 (function () {
-  const K = UPKeystore, $ = (id) => document.getElementById(id);
+  const $ = (id) => document.getElementById(id);
   const SERVICE = "https://account.chainintegrate.it"; // the same as BuildConfig.SERVICE
   const I18N = {
     it: {
@@ -40,6 +41,15 @@
       err_keystore: "❌ Il telefono non ha potuto aprire la chiave. Riprova.",
       err_network: "❌ Nessuna connessione con ChainIntegrate: controlla internet e riprova.",
       err_other: "❌ Qualcosa non ha funzionato. Riprova.",
+      err_invalidated: "❌ Android ha disattivato la chiave di questo telefono (per esempio è stato tolto il blocco schermo). Revocala dall'estensione sul computer, poi reinstalla l'app.",
+      err_scanner_missing: "Il lettore di QR del telefono si sta scaricando: riprova tra qualche secondo. Intanto puoi usare il codice qui sotto.",
+      err_scanner: "❌ Il lettore di QR non è disponibile su questo telefono: usa il codice qui sotto.",
+      err_busy: "Un'altra conferma è già aperta.",
+      appVersion: (v) => `App ChainIntegrate Account, versione ${v}`,
+      privacyLink: "Privacy",
+      noticesLink: "Licenze",
+      updateText: (v) => `È disponibile la versione ${v} dell'app.`,
+      updateBtn: "Scaricala",
     },
     en: {
       loading: "One moment…",
@@ -74,48 +84,48 @@
       err_keystore: "❌ The phone could not open the key. Try again.",
       err_network: "❌ No connection with ChainIntegrate: check the internet and try again.",
       err_other: "❌ Something did not work. Try again.",
+      err_invalidated: "❌ Android disabled this phone's key (for example the screen lock was removed). Revoke it from the extension on the computer, then reinstall the app.",
+      err_scanner_missing: "The phone's QR reader is being downloaded: try again in a few seconds. Meanwhile you can use the code below.",
+      err_scanner: "❌ The QR reader is not available on this phone: use the code below.",
+      err_busy: "Another confirmation is already open.",
+      appVersion: (v) => `ChainIntegrate Account app, version ${v}`,
+      privacyLink: "Privacy",
+      noticesLink: "Licenses",
+      updateText: (v) => `Version ${v} of the app is available.`,
+      updateBtn: "Download it",
     },
   };
   let LANG = /^it\b/i.test(navigator.language || "") ? "it" : "en";
-  const t = (k) => I18N[LANG][k] || I18N.it[k] || k;
+  const t = (k, v) => { const x = I18N[LANG][k] || I18N.it[k] || k; return typeof x === "function" ? x(v) : x; };
   function applyI18n() {
     document.documentElement.lang = LANG;
     for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n);
     for (const el of document.querySelectorAll("[data-i18n-html]")) el.innerHTML = t(el.dataset.i18nHtml);
     $("langToggle").textContent = LANG === "it" ? "EN" : "IT";
+    if (version) $("appVersion").textContent = t("appVersion", version);
+    if (latest) $("updateText").textContent = t("updateText", latest.version);
   }
   const say = (text, cls = "") => { $("msg").textContent = text || ""; $("msg").className = "msg " + cls; };
   const explain = (e) => (e && e.code && I18N[LANG]["err_" + e.code] ? t("err_" + e.code) : t("err_other"));
   const grouped = (a) => a.slice(2).match(/.{4}/g).join(" ");
   function show(id) { for (const s of document.querySelectorAll("main > section")) s.hidden = s.id !== id; }
 
-  let state = { record: null, account: null };
+  let state = { address: null, account: null }, version = null, latest = null;
   let pollTimer = null;
   const stopPoll = () => { if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; } };
 
-  async function withSecret(create, fn) {
-    const b64 = await App.call("unlock", { create });
-    const secret = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-    try { return await fn(secret); } finally { K.wipe(secret); }
-  }
-
-  // ---- the phone's key
+  // ---- the phone's key: made by the native code, after the fingerprint, face or PIN
   $("createBtn").addEventListener("click", async () => {
     $("createBtn").disabled = true; say("");
     try {
-      const record = await withSecret(true, async (secret) => {
-        const g = K.generate();
-        try { return await K.sealWithSecret(g.privateKey, secret, { kind: "android-keystore" }); } finally { K.wipe(g.privateKey); }
-      });
-      await App.store.set("record", record);
-      state.record = record;
+      state.address = ethers.getAddress(await App.call("create", { lang: LANG }));
       say(t("created"), "ok"); showPair();
     } catch (e) { say(explain(e), e.code === "cancelled" ? "" : "err"); }
     finally { $("createBtn").disabled = false; }
   });
 
   // ---- joining an account: the QR, the phone's answer signed with its key, the code to compare
-  function showPair() { stopPoll(); $("phoneCode").textContent = grouped(state.record.address); show("sPair"); }
+  function showPair() { stopPoll(); $("phoneCode").textContent = grouped(state.address); show("sPair"); }
   $("scanBtn").addEventListener("click", async () => {
     say("");
     let text;
@@ -124,8 +134,10 @@
     if (!p || p.origin !== SERVICE) { say(t("badQr"), "err"); return; }
     $("scanBtn").disabled = true;
     try {
-      const address = state.record.address;
-      const signature = await withSecret(false, (secret) => K.withKey(state.record, { secret }, (sk) => new ethers.Wallet(sk).signMessage(UPPair.answerMessage(p.id, address))));
+      const address = state.address;
+      // Built and signed by the native code, after the prompt that names the account; checked here too.
+      const signature = await App.call("signPair", { id: p.id, account: p.account, lang: LANG });
+      if (ethers.verifyMessage(UPPair.answerMessage(p.id, address), signature) !== address) throw Object.assign(new Error("keystore"), { code: "keystore" });
       const r = await App.post("/api/pair", { op: "answer", id: p.id, address, signature });
       if (r.status === 404 || r.status === 409) { say(t("pairGone"), "err"); return; }
       if (r.status !== 200 || !r.body || r.body.account !== p.account) { say(t("err_other"), "err"); return; }
@@ -140,7 +152,7 @@
 
   // The service finds the account from the phone's key once the computer authorized it.
   async function lookup() {
-    const r = await App.post("/api/lookup", { address: state.record.address });
+    const r = await App.post("/api/lookup", { address: state.address });
     if (r.status === 200 && r.body && ethers.isAddress(r.body.up)) return { up: ethers.getAddress(r.body.up), network: r.body.network };
     if (r.status === 404) return null;
     throw Object.assign(new Error("network"), { code: "network" });
@@ -168,7 +180,7 @@
     $("accAddr").textContent = state.account.up; $("accName").textContent = ""; $("accRole").textContent = "";
     show("sMain");
     try {
-      const r = await App.post("/api/profile/read", { account: state.account.up, signer: state.record.address });
+      const r = await App.post("/api/profile/read", { account: state.account.up, signer: state.address });
       if (r.status !== 200 || !r.body) return;
       $("accName").textContent = r.body.name || "";
       $("accRole").textContent = r.body.role === "admin" ? t("roleAdmin") : r.body.role === "access" ? t("roleAccess") : "";
@@ -177,14 +189,32 @@
   $("profileBtn").addEventListener("click", () => App.call("openUrl", { url: "https://universaleverything.io/" + state.account.up }));
 
   $("langToggle").addEventListener("click", () => { LANG = LANG === "it" ? "en" : "it"; applyI18n(); });
+  $("privacyLink").addEventListener("click", () => App.call("openUrl", { url: SERVICE + "/privacy.html?lang=" + LANG }));
+  $("noticesLink").addEventListener("click", () => App.call("openUrl", { url: "https://github.com/ChainIntegrate/up-onboarding/blob/main/THIRD_PARTY_NOTICES.md" }));
+
+  // ---- the app's version, and a newer one announced by the service (/api/health: the latest released APK; only a
+  // file of this repository's own releases is offered)
+  const newer = (a, b) => { const x = a.split(".").map(Number), y = b.split(".").map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
+  async function checkVersion() {
+    try { version = (await App.call("info")).version; } catch (e) { version = null; }
+    try {
+      const h = await App.call("health");
+      const a = h && h.android;
+      latest = a && /^\d+\.\d+\.\d+$/.test(a.version) && /^https:\/\/github\.com\/ChainIntegrate\/up-onboarding\/releases\/download\/android-v[0-9.]+\/[\w.-]+\.apk$/.test(a.download) && version && newer(a.version, version) ? a : null;
+    } catch (e) { latest = null; }
+    $("updateBox").hidden = !latest;
+    applyI18n();
+  }
+  $("updateLink").addEventListener("click", () => { if (latest) App.call("openUrl", { url: latest.download }); });
 
   (async () => {
     applyI18n();
+    checkVersion();
     try {
-      state.record = await App.store.get("record");
+      const st = await App.call("status");
       state.account = await App.store.get("account");
-      const hasKey = await App.call("hasKey");
-      if (!state.record || !hasKey) { state.record = null; show("sStart"); return; }
+      if (!st || !st.exists || !st.address) { show("sStart"); return; }
+      state.address = ethers.getAddress(st.address);
       if (state.account) { await showMain(); return; }
       showPair();
       const pending = await App.store.get("pending");
