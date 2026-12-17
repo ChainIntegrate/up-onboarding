@@ -193,9 +193,7 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
       for (let i = 0; i < 50 && !eng.replies.find((r) => r.id === id); i++) await new Promise((r) => setTimeout(r, 20));
       return eng.replies.find((r) => r.id === id);
     };
-    const hello = await e.evaluate((o) => Engine.hello(o), CT);
-    check(hello.ok && hello.info.name === "ChainIntegrate Account" && hello.info.rdns === "it.chainintegrate.account" && /^data:image\/svg\+xml;base64,/.test(hello.info.icon), "site: a catalog site gets the announcement (EIP-6963)");
-    check(!(await e.evaluate((o) => Engine.hello(o), "https://evil.example")).ok && (await ask("https://evil.example", "eth_chainId")).error.code === 4100, "site: any other site gets nothing");
+    check((await ask("https://evil.example", "eth_chainId")).error.code === 4100, "site: any other site gets nothing");
     check((await ask(CT, "eth_chainId")).result === "0x2a" && (await ask(CT, "eth_accounts")).result.length === 0, "site: the network; no address before the owner connects it");
     const rd = await ask(CT, "eth_call", [{ to: ACCOUNT, data: "0x8da5cb5b" }, "latest"]);
     check(rd.result === "0x1234" && eng.rpc[0].method === "eth_call", "site: a reading goes to the network through the app (the service's /api/rpc)");
@@ -213,6 +211,32 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
     const VI = new ethers.Interface(["function setFactory(address,bool)"]);
     check((await ask(CT, "eth_sendTransaction", [{ from: ACCOUNT, to: "0x7dEba0721335F97c25A48ad86bB4717B1E2c8Bd4", data: VI.encodeFunctionData("setFactory", [ACCOUNT, true]) }])).error.message.includes("not_in_catalog"), "site: an operation outside the catalog is refused at once");
     await ectx.close();
+  }
+
+  // ---- the provider injected into a project's site (site-provider.js, its info given at injection): found as
+  // GasTrace looks for the extension (EIP-6963, rdns, within 1.2 seconds), its requests through the app's channel
+  {
+    const pctx = await browser.newContext();
+    const INFO = { uuid: "8f1f6c2e-1111-4222-8333-944455556666", name: "ChainIntegrate Account", rdns: "it.chainintegrate.account", icon: "data:image/svg+xml;base64,PHN2Zy8+" };
+    const script = fs.readFileSync(path.join(WWW, "site-provider.js"), "utf8").replace("/*INFO*/null", JSON.stringify(INFO));
+    await pctx.route("https://gastrace.chainintegrate.it/**", (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>GasTrace</title>" }));
+    await pctx.addInitScript(() => {
+      const port = { onmessage: null, sent: [], postMessage(j) { const m = JSON.parse(j); port.sent.push(m); setTimeout(() => port.onmessage({ data: JSON.stringify({ kind: "response", id: m.id, result: m.method === "eth_chainId" ? "0x2a" : null }) }), 5); } };
+      window.ChainIntegrateAccountApp = port;
+    });
+    await pctx.addInitScript({ content: script });
+    const g = await pctx.newPage();
+    await g.goto("https://gastrace.chainintegrate.it/");
+    const found = await g.evaluate(() => new Promise((resolve) => {
+      let f = null; const t0 = Date.now();
+      window.addEventListener("eip6963:announceProvider", (ev) => { if (ev.detail.info.rdns === "it.chainintegrate.account") f = { ms: Date.now() - t0, name: ev.detail.info.name }; });
+      window.dispatchEvent(new Event("eip6963:requestProvider"));
+      setTimeout(() => resolve(f), 300);
+    }));
+    check(found && found.ms < 100 && found.name === "ChainIntegrate Account", "site: the provider is announced at once, as the projects' pages look for it (" + (found && found.ms) + " ms)");
+    const cid = await g.evaluate(() => new Promise((res) => { window.addEventListener("eip6963:announceProvider", (ev) => ev.detail.provider.request({ method: "eth_chainId" }).then(res)); window.dispatchEvent(new Event("eip6963:requestProvider")); }));
+    check(cid === "0x2a" && !(await g.evaluate(() => "ethereum" in window || "lukso" in window)), "site: its requests go through the app's channel; nothing set as window.ethereum or window.lukso");
+    await pctx.close();
   }
 
   check(!errors.length, "no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));

@@ -19,6 +19,7 @@ import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebViewClientCompat
 import androidx.webkit.WebViewCompat
 import org.json.JSONObject
+import java.util.UUID
 
 /**
  * A ChainIntegrate project's site, opened from the app's home: as in a browser with the extension, the site sees the
@@ -50,11 +51,13 @@ class SiteActivity : AppCompatActivity() {
         val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), dp(6), dp(6), dp(6)) }
         val title = TextView(this).apply {
             text = intent.getStringExtra("name") ?: ""; setTextColor(Color.WHITE); setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         val host = TextView(this).apply { setTextColor(Color.parseColor("#9fb0c2")); setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f); text = Uri.parse(url).host }
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f); addView(title); addView(host) }
-        val close = Button(this).apply { text = "✕"; setOnClickListener { finish() }; contentDescription = "Close" }
+        val close = Button(this, null, android.R.attr.borderlessButtonStyle).apply {
+            text = "✕"; setTextColor(Color.WHITE); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); minWidth = dp(48); minHeight = dp(40); minimumHeight = dp(40)
+            setOnClickListener { finish() }; contentDescription = "Close"
+        }
         bar.addView(titles); bar.addView(close)
 
         site = WebView(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f) }
@@ -95,19 +98,15 @@ class SiteActivity : AppCompatActivity() {
                 return true
             }
         }
-        val provider = assets.open("www/site-provider.js").bufferedReader().use { it.readText() }
+        // EIP-6963's announcement, given to the provider at injection (one id per opening of the site).
+        val info = JSONObject().put("uuid", UUID.randomUUID().toString()).put("name", "ChainIntegrate Account").put("rdns", "it.chainintegrate.account").put("icon", ICON)
+        val provider = assets.open("www/site-provider.js").bufferedReader().use { it.readText() }.replace("/*INFO*/null", info.toString())
         WebViewCompat.addDocumentStartJavaScript(site, provider, origins)
         WebViewCompat.addWebMessageListener(site, "ChainIntegrateAccountApp", origins) { _, message, sourceOrigin, isMainFrame, proxy ->
             val origin = originOf(sourceOrigin)
             if (!isMainFrame || origin !in origins) return@addWebMessageListener
             val m = try { JSONObject(message.data ?: "") } catch (e: Exception) { return@addWebMessageListener }
             when (m.optString("kind")) {
-                "hello" -> withEngine {
-                    engine.evaluateJavascript("JSON.stringify(Engine.hello(${JSONObject.quote(origin)}))") { r ->
-                        val h = try { JSONObject(JSONObject("{\"v\":$r}").getString("v")) } catch (e: Exception) { null }
-                        if (h != null && h.optBoolean("ok")) proxy.postMessage(JSONObject().put("kind", "ready").put("info", h.getJSONObject("info")).toString())
-                    }
-                }
                 "request" -> withEngine {
                     val n = ++seq
                     pending[n] = proxy to m.optInt("id")
@@ -120,6 +119,12 @@ class SiteActivity : AppCompatActivity() {
             override fun handleOnBackPressed() { if (site.canGoBack()) site.goBack() else finish() }
         })
         site.loadUrl(url)
+    }
+
+    companion object {
+        // EIP-6963's icon: the app's mark, small (a data URL, as the standard asks).
+        private val ICON = "data:image/svg+xml;base64," + android.util.Base64.encodeToString(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\"><rect width=\"48\" height=\"48\" rx=\"10\" fill=\"#0b5cad\"/><text x=\"24\" y=\"32\" font-family=\"sans-serif\" font-size=\"22\" font-weight=\"700\" fill=\"#fff\" text-anchor=\"middle\">CI</text></svg>".toByteArray(), android.util.Base64.NO_WRAP)
     }
 
     private fun withEngine(f: () -> Unit) { if (engineReady) f() else queued.add(f) }

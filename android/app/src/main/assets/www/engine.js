@@ -4,7 +4,6 @@
 // public node when it does not answer (MainActivity's "rpc"); the account's address only to a site the owner
 // connected; signatures and operations checked against the catalog first (what is not in it is refused here).
 // This page has no network of its own: it asks the native side ("Native" channel, native.js).
-//   Engine.hello(origin)                       → { ok, info } (EIP-6963's announcement), or { ok: false }
 //   Engine.request({ id, origin, method, params }) → answers through Native "siteReply" { id, result | error }
 "use strict";
 (function () {
@@ -29,7 +28,6 @@
   const READ = new Set(["eth_blockNumber", "eth_call", "eth_estimateGas", "eth_gasPrice", "eth_feeHistory", "eth_maxPriorityFeePerGas",
     "eth_getBalance", "eth_getCode", "eth_getStorageAt", "eth_getTransactionCount", "eth_getTransactionByHash", "eth_getTransactionReceipt",
     "eth_getBlockByNumber", "eth_getBlockByHash", "eth_getLogs"]);
-  const UUID = crypto.randomUUID();
 
   // What the signing window will check again, checked here first: a request outside the catalog is refused at once.
   function precheck(project, account, chainId, origin, method, params) {
@@ -95,16 +93,10 @@
   }
 
   window.Engine = {
-    hello(origin) {
-      if (!UPCatalog.projectForOrigin(origin)) return { ok: false };
-      return { ok: true, info: { uuid: UUID, name: "ChainIntegrate Account", rdns: "it.chainintegrate.account", icon: ICON } };
-    },
     async request(m) {
       let r;
       try { r = await answer(m); } catch (e) { r = { error: { code: -32603, message: String(e && e.message || e).slice(0, 200) } }; }
       await App.call("siteReply", { id: m.id, ...r });
     },
   };
-  // EIP-6963's icon: the app's logo, small (a data URL, as the standard asks).
-  const ICON = "data:image/svg+xml;base64," + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="#0b5cad"/><text x="24" y="32" font-family="sans-serif" font-size="22" font-weight="700" fill="#fff" text-anchor="middle">CI</text></svg>');
 })();

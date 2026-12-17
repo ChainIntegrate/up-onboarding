@@ -1,15 +1,18 @@
 // The provider a ChainIntegrate project's site sees when opened in the app (EIP-1193), announced with EIP-6963 as
 // "ChainIntegrate Account", as the extension's provider.js. Injected by SiteActivity.kt at document start, only into
-// the catalog's sites (WebViewCompat.addDocumentStartJavaScript with their origins); it holds nothing: every request
-// goes to the app ("ChainIntegrateAccountApp" channel, the same origins only), which decides. Nothing is set as
-// window.ethereum or window.lukso.
+// the catalog's sites (WebViewCompat.addDocumentStartJavaScript with their origins), with the announcement's info
+// in place of INFO: it is announced at once (the projects' pages wait about a second for it). It holds nothing:
+// every request goes to the app ("ChainIntegrateAccountApp" channel, the same origins only), which decides.
+// Nothing is set as window.ethereum or window.lukso.
 (function () {
   "use strict";
   const port = window.ChainIntegrateAccountApp;
   if (!port) return;
   const listeners = {};
   const waiting = new Map();
-  let seq = 0, ready = false, info = null;
+  let seq = 0;
+  const info = Object.freeze(/*INFO*/null);
+  const ready = !!info;
   const emit = (event, value) => (listeners[event] || []).slice().forEach((f) => { try { f(value); } catch (e) { /* the page's */ } });
   function rpcError(e) {
     const err = new Error(e && e.message ? String(e.message) : "Request failed");
@@ -36,15 +39,11 @@
   }
   port.onmessage = (ev) => {
     let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
-    if (m.kind === "ready" && !ready && m.info) {
-      ready = true;
-      info = Object.freeze({ uuid: m.info.uuid, name: m.info.name, icon: m.info.icon, rdns: m.info.rdns });
-      announce();
-    } else if (m.kind === "response" && waiting.has(m.id)) {
+    if (m.kind === "response" && waiting.has(m.id)) {
       const w = waiting.get(m.id); waiting.delete(m.id);
       if (m.error) w.reject(rpcError(m.error)); else w.resolve(m.result);
     } else if (m.kind === "event" && typeof m.event === "string") emit(m.event, m.value);
   };
   window.addEventListener("eip6963:requestProvider", announce);
-  port.postMessage(JSON.stringify({ kind: "hello" }));
+  announce();
 })();

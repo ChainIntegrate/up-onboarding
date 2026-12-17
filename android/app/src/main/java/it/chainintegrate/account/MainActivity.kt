@@ -43,8 +43,10 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         bridge = Bridge(this)
         web = Pages.appWebView(this)
-        setContentView(web)
-        Pages.keepClearOfBars(web)
+        // A WebView ignores its own padding: a container keeps it clear of the system bars.
+        val root = android.widget.FrameLayout(this).apply { setBackgroundColor(android.graphics.Color.parseColor("#10161d")); addView(web) }
+        setContentView(root)
+        Pages.keepClearOfBars(root)
         if (!Pages.supported()) {
             web.loadData("<p>Aggiorna Android System WebView dal Play Store. / Update Android System WebView from the Play Store.</p>", "text/html", "utf-8")
             return
