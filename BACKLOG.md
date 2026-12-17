@@ -86,13 +86,15 @@ and conversations that cite them stay readable.
 
 ## Release history
 
-### 0.6.5 (not yet released)
+### 0.6.5 (released 2026-12-17)
 
 - While a change is written into the account (the extension's page: the profile, this computer's name, the devices;
   the confirmation window: a project's operation), a window over the page says so ("Recording the change into your
   account… Do not close this window") and the page cannot be used meanwhile; leaving it asks first (asked
   2026-12-17).
 - The third-party notices name the projects' logos in the Android app.
+- The privacy notice covers the Android app (its section 8); the terms date (UPRequest.TERMS) is 2026-12-17, so the
+  extension says the terms and privacy notice were updated.
 
 ### Android app 0.1.3 (released 2026-12-17)
 

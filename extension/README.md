@@ -2,7 +2,7 @@
 
 The client's access to their ChainIntegrate account from a computer, and to ChainIntegrate's projects. Chrome, Edge
 and Brave (Chromium 121 or later), Manifest V3. Separate from UP Wallet for the browser: no networks to choose, no
-technical words, only ChainIntegrate's sites. **Status: 0.6.4** (what changed in each version: [../BACKLOG.md](../BACKLOG.md)).
+technical words, only ChainIntegrate's sites. **Status: 0.6.5** (what changed in each version: [../BACKLOG.md](../BACKLOG.md)).
 
 ## What the client sees
 
@@ -35,7 +35,7 @@ technical words, only ChainIntegrate's sites. **Status: 0.6.4** (what changed in
      and "The phone shows the same code" to tick;
    - "Connected sites": the projects' sites that see the account's address, each can be disconnected;
    - while a change is written into the account (here or in the confirmation window), a window over the page says
-     so and the page cannot be used until it is done (0.6.5, not yet released);
+     so and the page cannot be used until it is done (0.6.5);
    - the footer: the extension's version (0.6.4);
    - this computer's code and name; "Check the backup copy", "Create a new backup copy" (after a check: move the
      copy off the computer; checked more than six months ago: a reminder); "Remove the access from this
