@@ -80,6 +80,15 @@ and conversations that cite them stay readable.
 
 ## Release history
 
+### Android app 0.1.2 (released 2026-12-17)
+
+The first signed release of ChainIntegrate Account for Android (android/README.md): the phone's key in native code
+(a fingerprint, face or PIN per signature), linking to an account with the extension's QR, the home with the
+projects' icons and their sites in the app (connecting, readings; signatures and operations: next, the signing
+window), its own updates (announced by /api/health, downloaded and checked by the app). APK SHA-256
+`2d67cb21a40892ff0b23370299c4d2c891af9776e8e0ed22e4a61b72baaa4943`, signer `d0cd2540…c4a0`. 0.1.0 and 0.1.1 stopped
+at the release job's signature check (fixed), with no APK.
+
 ### 0.6.4 (released 2026-12-17)
 
 Adding a phone with a QR, ready for the Android app (android/README.md, asked 2026-12-15):

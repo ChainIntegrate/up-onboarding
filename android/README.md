@@ -1,4 +1,4 @@
-# Android app (first version being written: android/app)
+# Android app (0.1.2, the first release, 2026-12-17)
 
 "ChainIntegrate Account" on the phone: the phone counterpart of the [extension](../extension/), for the client who
 already has an account. Separate from UP Wallet for Android. Agreed with the maintainer on 2026-12-14; this file is
@@ -55,6 +55,8 @@ As the extension's and UP Wallet for Android's (`.github/workflows/android.yml`)
   this repository's releases), installs it only if its SHA-256 is the published one, and Android installs it over
   the old version only if it is signed with the same release key. The phone's key and the account stay.
 - `versionCode` comes from `versionName` (major × 10000 + minor × 100 + patch), so it always goes up.
+- The release key's certificate (SHA-256): `d0cd2540399e5e9924520f7aa7e9ec092cd4055c903a91706b682c658703c4a0`
+  (`CN=ChainIntegrate Account, O=ChainIntegrate`), the same in every release.
 - The release key is ChainIntegrate's alone: made once, kept with its passwords outside GitHub too (a lost key means
   no more updates: every phone would have to reinstall and link again).
 - A release is started as the extension's (since 0.6.4): a release made by hand on GitHub with its tag
