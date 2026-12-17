@@ -51,7 +51,10 @@
       privacyLink: "Privacy",
       noticesLink: "Licenze",
       updateText: (v) => `È disponibile la versione ${v} dell'app.`,
-      updateBtn: "Scaricala",
+      updateBtn: "Aggiorna",
+      updating: "Scarico l'aggiornamento e lo controllo…",
+      updateReady: "Conferma l'installazione nella finestra di Android. La chiave del telefono resta. La prima volta Android chiede di consentire l'installazione da questa app: attivala e torna indietro.",
+      err_update_mismatch: "❌ Il file scaricato non è quello pubblicato da ChainIntegrate: non lo installo. Riprova più tardi.",
     },
     en: {
       loading: "One moment…",
@@ -96,7 +99,10 @@
       privacyLink: "Privacy",
       noticesLink: "Licenses",
       updateText: (v) => `Version ${v} of the app is available.`,
-      updateBtn: "Download it",
+      updateBtn: "Update",
+      updating: "Downloading the update and checking it…",
+      updateReady: "Confirm the installation in Android's window. The phone's key stays. The first time Android asks to allow installing from this app: turn it on and go back.",
+      err_update_mismatch: "❌ The file downloaded is not the one ChainIntegrate published: not installing it. Try again later.",
     },
   };
   let LANG = /^it\b/i.test(navigator.language || "") ? "it" : "en";
@@ -241,12 +247,20 @@
     try {
       const h = await App.call("health");
       const a = h && h.android;
-      latest = a && /^\d+\.\d+\.\d+$/.test(a.version) && /^https:\/\/github\.com\/ChainIntegrate\/up-onboarding\/releases\/download\/android-v[0-9.]+\/[\w.-]+\.apk$/.test(a.download) && version && newer(a.version, version) ? a : null;
+      latest = a && /^\d+\.\d+\.\d+$/.test(a.version) && /^https:\/\/github\.com\/ChainIntegrate\/up-onboarding\/releases\/download\/android-v[0-9.]+\/[\w.-]+\.apk$/.test(a.download) && /^[0-9a-f]{64}$/.test(a.sha256 || "") && version && newer(a.version, version) ? a : null;
     } catch (e) { latest = null; }
     $("updateBox").hidden = !latest;
     applyI18n();
   }
-  $("updateLink").addEventListener("click", () => { if (latest) App.call("openUrl", { url: latest.download }); });
+  // The update: downloaded and checked by the app (its SHA-256, the one the service published), installed by Android
+  // over this version (same signing key: the phone's key stays).
+  $("updateLink").addEventListener("click", async () => {
+    if (!latest) return;
+    $("updateLink").disabled = true; say(t("updating"));
+    try { await App.call("update", { url: latest.download, sha256: latest.sha256 }); say(t("updateReady")); }
+    catch (e) { say(explain(e), "err"); }
+    finally { $("updateLink").disabled = false; }
+  });
 
   (async () => {
     applyI18n();

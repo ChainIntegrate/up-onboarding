@@ -11,8 +11,10 @@ android {
         // Android 11: the Keystore key unlocked by fingerprint, face or the phone's PIN (README.md, "The phone's key").
         minSdk = 30
         targetSdk = 35
-        versionCode = 1
         versionName = "0.1.0"
+        // From versionName (major * 10000 + minor * 100 + patch): it always goes up with the version, so Android
+        // installs each release over the previous one (keeping the phone's key).
+        versionCode = versionName!!.split(".").map { it.toInt() }.let { (a, b, c) -> a * 10000 + b * 100 + c }
         // The only service the app talks to (NativeBridge: requests anywhere else are refused).
         buildConfigField("String", "SERVICE", "\"https://account.chainintegrate.it\"")
     }

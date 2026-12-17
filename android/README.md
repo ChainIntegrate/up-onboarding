@@ -49,9 +49,17 @@ As the extension's and UP Wallet for Android's (`.github/workflows/android.yml`)
   `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`; never in the
   repository), builds the signed APK, checks its signature, adds GitHub's build provenance attestation, publishes
   `android-v<version>` with the APK's SHA-256 and the signer's certificate in the notes;
-- then `web/android/latest.txt` is updated: the service's `/api/health` names the latest APK, the app compares it with
-  its own version (shown in its footer) and offers it, only when the link is a file of this repository's releases.
-  The app never calls GitHub by itself.
+- then, after checking the release's APK, `web/android/<version>/SHA256SUMS` (from the release) and
+  `web/android/latest.txt` are committed: the service's `/api/health` names the latest APK and its SHA-256; the app
+  compares the version with its own (shown in its footer) and offers "Update": it downloads the APK (only a file of
+  this repository's releases), installs it only if its SHA-256 is the published one, and Android installs it over
+  the old version only if it is signed with the same release key. The phone's key and the account stay.
+- `versionCode` comes from `versionName` (major × 10000 + minor × 100 + patch), so it always goes up.
+- The release key is ChainIntegrate's alone: made once, kept with its passwords outside GitHub too (a lost key means
+  no more updates: every phone would have to reinstall and link again).
+- A release is started as the extension's (since 0.6.4): a release made by hand on GitHub with its tag
+  `android-v<versionName>` on main and no files; the workflow, started by the tag, builds, signs, checks and attaches
+  the APK (the workflow's token may not create a tag on a commit that changes the workflows).
 
 ## Authorizing the phone
 

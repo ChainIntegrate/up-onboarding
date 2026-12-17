@@ -98,7 +98,7 @@ async function waitFor(url, body) {
     await waitFor(`http://127.0.0.1:${PORT}/api/health`);
     { const h = await (await fetch(`http://127.0.0.1:${PORT}/api/health`)).json();
       const av = fs.existsSync(path.join(__dirname, "..", "web", "android", "latest.txt")) ? fs.readFileSync(path.join(__dirname, "..", "web", "android", "latest.txt"), "utf8").trim() : null;
-      check(av ? h.android.version === av && h.android.download === `https://github.com/ChainIntegrate/up-onboarding/releases/download/android-v${av}/chainintegrate-account-${av}.apk` : h.android === null,
+      check(av ? h.android.version === av && h.android.download === `https://github.com/ChainIntegrate/up-onboarding/releases/download/android-v${av}/chainintegrate-account-${av}.apk` && /^[0-9a-f]{64}$/.test(h.android.sha256) : h.android === null,
         "health: the Android app's latest released version and its APK on the releases (none before the first)"); }
 
     let ipN = 0;

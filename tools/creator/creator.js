@@ -876,12 +876,19 @@ function latestExtension() {
   catch (e) { return null; }
 }
 
-// The Android app's latest released version (web/android/latest.txt, updated right after each release; absent
-// before the first) and its APK on this repository's releases: the app compares it with its own.
+// The Android app's latest released version (web/android/latest.txt, updated right after each release and the check
+// of its APK; absent before the first), its APK on this repository's releases and the APK's SHA-256
+// (web/android/<version>/SHA256SUMS, committed then): the app compares the version with its own, downloads the APK and
+// installs it only if its SHA-256 is this one (Android then checks it is signed with the same key).
 function latestAndroid() {
   try {
-    const version = fs.readFileSync(path.join(__dirname, "..", "..", "web", "android", "latest.txt"), "utf8").trim();
-    return /^\d+\.\d+\.\d+$/.test(version) ? { version, download: `https://github.com/ChainIntegrate/up-onboarding/releases/download/android-v${version}/chainintegrate-account-${version}.apk` } : null;
+    const dir = path.join(__dirname, "..", "..", "web", "android");
+    const version = fs.readFileSync(path.join(dir, "latest.txt"), "utf8").trim();
+    if (!/^\d+\.\d+\.\d+$/.test(version)) return null;
+    const file = `chainintegrate-account-${version}.apk`;
+    const line = fs.readFileSync(path.join(dir, version, "SHA256SUMS"), "utf8").split("\n").find((l) => l.endsWith("  " + file));
+    const sha256 = line && /^[0-9a-f]{64}$/.test(line.slice(0, 64)) ? line.slice(0, 64) : null;
+    return sha256 ? { version, download: `https://github.com/ChainIntegrate/up-onboarding/releases/download/android-v${version}/${file}`, sha256 } : null;
   }
   catch (e) { return null; }
 }
