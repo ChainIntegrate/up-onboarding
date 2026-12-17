@@ -48,8 +48,8 @@ own checks on `addDevice` stay as they are: the pairing only carries the address
 
 The QR's content is a link, `https://account.chainintegrate.it/telefono#pair=<id>&account=<account>`: the app reads
 it; a phone without the app opens the page, which will say where to get the app (to write with the app). The
-extension shows "Add a phone" only when the service's `/api/health` says `phones: true` (its configuration), so
-nothing reaches the clients before the app is out.
+extension shows "Add a phone" to administrators marked "WIP" (the app being prepared, decided 2026-12-17) until the
+app can be downloaded.
 
 If the phone's camera cannot be used, the phone can show its code (the key's address, grouped) and the client types
 it in the extension, as for a second computer today (0.5.0).
@@ -138,5 +138,5 @@ page `/telefono` on the site.
 - the device changes: `UPRelay.addDevice`, `updateDevice`, `removeDevice`, checked by the service's relay;
 - the account found from its key: `/api/lookup`;
 - the pairing in the service (`/api/pair`: open, answer, wait) and "Add a phone" with the QR in the extension (0.6.4,
-  off until `phones: true`); the phone's side in `shared/pair.js` (`parse`, `answerMessage`, `code`);
+  marked WIP); the phone's side in `shared/pair.js` (`parse`, `answerMessage`, `code`);
 - the catalog and its checks on the network (`shared/catalog.js`), the relay (`/api/relay`).

@@ -86,9 +86,6 @@ The service (`tools/creator`) runs from the same clone, as its own system user, 
    sudo chown root:up-onboarding /etc/up-onboarding/config.json && sudo chmod 640 /etc/up-onboarding/config.json
    ```
 
-   **Phones** (later): once the phone app is out, `"phones": true` in the configuration and a restart: the
-   extension then shows "Add a phone" (its QR, `/api/pair`). Until then leave it out.
-
    **Projects' servers** (optional): a server that must serve ChainIntegrate Accounts only (CarTrace's `/api/`)
    asks `/api/account/check` with its own key. One line per server, `<name> <key>`, the key at least 32 characters
    (`openssl rand -hex 32`); the same key goes in that server's own configuration;

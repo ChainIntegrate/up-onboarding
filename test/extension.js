@@ -300,9 +300,7 @@ async function verify(page, file, pw) {
       : phoneAnswered ? { state: "answered", address: PHONE_KEY } : { state: "waiting" };
     r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
   });
-  check(await page.isHidden("#phoneAddBox"), "\"Add a phone\" is hidden until the service says the phone app is out");
-  await ctx.route("https://account.chainintegrate.it/api/health", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, network: "lukso", phones: true }) }));
-  await page.reload(); await visible(page, "pDevices"); await visible(page, "phoneAddBox");
+  check(await page.isVisible("#phoneAddBox") && /Aggiungi un telefono \(WIP\)/.test(await page.textContent("#phoneAddBox summary")), "\"Add a phone\" is shown to administrators, marked WIP");
   await page.click("#phoneAddBox summary");
   await page.click("#phoneQrBtn");
   check(/Scrivi un nome per il telefono/.test(await page.textContent("#devMsg")), "adding a phone: a name is needed");
@@ -332,7 +330,6 @@ async function verify(page, file, pw) {
   await page.click("#phoneQrCancel");
   check(await page.isHidden("#phonePair"), "the QR can be cancelled");
   await ctx.unroute("https://account.chainintegrate.it/api/pair");
-  await ctx.unroute("https://account.chainintegrate.it/api/health");
   // a computer authorized elsewhere since the last opening: shown until "Seen"
   const INTRUDER = ethers.Wallet.createRandom().address;
   const devBefore = devAnswer;

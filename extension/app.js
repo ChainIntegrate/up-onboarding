@@ -64,7 +64,8 @@
       devUpdated: (v) => `✅ Il computer ${v.name} è aggiornato: può usare tutti i servizi.`,
       devRoleAdmin: "<b>Amministratore</b>: può fare tutto, come questo computer, anche autorizzare e revocare altri computer.",
       devAddBtn: "Autorizza questo computer",
-      phoneAddTitle: "Aggiungi un telefono",
+      phoneAddTitle: "Aggiungi un telefono (WIP)",
+      phoneWip: "<b>WIP</b>: l'app per il telefono è in preparazione e non si può ancora scaricare.",
       phoneAddNote: "Sul telefono serve l'app <b>ChainIntegrate Account</b>. Qui compare un QR: aprila e inquadralo, niente codici da copiare. Il telefono avrà la sua chiave, che non lascia mai il telefono.",
       phoneNameLabel: "Nome del telefono",
       phoneRoleAccess: "<b>Accesso</b> (consigliato): usa i servizi di ChainIntegrate con il tuo account, ma non può cambiare il profilo né autorizzare o revocare altri dispositivi.",
@@ -258,7 +259,8 @@
       devUpdated: (v) => `✅ The computer ${v.name} is up to date: it can use every service.`,
       devRoleAdmin: "<b>Administrator</b>: can do everything, like this computer, including authorizing and revoking other computers.",
       devAddBtn: "Authorize this computer",
-      phoneAddTitle: "Add a phone",
+      phoneAddTitle: "Add a phone (WIP)",
+      phoneWip: "<b>WIP</b>: the phone app is being prepared and cannot be downloaded yet.",
       phoneAddNote: "The phone needs the <b>ChainIntegrate Account</b> app. A QR appears here: open the app and scan it, no codes to copy. The phone gets its own key, which never leaves the phone.",
       phoneNameLabel: "Phone's name",
       phoneRoleAccess: "<b>Access</b> (advised): uses ChainIntegrate's services with your account, but cannot change the profile or authorize or revoke other devices.",
@@ -689,7 +691,7 @@
       }
       box.appendChild(row);
     }
-    $("devAddBox").hidden = !admin; $("phoneAddBox").hidden = !admin || !phonesOn;
+    $("devAddBox").hidden = !admin; $("phoneAddBox").hidden = !admin;
     // One administrator only: a second one advised, never required; "Later" waits 30 days (audit U-09).
     const admins = devState.devices.filter((d) => d.role === "admin").length;
     $("secondAdmin").hidden = !admin || admins !== 1 || (account.secondAdminLater && Date.now() < Date.parse(account.secondAdminLater));
@@ -1227,13 +1229,9 @@
     $("updateBox").hidden = !show;
     if (show) { $("updateText").textContent = t("updateText", { mine, latest: latest.version }); $("updateLink").href = latest.download; }
   }
-  // "Add a phone" only once the service says the phone app is out (its configuration's "phones").
-  let phonesOn = false;
   async function checkUpdate() {
     let b = null;
     try { b = await (await fetch(CONFIG.health)).json(); latest = b.extension && /^\d+\.\d+\.\d+$/.test(b.extension.version) ? b.extension : null; } catch (e) { latest = null; }
-    phonesOn = !!b && b.phones === true;
-    if (devState.role) renderDevices();
     showUpdate();
   }
 

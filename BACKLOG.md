@@ -88,8 +88,8 @@ Adding a phone with a QR, ready for the Android app (android/README.md, asked 20
 - the extension's "Add a phone": name and role, a QR (`https://account.chainintegrate.it/telefono#pair=…&account=…`,
   QR Code Generator 1.4.4, MIT, in `extension/vendor/`), then the same confirmation as for a computer with the 4-digit
   code to compare (`UPPair.code`) and a box "the phone shows the same code"; the authorization is `addDevice`;
-- shown only when the service's `/api/health` says `phones: true` (configuration, off by default): nothing reaches the
-  clients before the app is out. Still to write with the app: the page `/telefono` for a phone without the app.
+- shown to administrators, marked "WIP" until the app can be downloaded (decided 2026-12-17: the clients may see it).
+  Still to write with the app: the page `/telefono` for a phone without the app.
 
 ### 0.6.3 (released 2026-12-14)
 

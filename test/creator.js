@@ -96,7 +96,6 @@ async function waitFor(url, body) {
     const cli = (...args) => execFileSync(process.execPath, [CREATOR, ...args], { env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
     svc = spawn(process.execPath, [CREATOR, "serve"], { env, stdio: ["ignore", "inherit", "inherit"] });
     await waitFor(`http://127.0.0.1:${PORT}/api/health`);
-    check((await (await fetch(`http://127.0.0.1:${PORT}/api/health`)).json()).phones === false, "health: \"Add a phone\" off until the configuration says the phone app is out");
 
     let ipN = 0;
     const post = async (body, ip) => {

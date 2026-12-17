@@ -82,8 +82,6 @@ function loadConfig() {
     rpcPerIpPerMinute: Number(c.rpcPerIpPerMinute ?? 60),
     // /api/rpc answers only the extension (the Origin its requests carry; audit U-03): its ID is fixed by the
     // manifest's key.
-    // The phone app is out (android/README.md): the extension then shows "Add a phone" (its QR, /api/pair). Off until then.
-    phones: c.phones === true,
     rpcOrigins: Array.isArray(c.rpcOrigins) ? c.rpcOrigins.map(String) : ["chrome-extension://djmmccacningahefoaepjgefdojohmbj"],
     // Per account, so that one client (or one stolen key) cannot use up the day for everyone (audit U-01, A13):
     // operations relayed, profiles stored on IPFS; and the gas one relayed operation may cost at most.
@@ -879,7 +877,7 @@ function serve(cfg) {
   const server = http.createServer((req, res) => {
     const send = (status, obj) => { res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(obj)); };
     const url = new URL(req.url, "http://x");
-    if (req.method === "GET" && url.pathname === "/api/health") return send(200, { ok: true, network: cfg.network, extension: latestExtension(), phones: cfg.phones });
+    if (req.method === "GET" && url.pathname === "/api/health") return send(200, { ok: true, network: cfg.network, extension: latestExtension() });
     const ROUTES = ["/api/create", "/api/lookup", "/api/account/check", "/api/relay/nonce", "/api/relay", "/api/profile", "/api/profile/read", "/api/rpc", "/api/admin/challenge", "/api/admin/session", "/api/admin/invites", "/api/pair"];
     if (req.method !== "POST" || !ROUTES.includes(url.pathname)) return send(404, { error: "not_found" });
     // nginx sets X-Real-IP; the service listens on localhost only, so the header comes from nginx.
