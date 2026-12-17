@@ -23,6 +23,8 @@ Playwright) are not included and keep their own licenses.
 
 ## Names and logos
 
+The projects' logos in the Android app (`android/app/src/main/assets/www/projects/`: TraceabilityRegistry, Supplier
+Trust Registry, GasTrace, CarTrace, each from its own repository, all rights reserved to ChainIntegrate) and
 ChainIntegrate's name and logo (`web/logo.png`, `web/icon-192.png`,
 `web/favicon.ico`, `web/og-image.jpg`) are not covered by the MIT License: see "Trademarks" in
 [README.md](README.md). LUKSO, Universal Profile and Universal Everything are names of their respective

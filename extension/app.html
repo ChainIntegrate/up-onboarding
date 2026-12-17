@@ -108,9 +108,19 @@
   #accountCard img { width: 64px; height: 64px; object-fit: cover; border-radius: 50%; }
   #accountCard b { font-size: 16px; }
   button.danger:disabled { background: var(--disabled); color: var(--text-dim); }
+  /* While a change is written into the account: a window over the page, which cannot be used meanwhile. */
+  #writing { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(15, 20, 25, .55); }
+  #writing[hidden] { display: none; }
+  #writing .box { background: var(--panel); color: var(--text); border: 2px solid var(--brand); border-radius: 12px; padding: 22px 20px; max-width: 360px; width: 100%; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+  #writing .spin { width: 38px; height: 38px; margin: 0 auto 14px; border: 4px solid var(--chip); border-top-color: var(--brand); border-radius: 50%; animation: wspin 0.9s linear infinite; }
+  #writing b { display: block; font-size: 16px; margin-bottom: 6px; }
+  #writing span { font-size: 13.5px; color: var(--text-dim); line-height: 1.5; }
+  @keyframes wspin { to { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
+<div id="writing" hidden role="alertdialog" aria-modal="true" aria-live="assertive"><div class="box"><div class="spin"></div><b id="writingTitle"></b><span id="writingText"></span></div></div>
+
 
 <div class="brand-row">
   <img src="img/logo.png" alt="ChainIntegrate" class="brand-logo" width="830" height="240">

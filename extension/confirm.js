@@ -21,6 +21,8 @@
       noteCall: "L'operazione viene registrata a nome del tuo account.",
       pwLabel: "Password di questo computer",
       unlocking: "Sblocco l'accesso…", sending: "Invio in corso: può richiedere qualche secondo…",
+      writingTitle: "Sto registrando la modifica nel tuo account…",
+      writingText: "Ci vuole circa mezzo minuto. Non chiudere questa finestra.",
       done: "✅ Fatto. Puoi tornare al sito.",
       gone: "Questa richiesta non è più valida. Torna al sito e riprova.",
       wrongAccount: "❌ Il sito chiede un account diverso da quello di questo computer.",
@@ -43,6 +45,8 @@
       noteCall: "The operation is recorded in your account's name.",
       pwLabel: "This computer's password",
       unlocking: "Unlocking the access…", sending: "Sending: it may take a few seconds…",
+      writingTitle: "Recording the change into your account…",
+      writingText: "It takes about half a minute. Do not close this window.",
       done: "✅ Done. You can go back to the site.",
       gone: "This request is no longer valid. Go back to the site and try again.",
       wrongAccount: "❌ The site asks for an account other than this computer's.",
@@ -139,6 +143,15 @@
     if (!res.ok) throw Object.assign(new Error(I18N[LANG]["err_" + b.error] || b.reason || b.error || String(res.status)), { shown: true });
     return b;
   };
+  // While a change is written into the account: a window over the page (it cannot be used meanwhile), and leaving
+  // the page asks first.
+  let writingNow = false;
+  function writing(on) {
+    writingNow = on;
+    $("writingTitle").textContent = t("writingTitle"); $("writingText").textContent = t("writingText");
+    $("writing").hidden = !on;
+  }
+  window.addEventListener("beforeunload", (e) => { if (writingNow) { e.preventDefault(); e.returnValue = t("writingText"); } });
   // The operation through ChainIntegrate's service (as the extension's page does for the account's own changes).
   async function relaySend(sk, payload) {
     const signer = account.record.address;
@@ -178,7 +191,8 @@
       const result = await K.withKey(account.record, unlock, async (sk) => {
         if (said.kind !== "call") return sk.sign(said.digest).serialized;
         say(t("sending"), "line-dim");
-        return (await relaySend(sk, UPRelay.projectCall(said.call.to, said.call.data))).tx;
+        writing(true);
+        try { return (await relaySend(sk, UPRelay.projectCall(said.call.to, said.call.data))).tx; } finally { writing(false); }
       });
       $("pw").value = "";
       await answer({ result });

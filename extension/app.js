@@ -165,6 +165,8 @@
       profileUpdated: "✅ Profilo aggiornato. Universal Everything lo mostra dopo qualche minuto.",
       nameUpdated: (v) => `✅ Nel tuo account questo computer ora si chiama ${v.name}.`,
       updating: "Sto scrivendo la modifica nel tuo account: ci vuole circa mezzo minuto. Non chiudere questa pagina.",
+      writingTitle: "Sto registrando la modifica nel tuo account…",
+      writingText: "Ci vuole circa mezzo minuto. Non chiudere questa finestra.",
       err_refused: "❌ Il tuo account non ha accettato la modifica. Scrivi a ChainIntegrate.",
       err_unknown_account: "❌ Questo account non è stato creato con ChainIntegrate: le modifiche da qui non sono possibili.",
       err_not_allowed: "❌ Questa modifica non è permessa.",
@@ -361,6 +363,8 @@
       profileUpdated: "✅ Profile updated. Universal Everything shows it after a few minutes.",
       nameUpdated: (v) => `✅ In your account this computer is now called ${v.name}.`,
       updating: "Writing the change into your account: it takes about half a minute. Do not close this page.",
+      writingTitle: "Recording the change into your account…",
+      writingText: "It takes about half a minute. Do not close this window.",
       err_refused: "❌ Your account did not accept the change. Write to ChainIntegrate.",
       err_unknown_account: "❌ This account was not created with ChainIntegrate: changes from here are not possible.",
       err_not_allowed: "❌ This change is not allowed.",
@@ -725,7 +729,7 @@
     let secret = null;
     try {
       const unlock = account.record.method === "secret" ? { secret: (secret = await Passkey.secret(account.record.meta)) } : { password: $("devKeyPw").value };
-      await K.withKey(account.record, unlock, async (sk) => { say("devMsg", t("updating"), "line-dim"); await fn(sk); });
+      await K.withKey(account.record, unlock, async (sk) => { say("devMsg", t("updating"), "line-dim"); writing(true); try { await fn(sk); } finally { writing(false); } });
       $("devKeyPw").value = "";
       return true;
     } catch (e) { say("devMsg", explain(e), "line-err"); return false; } finally { if (secret) K.wipe(secret); busy(false); }
@@ -1183,6 +1187,15 @@
     const digest = UPRelay.digest({ chainId: n.chainId, keyManager: n.keyManager, nonce: BigInt(n.nonce), validity, payload });
     return postJson(CONFIG.relay, { account: account.up, nonce: n.nonce, validity: validity.toString(), payload, signature: sk.sign(digest).serialized });
   }
+  // While a change is written into the account: a window over the page (it cannot be used meanwhile), and leaving
+  // the page asks first.
+  let writingNow = false;
+  function writing(on) {
+    writingNow = on;
+    $("writingTitle").textContent = t("writingTitle"); $("writingText").textContent = t("writingText");
+    $("writing").hidden = !on;
+  }
+  window.addEventListener("beforeunload", (e) => { if (writingNow) { e.preventDefault(); e.returnValue = t("writingText"); } });
   // The key unlocked once (computer's lock or password) for the whole change, then wiped.
   async function withUnlocked(fn) {
     if (!(await guard("editMsg"))) return;
@@ -1190,7 +1203,7 @@
     let secret = null;
     try {
       const unlock = account.record.method === "secret" ? { secret: (secret = await Passkey.secret(account.record.meta)) } : { password: $("editPw").value };
-      await K.withKey(account.record, unlock, async (sk) => { say("editMsg", t("updating"), "line-dim"); await fn(sk); });
+      await K.withKey(account.record, unlock, async (sk) => { say("editMsg", t("updating"), "line-dim"); writing(true); try { await fn(sk); } finally { writing(false); } });
       $("editPw").value = "";
     } catch (e) { say("editMsg", explain(e), "line-err"); } finally { if (secret) K.wipe(secret); busy(false); }
   }

@@ -80,6 +80,14 @@ and conversations that cite them stay readable.
 
 ## Release history
 
+### 0.6.5 (not yet released)
+
+- While a change is written into the account (the extension's page: the profile, this computer's name, the devices;
+  the confirmation window: a project's operation), a window over the page says so ("Recording the change into your
+  account… Do not close this window") and the page cannot be used meanwhile; leaving it asks first (asked
+  2026-12-17).
+- The third-party notices name the projects' logos in the Android app.
+
 ### Android app 0.1.3 (released 2026-12-17)
 
 No permission to install packages (0.1.2 had it for its own update, and Play Protect blocked it as harmful): "Update"

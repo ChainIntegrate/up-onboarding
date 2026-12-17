@@ -222,11 +222,17 @@ async function verify(page, file, pw) {
   const KMADDR = ethers.Wallet.createRandom().address;
   const sent = [];
   await ctx.route("https://account.chainintegrate.it/api/relay/nonce", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ account: UP, keyManager: KMADDR, nonce: "7", chainId: 42, time: Math.floor(Date.now() / 1000) - 12 }) }));
-  await ctx.route("https://account.chainintegrate.it/api/relay", (r) => { sent.push(["relay", JSON.parse(r.request().postData())]); r.fulfill({ status: 200, contentType: "application/json", body: '{"tx":"0x01"}' }); });
+  let relayDelay = 0;
+  await ctx.route("https://account.chainintegrate.it/api/relay", async (r) => { sent.push(["relay", JSON.parse(r.request().postData())]); if (relayDelay) await new Promise((x) => setTimeout(x, relayDelay)); r.fulfill({ status: 200, contentType: "application/json", body: '{"tx":"0x01"}' }); });
   await ctx.route("https://account.chainintegrate.it/api/profile", (r) => { sent.push(["profile", JSON.parse(r.request().postData())]); r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ value: "0x00006f357c6a0020" + "11".repeat(32) + Buffer.from("ipfs://bafkreigdyrztktx5b5m2y4sogf2hf5uq3k5knv5c5k2pvx7aq5ekhtest01").toString("hex"), url: "ipfs://x" }) }); });
   await page.click("#editBox summary");
   check((await page.inputValue("#eName")) === "rossi-srl" && (await page.inputValue("#eDesc")) === "Vino toscano" && (await page.inputValue("#rName")) === "PC ufficio", "the edit form is prefilled with the account's profile and this computer's name");
-  await page.fill("#rName", "Portatile Simone"); await page.fill("#editPw", PW); await page.click("#rNameBtn");
+  await page.fill("#rName", "Portatile Simone"); await page.fill("#editPw", PW);
+  relayDelay = 2500; await page.click("#rNameBtn");
+  await page.waitForSelector("#writing:not([hidden])", { timeout: 20000 });
+  check(/registrando la modifica nel tuo account/.test(await page.textContent("#writing")) && /Non chiudere/.test(await page.textContent("#writing")), "while a change is written into the account, a window over the page says so");
+  await page.waitForSelector("#writing[hidden]", { state: "attached", timeout: 30000 }); relayDelay = 0;
+  check(await page.isHidden("#writing"), "… and goes away when it is done");
   await page.waitForFunction(() => /✅/.test(document.querySelector("#editMsg").textContent), null, { timeout: 30000 });
   const rel = sent.find((x) => x[0] === "relay")[1];
   const relDigest = UPRelay.digest({ chainId: 42, keyManager: KMADDR, nonce: 7n, validity: BigInt(rel.validity), payload: rel.payload });
@@ -633,7 +639,11 @@ async function verify(page, file, pw) {
     w = await pop; await w.waitForSelector("#ok:not([hidden])");
     check(/Aggiorna la scheda della tua auto/.test(await w.textContent("#what")), "CarTrace: updating a car is described");
     await plainWords(w, "CarTrace operation");
+    relayDelay = 2500;
     await w.fill("#pw", PW); await w.click("#ok");
+    await w.waitForSelector("#writing:not([hidden])", { timeout: 20000 });
+    check(/registrando la modifica/.test(await w.textContent("#writing")), "CarTrace: while the operation is written, the confirmation window shows it over everything");
+    relayDelay = 0;
     const ctRes = await pending, ctOp = sent.find((x) => x[0] === "relay");
     check(ctRes.r === "0x01" && ctOp && UPRelay.check(ctOp[1].payload, { signer: code, chainId: 42, account: UP }).ok, "CarTrace: the car's operation goes through the service");
     // a car that is not the account's: refused on confirming
