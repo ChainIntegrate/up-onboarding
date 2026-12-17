@@ -11,7 +11,9 @@ name: Android app
 #            publishes the release android-v<version> with the APK's SHA-256 and the signer's certificate in the
 #            notes. Then web/android/latest.txt is updated (the app's update notice, through /api/health).
 on:
+  # Pushes to any branch touching the app (the paths do not apply to tags), and the release tags.
   push:
+    branches: ["**"]
     paths: ["android/**", "shared/**", ".github/workflows/android.yml"]
     tags: ["android-v*"]
   workflow_dispatch:
