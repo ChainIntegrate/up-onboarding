@@ -142,8 +142,20 @@ Android's "unknown sources" permission for the browser is asked once; the guide 
 ## The code (first version)
 
 - `app/src/main/java/.../PhoneKey.kt`, `Secp256k1.java`: the phone's key (above).
-- `app/src/main/java/.../MainActivity.kt`: the WebView with the app's page and the "Native" channel: `status`,
-  `create`, `signPair`, `scan`, `post`, `get`/`set` (the app's private store), `info`, `health`, `openUrl`.
+- `app/src/main/java/.../Bridge.kt`: what every page of the app may ask the native side ("Native" channel, the app's
+  origin only): `status`, `post` (the service, three paths), `rpc` (reads: the service's `/api/rpc`, LUKSO's public
+  node when the service does not answer), `get`/`set` (the app's private store), `confirm` (a native yes/no),
+  `info`, `openUrl`. `Pages.kt`: the app's WebViews (only the app's files), their channel, the system bars.
+- `app/src/main/java/.../MainActivity.kt`: the home; also `create`, `signPair`, `scan`, `health`, `openSite`.
+- `app/src/main/java/.../SiteActivity.kt`: a project's site in the app. The provider
+  (`assets/www/site-provider.js`, as the extension's `provider.js`) is injected at document start into the
+  catalog's sites only, with its channel for those origins only; the requests are answered by the engine
+  (`assets/www/engine.html`, `engine.js`: `shared/catalog.js`, the extension's rules), an invisible page of the
+  app's own origin. Connecting a site asks the owner natively. Signatures and operations: checked against the
+  catalog, then (next) the signing window; until then refused with "the next version".
+- The home: an icon per project of `shared/catalog.js` (its logo from its own repository, `assets/www/projects/`,
+  else its initial), then "Account" (address, this phone's role, the public profile). A phone revoked from a
+  computer says so and goes back to linking.
 - `app/src/main/assets/www/`: the screens in HTML and JavaScript, with the shared code copied by
   `tools/sync-shared.js`: the QR read (`pair.js`), the pairing answered, the 4-digit code, the account found by
   `/api/lookup`, the version and the update notice.

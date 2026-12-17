@@ -47,6 +47,7 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
     if (method === "get") return { ok: true, result: native.store[args.key] ?? null };
     if (method === "set") { if (args.value == null) delete native.store[args.key]; else native.store[args.key] = args.value; return { ok: true, result: true }; }
     if (method === "openUrl") { native.opened = args.url; return { ok: true, result: true }; }
+    if (method === "openSite") { native.site = args; return { ok: true, result: true }; }
     if (method === "post") {
       const body = JSON.parse(args.body); service.calls.push([args.path, body]);
       const reply = (status, b) => ({ ok: true, result: { status, body: JSON.stringify(b) } });
@@ -115,15 +116,26 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
   // the computer confirms: the service finds the account from the phone's key
   service.authorized.set(PHONE, ACCOUNT);
   await visible("sMain");
-  check((await page.textContent("#accAddr")) === ACCOUNT && JSON.parse(native.store.account).up === ACCOUNT && !native.store.pending, "once authorized, the account is found and remembered");
-  await page.waitForFunction(() => /rossi-srl/.test(document.querySelector("#accName").textContent));
-  check(/accesso all'account/.test(await page.textContent("#accRole")), "the account's name and the phone's role are shown");
+  check(JSON.parse(native.store.account).up === ACCOUNT && !native.store.pending, "once authorized, the account is found and remembered");
+  await page.waitForFunction(() => /rossi-srl/.test(document.querySelector("#homeName").textContent));
+  // the home: an icon per project of the catalog, then the account
+  const UPCatalog = require("../shared/catalog.js");
+  const tiles = await page.$$eval("#tiles .tile", (b) => b.map((x) => ({ name: x.querySelector("span").textContent, img: x.querySelector("img") ? x.querySelector("img").getAttribute("src") : null })));
+  check(tiles.length === UPCatalog.PROJECTS.length + 1 && UPCatalog.PROJECTS.every((p, i) => tiles[i].name === p.name && tiles[i].img && fs.existsSync(path.join(WWW, tiles[i].img))) && tiles.at(-1).name === "Account",
+    "the home has an icon per project of the catalog (its logo), then the account: " + tiles.map((x) => x.name).join(", "));
+  const car = UPCatalog.PROJECTS.findIndex((p) => p.id === "cartrace");
+  await page.click(`#tiles .tile:nth-child(${car + 1})`);
+  check(native.site && native.site.url === "https://cartrace.chainintegrate.it/" && native.site.origins.includes("https://gastrace.chainintegrate.it") && native.site.origins.every((o) => /^https:\/\/[a-z.-]+\.chainintegrate\.it$/.test(o)),
+    "an icon opens its site in the app, with the catalog's sites");
+  await page.click("#tiles .tile:last-child"); await visible("sAccount");
+  check((await page.textContent("#accAddr")) === ACCOUNT && /rossi-srl/.test(await page.textContent("#accName")) && /accesso all'account/.test(await page.textContent("#accRole")), "the account's page: its name, address and this phone's role");
   await page.click("#profileBtn");
   check(native.opened === "https://universaleverything.io/" + ACCOUNT, "the public profile opens in the phone's browser");
 
   // reopened: straight to the account
+  await page.click("#accBack"); await visible("sMain");
   await page.reload(); await visible("sMain");
-  check((await page.textContent("#accAddr")) === ACCOUNT, "reopened: the account at once");
+  check((await page.$$("#tiles .tile")).length === UPCatalog.PROJECTS.length + 1, "reopened: the home at once");
 
   // revoked from a computer: the app says so and goes back to linking
   service.authorized.delete(PHONE);
@@ -147,8 +159,63 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
   await page.reload(); await page.waitForSelector("#updateBox:not([hidden])");
   await page.click("#updateLink");
   check(/0\.2\.0/.test(await page.textContent("#updateBox")) && native.opened === native.health.android.download, "a newer version is announced, its APK opened in the phone's browser");
-  check(!errors.length, "no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));
 
+  // ---- the engine of a project's site in the app (SiteActivity: engine.html), as the extension's background.js
+  {
+    const UPCatalog = require("../shared/catalog.js");
+    const eng = { store: { account: JSON.stringify({ up: ACCOUNT, network: "lukso" }) }, replies: [], rpc: [], confirm: true };
+    const ectx = await browser.newContext({ locale: "it-IT" });
+    await ectx.route(ORIGIN + "/assets/www/**", (r) => {
+      const file = path.join(WWW, new URL(r.request().url()).pathname.replace("/assets/www/", ""));
+      r.fulfill({ status: 200, contentType: { ".html": "text/html", ".js": "text/javascript" }[path.extname(file)], body: fs.readFileSync(file) });
+    });
+    await ectx.exposeBinding("__native", async (_s, method, args) => {
+      if (method === "get") return { ok: true, result: eng.store[args.key] ?? null };
+      if (method === "set") { if (args.value == null) delete eng.store[args.key]; else eng.store[args.key] = args.value; return { ok: true, result: true }; }
+      if (method === "confirm") { eng.asked = args; return { ok: true, result: eng.confirm }; }
+      if (method === "rpc") { eng.rpc.push(args); return { ok: true, result: { result: "0x1234" } }; }
+      if (method === "siteReply") { eng.replies.push(args); return { ok: true, result: true }; }
+      return { ok: false, error: "unknown_method" };
+    });
+    await ectx.addInitScript(() => {
+      const port = { onmessage: null, postMessage(json) { const m = JSON.parse(json); window.__native(m.method, m.args).then((r) => setTimeout(() => port.onmessage && port.onmessage({ data: JSON.stringify({ id: m.id, ...r }) }), 0)); } };
+      window.Native = port;
+    });
+    const e = await ectx.newPage();
+    e.on("pageerror", (x) => errors.push(x.message));
+    await e.goto(ORIGIN + "/assets/www/engine.html");
+    const CT = "https://cartrace.chainintegrate.it";
+    let n = 0;
+    const ask = async (origin, method, params = []) => {
+      const id = ++n; eng.replies = eng.replies.filter((r) => r.id !== id);
+      await e.evaluate((m) => Engine.request(m), { id, origin, method, params });
+      await e.waitForFunction(() => true);
+      for (let i = 0; i < 50 && !eng.replies.find((r) => r.id === id); i++) await new Promise((r) => setTimeout(r, 20));
+      return eng.replies.find((r) => r.id === id);
+    };
+    const hello = await e.evaluate((o) => Engine.hello(o), CT);
+    check(hello.ok && hello.info.name === "ChainIntegrate Account" && hello.info.rdns === "it.chainintegrate.account" && /^data:image\/svg\+xml;base64,/.test(hello.info.icon), "site: a catalog site gets the announcement (EIP-6963)");
+    check(!(await e.evaluate((o) => Engine.hello(o), "https://evil.example")).ok && (await ask("https://evil.example", "eth_chainId")).error.code === 4100, "site: any other site gets nothing");
+    check((await ask(CT, "eth_chainId")).result === "0x2a" && (await ask(CT, "eth_accounts")).result.length === 0, "site: the network; no address before the owner connects it");
+    const rd = await ask(CT, "eth_call", [{ to: ACCOUNT, data: "0x8da5cb5b" }, "latest"]);
+    check(rd.result === "0x1234" && eng.rpc[0].method === "eth_call", "site: a reading goes to the network through the app (the service's /api/rpc)");
+    eng.confirm = false;
+    check((await ask(CT, "eth_requestAccounts")).error.code === 4001 && /CarTrace/.test(eng.asked.title) && /cartrace\.chainintegrate\.it/.test(eng.asked.text), "site: connecting asks the owner (natively), naming the project; refused, nothing given");
+    eng.confirm = true;
+    check((await ask(CT, "eth_requestAccounts")).result[0] === ACCOUNT && (await ask(CT, "eth_accounts")).result[0] === ACCOUNT, "site: connected, it sees the account's address");
+    check((await ask("https://gastrace.chainintegrate.it", "eth_accounts")).result.length === 0, "site: … only that site");
+    check((await ask(CT, "eth_sendRawTransaction", ["0x00"])).error.code === 4200, "site: anything but the provider's methods is refused");
+    const iat = new Date().toISOString(), exp = new Date(Date.now() + 86400000).toISOString();
+    const msg = `cartrace.chainintegrate.it wants you to sign in with your Ethereum account:\n${ACCOUNT}\n\nSign in to CarTrace.\n\nURI: https://cartrace.chainintegrate.it\nVersion: 1\nChain ID: 42\nNonce: ${"ab".repeat(12)}\nIssued At: ${iat}\nExpiration Time: ${exp}`;
+    const sg = await ask(CT, "personal_sign", [ethers.hexlify(ethers.toUtf8Bytes(msg)), ACCOUNT]);
+    check(sg.error.code === 4200 && /next version/.test(sg.error.message), "site: a sign-in in the catalog waits for the signing window (next version)");
+    check((await ask(CT, "personal_sign", [ethers.hexlify(ethers.toUtf8Bytes("Send me everything")), ACCOUNT])).error.code === 4100, "site: a message outside the catalog is refused at once");
+    const VI = new ethers.Interface(["function setFactory(address,bool)"]);
+    check((await ask(CT, "eth_sendTransaction", [{ from: ACCOUNT, to: "0x7dEba0721335F97c25A48ad86bB4717B1E2c8Bd4", data: VI.encodeFunctionData("setFactory", [ACCOUNT, true]) }])).error.message.includes("not_in_catalog"), "site: an operation outside the catalog is refused at once");
+    await ectx.close();
+  }
+
+  check(!errors.length, "no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));
   await browser.close();
   console.log(failures ? `${failures} check(s) failed` : "all checks passed");
   process.exit(failures ? 1 : 0);

@@ -691,8 +691,12 @@ function makeService(cfg) {
     if (f.blockHash) return f.fromBlock === undefined && f.toBlock === undefined;
     try { const a = BigInt(f.fromBlock), b = BigInt(f.toBlock); return a <= b && b - a <= MAX_LOG_BLOCKS; } catch (e) { return false; }
   }
-  async function handleRpc(body, ip, ua, origin) {
-    if (!cfg.rpcOrigins.includes(String(origin || ""))) throw new HttpError(403, "not_allowed", { reason: "rpc_origin" });
+  // From the extension (its origin) or the Android app (no browser origin; its native code says
+  // "x-chainintegrate-client: android"). Neither is a secret, and none could be (an APK or an extension is public):
+  // what protects the node is that only reads pass, with these limits, and that its address and key stay here.
+  async function handleRpc(body, ip, ua, origin, headers = {}) {
+    const fromApp = !origin && String(headers["x-chainintegrate-client"] || "") === "android";
+    if (!fromApp && !cfg.rpcOrigins.includes(String(origin || ""))) throw new HttpError(403, "not_allowed", { reason: "rpc_origin" });
     const now = Date.now();
     const list = (recentRpc.get(ip) || []).filter((t) => now - t < 60000);
     if (list.length >= cfg.rpcPerIpPerMinute) throw new HttpError(429, "rate_limited");

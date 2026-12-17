@@ -332,6 +332,13 @@ async function waitFor(url, body) {
     const rpcPost = async (body, ip = "10.7.7.7", origin = "chrome-extension://djmmccacningahefoaepjgefdojohmbj") => { const x = await fetch(`http://127.0.0.1:${PORT}/api/rpc`, { method: "POST", headers: { "content-type": "application/json", "x-real-ip": ip, ...(origin ? { origin } : {}) }, body: JSON.stringify(body) }); return { status: x.status, body: await x.json() }; };
     let rpo = await rpcPost({ jsonrpc: "2.0", id: 4, method: "eth_blockNumber", params: [] }, "10.7.7.8", null);
     check(rpo.status === 403 && rpo.body.reason === "rpc_origin", "rpc: a request that does not come from the extension is refused (audit U-03)");
+    { const x = await fetch(`http://127.0.0.1:${PORT}/api/rpc`, { method: "POST", headers: { "content-type": "application/json", "x-real-ip": "10.6.6.6", "x-chainintegrate-client": "android" }, body: JSON.stringify({ jsonrpc: "2.0", id: 7, method: "eth_chainId", params: [] }) });
+      const b = await x.json();
+      check(x.status === 200 && b.result === "0x2a", "rpc: the Android app (no browser origin, its client header) reads the network");
+      const y = await fetch(`http://127.0.0.1:${PORT}/api/rpc`, { method: "POST", headers: { "content-type": "application/json", origin: "https://evil.example", "x-chainintegrate-client": "android" }, body: JSON.stringify({ jsonrpc: "2.0", id: 7, method: "eth_chainId", params: [] }) });
+      check(y.status === 403, "rpc: a browser page cannot pass as the app (an origin with the app's header is refused)");
+      const z = await fetch(`http://127.0.0.1:${PORT}/api/rpc`, { method: "POST", headers: { "content-type": "application/json", "x-real-ip": "10.6.6.6", "x-chainintegrate-client": "android" }, body: JSON.stringify({ jsonrpc: "2.0", id: 7, method: "eth_sendRawTransaction", params: ["0x00"] }) });
+      check(z.status === 400, "rpc: the app too reads only"); }
     rpo = await rpcPost({ jsonrpc: "2.0", id: 4, method: "eth_blockNumber", params: [] }, "10.7.7.8", "https://evil.example");
     check(rpo.status === 403, "rpc: … also from another site");
     let rp = await rpcPost({ jsonrpc: "2.0", id: 5, method: "eth_blockNumber", params: [] });

@@ -29,7 +29,8 @@
       profileBtn: "Vedi il profilo pubblico",
       roleAdmin: "Questo telefono è un amministratore dell'account.",
       roleAccess: "Questo telefono ha l'accesso all'account.",
-      nextVersion: "Nella prossima versione: i siti di ChainIntegrate (GasTrace, CarTrace, …) direttamente da qui.",
+      accountTile: "Account",
+      back: "← Indietro",
       created: "✅ Chiave creata.",
       notYet: "Il telefono non è ancora autorizzato: conferma sul computer, poi riprova.",
       badQr: "❌ Questo QR non è quello dell'estensione ChainIntegrate Account.",
@@ -73,7 +74,8 @@
       profileBtn: "See the public profile",
       roleAdmin: "This phone is an administrator of the account.",
       roleAccess: "This phone has access to the account.",
-      nextVersion: "In the next version: ChainIntegrate's sites (GasTrace, CarTrace, …) right from here.",
+      accountTile: "Account",
+      back: "← Back",
       created: "✅ Key created.",
       notYet: "The phone is not authorized yet: confirm on the computer, then try again.",
       badQr: "❌ This QR is not the ChainIntegrate Account extension's.",
@@ -106,6 +108,7 @@
     $("langToggle").textContent = LANG === "it" ? "EN" : "IT";
     if (version) $("appVersion").textContent = t("appVersion", version);
     if (latest) $("updateText").textContent = t("updateText", latest.version);
+    if (typeof state !== "undefined" && state.account && !$("sMain").hidden) renderTiles();
   }
   const say = (text, cls = "") => { $("msg").textContent = text || ""; $("msg").className = "msg " + cls; };
   const explain = (e) => (e && e.code && I18N[LANG]["err_" + e.code] ? t("err_" + e.code) : t("err_other"));
@@ -177,10 +180,41 @@
     try { const a = await lookup(); if (a) await joined(a); else say(t("notYet")); } catch (e) { say(explain(e), "err"); }
   });
 
-  // ---- the account
+  // ---- the home: an icon per project of the catalog (its site opens in the app, SiteActivity), and the account.
+  // A project's icon is its logo from its own repository (projects/), else its initial on a colour of its own.
+  const ICONS = { traceability: "projects/traceability.png", "supplier-trust": "projects/supplier-trust.png", "gas-cylinders": "projects/gas-cylinders.svg", cartrace: "projects/cartrace.svg" };
+  const COLORS = ["#0b5cad", "#1b7a3d", "#a4501b", "#6b3fa0", "#0e7f8c", "#b3261e"];
+  function tile(label, sub, icon, initialColor, onClick) {
+    const b = Object.assign(document.createElement("button"), { type: "button", className: "tile" });
+    if (icon) b.appendChild(Object.assign(document.createElement("img"), { src: icon, alt: "" }));
+    else { const d = Object.assign(document.createElement("div"), { className: "initial", textContent: label.slice(0, 1).toUpperCase() }); d.style.background = initialColor; b.appendChild(d); }
+    b.appendChild(Object.assign(document.createElement("span"), { textContent: label }));
+    if (sub) b.appendChild(Object.assign(document.createElement("small"), { textContent: sub }));
+    b.addEventListener("click", onClick);
+    return b;
+  }
+  function renderTiles() {
+    const box = $("tiles"); box.innerHTML = "";
+    const origins = UPCatalog.PROJECTS.flatMap((p) => p.sites.map((h) => "https://" + h));
+    UPCatalog.PROJECTS.forEach((p, i) => {
+      const host = p.sites[0];
+      box.appendChild(tile(p.name, "", ICONS[p.id] || null, COLORS[i % COLORS.length],
+        () => App.call("openSite", { project: p.id, name: p.name, url: "https://" + host + "/", origins })));
+    });
+    box.appendChild(tile(t("accountTile"), "", "logo.png", null, () => showAccount()));
+  }
   async function showMain() {
-    $("accAddr").textContent = state.account.up; $("accName").textContent = ""; $("accRole").textContent = "";
-    show("sMain");
+    $("homeName").textContent = state.profileName || "";
+    renderTiles(); show("sMain");
+    await readProfile();
+  }
+  async function showAccount() {
+    $("accAddr").textContent = state.account.up; $("accName").textContent = state.profileName || ""; $("accRole").textContent = state.role ? t(state.role === "admin" ? "roleAdmin" : "roleAccess") : "";
+    show("sAccount");
+  }
+  $("accBack").addEventListener("click", () => show("sMain"));
+  // The account's name, this phone's role; a phone revoked from a computer goes back to linking.
+  async function readProfile() {
     try {
       const r = await App.post("/api/profile/read", { account: state.account.up, signer: state.address });
       if (r.status !== 200 || !r.body) return;
@@ -189,8 +223,8 @@
         state.account = null; await App.store.set("account", null);
         showPair(); say(t("revoked")); return;
       }
-      $("accName").textContent = r.body.name || "";
-      $("accRole").textContent = r.body.role === "admin" ? t("roleAdmin") : r.body.role === "access" ? t("roleAccess") : "";
+      state.profileName = r.body.name || ""; state.role = r.body.role === "admin" || r.body.role === "access" ? r.body.role : null;
+      $("homeName").textContent = state.profileName;
     } catch (e) { /* the address is enough */ }
   }
   $("profileBtn").addEventListener("click", () => App.call("openUrl", { url: "https://universaleverything.io/" + state.account.up }));
