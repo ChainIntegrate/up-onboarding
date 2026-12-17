@@ -80,7 +80,7 @@ and conversations that cite them stay readable.
 
 ## Release history
 
-### 0.6.4 (not yet released)
+### 0.6.4 (released 2026-12-17)
 
 Adding a phone with a QR, ready for the Android app (android/README.md, asked 2026-12-15):
 - the service's `/api/pair` (open, answer, wait): a mailbox for 5 minutes, in memory only; the phone answers with its
@@ -90,6 +90,9 @@ Adding a phone with a QR, ready for the Android app (android/README.md, asked 20
   code to compare (`UPPair.code`) and a box "the phone shows the same code"; the authorization is `addDevice`;
 - shown to administrators, marked "WIP" until the app can be downloaded (decided 2026-12-17: the clients may see it).
   Still to write with the app: the page `/telefono` for a phone without the app.
+- the extension's version in the page's footer;
+- released by hand-made release + workflow: the workflow's token may not create a tag on a commit that changes the
+  workflows (403); the release workflows now complete a release made by hand with no files on the commit built.
 
 ### 0.6.3 (released 2026-12-14)
 
