@@ -96,6 +96,14 @@ and conversations that cite them stay readable.
 - The privacy notice covers the Android app (its section 8); the terms date (UPRequest.TERMS) is 2026-12-17, so the
   extension says the terms and privacy notice were updated.
 
+### Android app 0.1.4 (released 2026-12-17)
+
+The signing window (SignerActivity, signer.html): a project's sign-in, signature or operation described with the
+extension's words, checked on the network (registry, the car is yours, the 10-car limit, administrator-only requests),
+confirmed with the fingerprint, face or PIN, signed by the phone's key natively; operations through the relay with a
+window while written. The native side lets only readings reach a node. APK SHA-256
+`e0aa07a95d67e9094d551a48873e8cc1fd594e40d37aced62582e6e420cb1e79`, signer `d0cd2540…c4a0`.
+
 ### Android app 0.1.3 (released 2026-12-17)
 
 No permission to install packages (0.1.2 had it for its own update, and Play Protect blocked it as harmful): "Update"
