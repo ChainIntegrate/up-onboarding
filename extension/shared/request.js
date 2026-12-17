@@ -34,9 +34,11 @@
   // The profile's name, shown by Universal Everything as a handle (@name#abcd): lowercase letters, digits and
   // hyphens, 3 to 32 characters, not starting or ending with a hyphen (the maintainer's rule, 2026-11-12).
   const NAME_RE = /^[a-z0-9](?:[a-z0-9-]{1,30})[a-z0-9]$/;
-  // The version (date) of the terms of service (web/termini.html) the client accepts in the extension before the
-  // creation; sent with the request (optional: 0.5.x sent none) and kept by the service (audit U-13).
-  const TERMS = "2026-11-15";
+  // The version (date) of the terms of service (web/termini.html) and of the privacy notice (web/privacy.html) the client
+  // accepts in the extension before the creation: the date of the latest change to either; sent with the request
+  // (optional: 0.5.x sent none) and kept by the service (audit U-13). A new date makes the extension say they changed.
+  // 2026-12-17: the privacy notice covers the Android app (the terms unchanged); the extension says it changed.
+  const TERMS = "2026-12-17";
 
   // One line: no control, zero-width or bidi characters, spaces collapsed, at most `max` characters.
   const BAD = "[\\u0000-\\u0008\\u000b-\\u001f\\u007f-\\u009f\\u200b-\\u200f\\u2028-\\u202e\\u2060-\\u206f\\ufeff]";
