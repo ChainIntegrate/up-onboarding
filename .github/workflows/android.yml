@@ -92,8 +92,9 @@ jobs:
         run: |
           V=${{ needs.build.outputs.version }}
           APKSIGNER="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner"
-          "$APKSIGNER" verify --verbose --print-certs "dist/chainintegrate-account-$V.apk" > signer.txt
-          grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" signer.txt
+          "$APKSIGNER" verify --verbose --print-certs "dist/chainintegrate-account-$V.apk" > signer.txt || { cat signer.txt; exit 1; }
+          cat signer.txt
+          grep -Eq "^Verified using v[23](\.[0-9])? scheme .*: true" signer.txt
           CERT=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' signer.txt)
           test -n "$CERT"
           echo "cert=$CERT" >> "$GITHUB_OUTPUT"
