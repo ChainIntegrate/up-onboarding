@@ -62,7 +62,7 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
       if (args.path === "/api/lookup") { const up = service.authorized.get(ethers.getAddress(body.address)); return up ? reply(200, { up, network: "lukso" }) : reply(404, { error: "not_found" }); }
       if (args.path === "/api/profile/read") {
         const mine = [...service.authorized].filter(([, up]) => up === body.account).map(([k]) => k);
-        return reply(200, { account: body.account, name: "rossi-srl", role: mine.includes(ethers.getAddress(body.signer)) ? "access" : null, keys: mine, devices: [] });
+        return reply(200, { account: body.account, name: "rossi-srl", role: mine.includes(ethers.getAddress(body.signer)) ? "access" : null, keys: mine, devices: [], projects: service.projects || null });
       }
       return reply(404, { error: "not_found" });
     }
@@ -136,6 +136,16 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
   await page.click("#accBack"); await visible("sMain");
   await page.reload(); await visible("sMain");
   check((await page.$$("#tiles .tile")).length === UPCatalog.PROJECTS.length + 1, "reopened: the home at once");
+  // the projects ChainIntegrate assigned to the account: only those on the home
+  service.projects = ["cartrace"];
+  await page.reload(); await visible("sMain");
+  await page.waitForFunction(() => document.querySelectorAll("#tiles .tile").length === 2);
+  check((await page.$$eval("#tiles .tile span", (x) => x.map((e) => e.textContent))).join() === "CarTrace,Account" && JSON.parse(native.store.projects).join() === "cartrace",
+    "the home shows only the projects assigned to the account (CarTrace), and keeps them for the sites' engine");
+  service.projects = null;
+  await page.reload(); await visible("sMain");
+  await page.waitForFunction((n) => document.querySelectorAll("#tiles .tile").length === n, UPCatalog.PROJECTS.length + 1);
+  check(native.store.projects === undefined || JSON.parse(native.store.projects) === null, "… all of them again when ChainIntegrate gives them all");
 
   // revoked from a computer: the app says so and goes back to linking
   service.authorized.delete(PHONE);
@@ -209,6 +219,9 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
     check((await ask(CT, "eth_requestAccounts")).result[0] === ACCOUNT && (await ask(CT, "eth_accounts")).result[0] === ACCOUNT, "site: connected, it sees the account's address");
     check((await ask("https://gastrace.chainintegrate.it", "eth_accounts")).result.length === 0, "site: … only that site");
     check((await ask(CT, "eth_sendRawTransaction", ["0x00"])).error.code === 4200, "site: anything but the provider's methods is refused");
+    eng.store.projects = JSON.stringify(["gas-cylinders"]);
+    check(/project_not_assigned/.test((await ask(CT, "eth_accounts")).error.message), "site: a project not assigned to the account gets nothing");
+    delete eng.store.projects;
     const iat = new Date().toISOString(), exp = new Date(Date.now() + 86400000).toISOString();
     const msg = `cartrace.chainintegrate.it wants you to sign in with your Ethereum account:\n${ACCOUNT}\n\nSign in to CarTrace.\n\nURI: https://cartrace.chainintegrate.it\nVersion: 1\nChain ID: 42\nNonce: ${"ab".repeat(12)}\nIssued At: ${iat}\nExpiration Time: ${exp}`;
     const sg = await ask(CT, "personal_sign", [ethers.hexlify(ethers.toUtf8Bytes(msg)), ACCOUNT]);

@@ -230,7 +230,11 @@ async function waitFor(url, body) {
       "invitations: a code made from the page, with its link, expiry and note; the operator recorded");
     check(!fs.readFileSync(path.join(dir, "data", "invites.json"), "utf8").includes(pageCode.replace(/-/g, "")) && !JSON.stringify(iv.body.invites).includes(pageCode), "invitations: the code is answered once, never stored or listed");
     check(cli("invites").includes(iv.body.id), "invitations: the code is in the same list as the command line's");
-    const iv2 = await adm("invites", { token: tok, action: "create", note: "", days: 30 });
+    check((await adm("invites", { token: tok, action: "create", note: "", days: 30, projects: ["nope"] })).status === 400, "projects: an invitation with an unknown project is refused");
+    const iv2 = await adm("invites", { token: tok, action: "create", note: "", days: 30, projects: ["cartrace"] });
+    check(iv2.status === 200 && iv2.body.invites[0].projects.join() === "cartrace" && iv.body.invites.find((i) => i.id === iv.body.id).projects === null &&
+      iv2.body.projects.map((p) => p.id).join() === UPCatalog.PROJECTS.map((p) => p.id).join() && iv2.body.accounts.some((a) => a.up === created && a.projects === null),
+      "projects: an invitation names the projects its account will see (or all); the page gets the catalog and the accounts, an account made before has all");
     check((await adm("invites", { token: tok, action: "create", days: 30 })).status === 429, "invitations: the daily limit of codes made from the page");
     check((await adm("invites", { token: tok, action: "create", days: 365 })).status === 400, "invitations: the expiry is between 1 and 90 days");
     iv = await adm("invites", { token: tok, action: "revoke", id: iv2.body.id });
@@ -365,6 +369,18 @@ async function waitFor(url, body) {
     await prov.send("hardhat_setCode", [TRACE_FACTORY, RET_TRUE]);
     rr = await relay(admin, UPRelay.projectCall(REG, lots));
     check(rr.status === 200 && rr.body.ops[0].project === "traceability" && rr.body.ops[0].target === REG, "catalog: a registry made by the factory: the account's call is sent, the service pays");
+    // ---- the projects ChainIntegrate assigns to an account (the app's icons; the relay refuses the others)
+    let pj = await adm("invites", { token: tok, action: "projects", account: created, projects: ["cartrace"] });
+    check(pj.status === 200 && pj.body.accounts.find((a) => a.up === created).projects.join() === "cartrace", "projects: the invitations page sets an account's projects");
+    rr = await relay(admin, UPRelay.projectCall(REG, lots));
+    check(rr.status === 403 && rr.body.reason === "project_not_assigned", "projects: an operation of a project not assigned to the account is refused by the relay");
+    const prj = await (await fetch(`http://127.0.0.1:${PORT}/api/profile/read`, { method: "POST", headers: { "content-type": "application/json", "x-real-ip": "10.6.6.7" }, body: JSON.stringify({ account: created, signer: admin.address }) })).json();
+    const acp = await acc(created, PROJECT_KEY);
+    check(prj.projects.join() === "cartrace" && acp.body.projects.join() === "cartrace", "projects: the app (profile/read) and a project's server (account check) read the account's projects");
+    check((await adm("invites", { token: tok, action: "projects", account: created, projects: [] })).status === 400 && (await adm("invites", { token: tok, action: "projects", account: stranger.address, projects: null })).status === 404,
+      "projects: at least one project; only an account of this service");
+    pj = await adm("invites", { token: tok, action: "projects", account: created, projects: null });
+    check(pj.status === 200 && pj.body.accounts.find((a) => a.up === created).projects === null, "projects: back to all");
     rr = await relay(device, UPRelay.projectCall(REG, lots));
     check(rr.status === 200, "catalog: an access key makes the catalog's calls (its allowed calls, any registry)" + ` [${rr.body.reason || ""}]`);
     // What an access key cannot do on the network itself, without the service: the account refuses it (audit A01 / X-01).

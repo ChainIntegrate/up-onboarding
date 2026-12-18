@@ -5,7 +5,7 @@
 //   node tools/pack-extension.js           builds dist/ and writes web/extension/<version>/SHA256SUMS
 //   node tools/pack-extension.js --check   builds dist/ and fails if it differs from the committed SHA256SUMS
 //
-//   dist/chainintegrate-account.zip        the release asset (a stable name: releases/latest/download/…), with one
+//   dist/chainintegrate-account.zip        the release asset (a stable name: releases/download/extension-v<v>/…), with one
 //                                          folder, chainintegrate-account/, to unzip and load in Chrome
 //   dist/chainintegrate-account-<v>.zip    the same, named with the version
 //   dist/SHA256SUMS                        SHA-256 of the zip and of every file in it (sha256sum format)

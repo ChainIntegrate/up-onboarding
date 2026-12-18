@@ -86,6 +86,19 @@ and conversations that cite them stay readable.
 
 ## Release history
 
+### 0.6.6 and Android app 0.1.6 (not yet released)
+
+The projects each account sees, chosen by ChainIntegrate (asked 2026-12-18):
+- the service keeps them (`projects.json`: account → catalog ids; an account not in it, every account made before,
+  has all); an invitation names them (the invitations page's boxes, `creator.js invite --projects`) and the account
+  created gets them; the invitations page's new section "Accounts and projects" changes them at any time;
+- the Android app shows only those icons (`/api/profile/read` → `projects`) and its engine refuses the others' sites;
+  the relay refuses a project's operation for an account without it (`project_not_assigned`); a project's server reads
+  them from `/api/account/check`.
+- Extension 0.6.6: "Add a phone" without "WIP", with the link to the Android app's latest APK (from `/api/health`).
+- The extension's download links name the version's release (`releases/download/extension-v<version>/…`):
+  `releases/latest` had become the Android app's release, so "Install" and the update notice pointed at it.
+
 ### 0.6.5 (released 2026-12-17)
 
 - While a change is written into the account (the extension's page: the profile, this computer's name, the devices;

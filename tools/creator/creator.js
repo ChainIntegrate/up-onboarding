@@ -131,12 +131,24 @@ class Store {
   save(all) { const tmp = this.file + ".tmp"; fs.writeFileSync(tmp, JSON.stringify(all, null, 1), { mode: 0o600 }); fs.renameSync(tmp, this.file); }
   update(hash, fields) { const all = this.load(); all[hash] = { ...all[hash], ...fields }; this.save(all); return all[hash]; }
   // A new invitation code: only its SHA-256 is stored; the code is returned once.
-  newInvite({ days, note = "", by = null }) {
+  // `projects`: the projects the account will see (catalog ids), or null for all of them.
+  newInvite({ days, note = "", by = null, projects = null }) {
     const code = newCode();
     const created = new Date().toISOString(), expires = new Date(Date.now() + days * 86400000).toISOString();
     const id = crypto.randomBytes(3).toString("hex");
-    this.update(hashCode(code), { state: "open", created, expires, note: String(note).slice(0, 80), id, ...(by ? { by } : {}) });
+    this.update(hashCode(code), { state: "open", created, expires, note: String(note).slice(0, 80), id, ...(by ? { by } : {}), ...(projects ? { projects } : {}) });
     return { code, id, created, expires };
+  }
+  // The projects an account sees (its app's icons) and may use through the relay, chosen by ChainIntegrate
+  // (projects.json: account -> catalog ids). An account not listed sees them all (every account made before, decided
+  // by the maintainer on 2026-12-18).
+  projectsAll() { try { return JSON.parse(fs.readFileSync(path.join(this.dir, "projects.json"), "utf8")); } catch (e) { if (e.code === "ENOENT") return {}; throw e; } }
+  projectsOf(account) { const l = this.projectsAll()[ethers.getAddress(account)]; return Array.isArray(l) ? l : null; }
+  setProjects(account, list) {
+    const all = this.projectsAll(), a = ethers.getAddress(account);
+    if (list === null) delete all[a]; else all[a] = list;
+    const f = path.join(this.dir, "projects.json"), tmp = f + ".tmp";
+    fs.writeFileSync(tmp, JSON.stringify(all, null, 1), { mode: 0o600 }); fs.renameSync(tmp, f);
   }
   // The codes, oldest first, an expired open code shown as "expired".
   invites() {
@@ -233,6 +245,7 @@ function makeService(cfg) {
         if (rc.status === 1 && (await provider.getCode(i.up)) !== "0x") {
           if (!store.created().some((e) => e.up && ethers.getAddress(e.up) === ethers.getAddress(i.up))) store.log({ up: i.up, km: i.km, tx: i.tx, network: cfg.network, keys: i.keys || [], reconciled: true });
           store.update(h, { state: "used", usedAt: i.usedAt || new Date().toISOString(), raw: undefined, unsent: undefined });
+          if (Array.isArray(i.projects) && store.projectsOf(i.up) === null) store.setProjects(i.up, i.projects);
           console.log(`reconciled: ${i.up} created (tx ${i.tx}), code ${i.id} used`);
         } else { store.update(h, { state: "review", raw: undefined, unsent: undefined }); console.error(`reconciled: tx ${i.tx} of code ${i.id} failed: in review`); }
       } catch (e) { console.error(`reconcile ${i.id}: ${e.shortMessage || e.message}`); }
@@ -354,6 +367,8 @@ function makeService(cfg) {
         if (problems.length) { store.log({ up: sent.up, tx: sent.tx.hash, problems }); throw new HttpError(502, "failed", { tx: sent.tx.hash }); }
         store.update(hash, { state: "used" });
         store.log({ up: sent.up, km: sent.km, tx: sent.tx.hash, network: cfg.network, keys: request.controllers.map((c) => c.address), ...(request.terms ? { terms: request.terms } : {}) });
+        const inv = store.load()[hash];
+        if (inv && Array.isArray(inv.projects)) store.setProjects(sent.up, inv.projects);
         console.log(`created ${sent.up} (${cfg.network}) tx ${sent.tx.hash}`);
         return { up: sent.up, km: sent.km, tx: sent.tx.hash, network: cfg.network };
       } catch (e) {
@@ -407,7 +422,7 @@ function makeService(cfg) {
     if (!body || typeof body.address !== "string" || !ethers.isAddress(body.address)) throw new HttpError(400, "bad_request", { problems: ["address"] });
     const want = ethers.getAddress(body.address);
     const account = store.created().some((e) => e.up && ethers.isAddress(e.up) && ethers.getAddress(e.up) === want && (!e.network || e.network === cfg.network));
-    return { account, network: cfg.network };
+    return { account, network: cfg.network, ...(account ? { projects: store.projectsOf(want) } : {}) };
   }
   const recentLookups = new Map();
   function rateLimitLookup(ip) {
@@ -523,6 +538,9 @@ function makeService(cfg) {
     const signer = ethers.recoverAddress(digest, signature);
     const allowed = UPRelay.check(payload, { signer, chainId: cfg.chainId, account });
     if (!allowed.ok) throw new HttpError(400, "not_allowed", { reason: allowed.error });
+    // A project's operation only for an account that has the project (projects.json; an account not listed has all).
+    const assigned = store.projectsOf(account);
+    if (assigned && allowed.items[0] && allowed.items[0].op === "project" && !assigned.includes(allowed.items[0].project)) throw new HttpError(403, "not_allowed", { reason: "project_not_assigned" });
     // A device authorized or revoked: checked against the account's current list of keys, and the payload must be
     // exactly the one shared/relay.js builds from it (nothing else written).
     const dc = allowed.items[0] && ["addDevice", "removeDevice", "updateDevice"].includes(allowed.items[0].op) ? allowed.items[0] : null;
@@ -649,25 +667,49 @@ function makeService(cfg) {
     const s = body && typeof body.token === "string" ? sessions.get(body.token) : null;
     if (!s || s.until < Date.now() || !cfg.operators.includes(s.operator)) { if (s) sessions.delete(body.token); throw new HttpError(401, "signed_out"); }
     if (s.browser !== browserOf(ip, ua)) { console.error(`invitations: ${s.operator}'s session used from another browser`); throw new HttpError(401, "signed_out"); }
-    const list = () => store.invites().reverse().slice(0, 200).map((i) => ({ id: i.id, state: i.state, created: i.created, expires: i.expires, note: i.note || "", up: i.up || null, by: i.by || null }));
-    if (body.action === "list") return { invites: list() };
+    const list = () => store.invites().reverse().slice(0, 200).map((i) => ({ id: i.id, state: i.state, created: i.created, expires: i.expires, note: i.note || "", up: i.up || null, by: i.by || null, projects: Array.isArray(i.projects) ? i.projects : null }));
+    // The projects chosen: catalog ids, none twice, at least one; null for all of them.
+    const projectsIn = (v) => {
+      if (v === null || v === undefined) return null;
+      const ids = new Set(UPCatalog.PROJECTS.map((p) => p.id));
+      if (!Array.isArray(v) || !v.length || v.some((x) => !ids.has(x)) || new Set(v).size !== v.length) throw new HttpError(400, "bad_request", { problems: ["projects"] });
+      return UPCatalog.PROJECTS.map((p) => p.id).filter((id) => v.includes(id));
+    };
+    // The accounts this service created, newest first, with their code's note and their projects.
+    const accounts = () => {
+      const notes = new Map(store.invites().filter((i) => i.up).map((i) => [ethers.getAddress(i.up), i.note || ""]));
+      const assigned = store.projectsAll();
+      return [...new Map(store.created().filter((e) => e.up && ethers.isAddress(e.up)).map((e) => [ethers.getAddress(e.up), e])).values()].reverse().slice(0, 500)
+        .map((e) => { const up = ethers.getAddress(e.up); return { up, created: e.at, note: notes.get(up) || "", projects: Array.isArray(assigned[up]) ? assigned[up] : null }; });
+    };
+    const catalog = () => UPCatalog.PROJECTS.map((p) => ({ id: p.id, name: p.name }));
+    if (body.action === "list") return { invites: list(), accounts: accounts(), projects: catalog() };
+    if (body.action === "projects") {
+      if (typeof body.account !== "string" || !ethers.isAddress(body.account)) throw new HttpError(400, "bad_request", { problems: ["account"] });
+      const up = ethers.getAddress(body.account);
+      if (!store.created().some((e) => e.up && ethers.isAddress(e.up) && ethers.getAddress(e.up) === up)) throw new HttpError(404, "not_found");
+      const projects = projectsIn(body.projects);
+      store.setProjects(up, projects);
+      console.log(`invitations: ${s.operator} set the projects of ${up}: ${projects ? projects.join(",") : "all"}`);
+      return { invites: list(), accounts: accounts(), projects: catalog() };
+    }
     if (body.action === "create") {
       const days = Math.round(Number(body.days || cfg.inviteDays));
       if (!(days >= 1 && days <= 90)) throw new HttpError(400, "bad_request", { problems: ["days"] });
       const today = new Date().toISOString().slice(0, 10);
       if (store.invites().filter((i) => i.by && i.created.startsWith(today)).length >= cfg.maxInvitesPerDay) throw new HttpError(429, "daily_limit");
       const note = String(body.note || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 80);
-      const inv = store.newInvite({ days, note, by: s.operator });
+      const inv = store.newInvite({ days, note, by: s.operator, projects: projectsIn(body.projects) });
       // The code's id only: its note often names the client, and the journal is no place for it (audit U-08).
       console.log(`invitations: ${s.operator} made code ${inv.id}`);
-      return { ...inv, link: `${cfg.siteUrl}#invito=${inv.code}`, invites: list() };
+      return { ...inv, link: `${cfg.siteUrl}#invito=${inv.code}`, invites: list(), accounts: accounts(), projects: catalog() };
     }
     if (body.action === "revoke") {
       const r = store.revoke(String(body.id || ""));
       if (r.error === "unknown") throw new HttpError(404, "not_found");
       if (!r.ok) throw new HttpError(409, "not_open", { state: r.state });
       console.log(`invitations: ${s.operator} revoked code ${body.id}`);
-      return { invites: list() };
+      return { invites: list(), accounts: accounts(), projects: catalog() };
     }
     throw new HttpError(400, "bad_request", { problems: ["action"] });
   }
@@ -766,7 +808,7 @@ function makeService(cfg) {
     const devices = ctrl && ctrl.filter((c) => roleOf(c.perms)).map((c) => ({ address: c.address, name: c.name, role: roleOf(c.perms), update: toUpdate(c) }));
     const me = devices && typeof body.signer === "string" && ethers.isAddress(body.signer) ? devices.find((d) => d.address === ethers.getAddress(body.signer)) : null;
     return { account, name: text(p.name, 64), description: text(p.description, 1000), picture: pics.length ? pics[0].url : null, deviceName,
-      devices, keys: ctrl && ctrl.map((c) => c.address), role: me ? me.role : null };
+      devices, keys: ctrl && ctrl.map((c) => c.address), role: me ? me.role : null, projects: store.projectsOf(account) };
   }
 
 
@@ -866,12 +908,12 @@ function makeService(cfg) {
 
 // The extension's latest *released* version (web/extension/latest.txt, updated right after each release, so a
 // version still in development on main is never offered), and where to download it: the extension compares it
-// with its own and offers the update.
-const EXTENSION_DOWNLOAD = "https://github.com/ChainIntegrate/up-onboarding/releases/latest/download/chainintegrate-account.zip"; // the same link as the client page's "Install"
+// with its own and offers the update. The link names that version's release (releases/latest is not the extension's
+// once the Android app has releases too); the client page's "Install" takes the same link from here.
 function latestExtension() {
   try {
     const version = fs.readFileSync(path.join(__dirname, "..", "..", "web", "extension", "latest.txt"), "utf8").trim();
-    return /^\d+\.\d+\.\d+$/.test(version) ? { version, download: EXTENSION_DOWNLOAD } : null;
+    return /^\d+\.\d+\.\d+$/.test(version) ? { version, download: `https://github.com/ChainIntegrate/up-onboarding/releases/download/extension-v${version}/chainintegrate-account.zip` } : null;
   }
   catch (e) { return null; }
 }
@@ -930,7 +972,11 @@ async function main() {
   const store = new Store(cfg.dataDir);
   if (cmd === "serve") return serve(cfg);
   if (cmd === "invite") {
-    const { code, expires } = store.newInvite({ days: Number(opt("days", cfg.inviteDays)), note: opt("note", "") });
+    // --projects cartrace,gas-cylinders: the projects the account will see (all of them when left out).
+    const ids = UPCatalog.PROJECTS.map((p) => p.id), wanted = opt("projects", null);
+    const projects = wanted === null ? null : ids.filter((id) => wanted.split(",").map((x) => x.trim()).includes(id));
+    if (wanted !== null && (!projects.length || projects.length !== new Set(wanted.split(",").map((x) => x.trim()).filter(Boolean)).size)) { console.error(`--projects: among ${ids.join(", ")}`); process.exit(2); }
+    const { code, expires } = store.newInvite({ days: Number(opt("days", cfg.inviteDays)), note: opt("note", ""), projects });
     console.log(code);
     // The link to send the client: the client's page shows the code (after "#": never sent to the server).
     console.error(`link: ${cfg.siteUrl}#invito=${code}`);

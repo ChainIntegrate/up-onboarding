@@ -30,7 +30,7 @@ technical words, only ChainIntegrate's sites. **Status: 0.6.5** (what changed in
      name, administrator or access; "ChainIntegrate will never ask you to authorize a computer"; one more
      confirmation for an administrator; the password inside the confirmation), "Revoke" for the others, and
      "Update" for an access whose allowed operations are not the catalog's of today (`UPRelay.updateDevice`);
-   - "Add a phone (WIP)" (0.6.4, administrators): a name and a role, then a QR the Android app scans (the service's
+   - "Add a phone" (0.6.4; 0.6.6: with the link to the Android app's latest APK, from `/api/health`), for administrators: a name and a role, then a QR the Android app scans (the service's
      `/api/pair`, `shared/pair.js`); the same confirmation as for a computer, with the 4-digit code the phone shows
      and "The phone shows the same code" to tick;
    - "Connected sites": the projects' sites that see the account's address, each can be disconnected;
@@ -88,8 +88,11 @@ computer's name are read back from the account.
   kept by ChainIntegrate, never in this repository). Everything the extension keeps (the encrypted access, the
   passkey, which belongs to the ID) survives updates. The release workflow refuses a manifest without `key`.
 - **Releases on GitHub**: `.github/workflows/extension-release.yml`, run by hand on `main` (it creates the tag
-  `extension-v<version>`) or by a pushed tag: tests, pack, release. `releases/latest/download/chainintegrate-account.zip` always names the latest; the client's
-  page links it, with the install steps.
+  `extension-v<version>`) or by a pushed tag (since 0.6.4: a release made by hand on GitHub, its tag on main, no
+  files): tests, pack, release. After each release `web/extension/latest.txt` and the client page's "Install" link
+  (`web/account.js`, `releases/download/extension-v<version>/chainintegrate-account.zip`) name the new version
+  (`test/unit/download-link.test.js` checks they agree). Not `releases/latest`: that is the Android app's when its
+  release is the newest.
 - **Update notice**: the account service announces the latest *released* version (`/api/health`, from
   `web/extension/latest.txt`, updated right after each release, so a version in development on main is never
   offered); a newer one shows "A new version is available" with the direct download of the zip and the steps:

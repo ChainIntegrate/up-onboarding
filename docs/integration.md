@@ -168,6 +168,10 @@ computers added or revoked since its last opening, and advises a second administ
   same methods and catalog): a project needs nothing new. Connecting is asked natively; signatures and operations open
   the app's signing window (0.1.4: the extension's words and checks, the fingerprint, operations through the relay). A project's texts that name "the extension's window" are better neutral
   ("the ChainIntegrate Account window").
+- **The projects an account has** (2026-12-18): ChainIntegrate chooses them per account (invitations page); the
+  relay refuses a project's operation for an account without it (`project_not_assigned`), the Android app shows only
+  those, and a project's server reads them in `/api/account/check` (`projects`, null: all) to refuse such an account
+  on its own side too (its signed requests do not pass through the relay).
 - **Accounts not created by the service** (existing Universal Profiles that authorize a ChainIntegrate key): not
   served by the relay today.
 - **Reviews**: an independent technical review (November 2026) of this project and GasTrace; its findings for this

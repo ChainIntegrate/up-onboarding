@@ -174,8 +174,9 @@ Android's "unknown sources" permission for the browser is asked once; the guide 
   screen may ask). An operation goes through the service's relay (`/api/relay/nonce`, `/api/relay`, allowed for this
   screen only), with a window over the screen while it is written. Cancelling or closing answers the site
   "cancelled".
-- The home: an icon per project of `shared/catalog.js` (its logo from its own repository, `assets/www/projects/`,
-  else its initial), then "Account" (address, this phone's role, the public profile). A phone revoked from a
+- The home: an icon per project of `shared/catalog.js` that ChainIntegrate assigned to the account (0.1.6: the
+  service's `projects`, set from the invitations page; all when none; the engine refuses the other projects' sites)
+  (its logo from its own repository, `assets/www/projects/`, else its initial; CarTrace's opens `/app/`), then "Account" (address, this phone's role, the public profile). A phone revoked from a
   computer says so and goes back to linking.
 - `app/src/main/assets/www/`: the screens in HTML and JavaScript, with the shared code copied by
   `tools/sync-shared.js`: the QR read (`pair.js`), the pairing answered, the 4-digit code, the account found by

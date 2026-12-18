@@ -191,7 +191,9 @@ const idle = (page, timeout = 60000) => page.waitForFunction(() => !document.get
         window.addEventListener("eip6963:requestProvider", () => window.dispatchEvent(new CustomEvent("eip6963:announceProvider", { detail: { info, provider } })));
       }, opw.address);
       const calls = [];
-      let challenge = null, list = [{ id: "a1b2c3", state: "used", created: "2026-11-01T10:00:00Z", expires: "2026-12-01T10:00:00Z", note: "Rossi Srl", up: "0xC335aFd1d95fA790DE419e9BCe482d9B8BC1D773" }];
+      let challenge = null, list = [{ id: "a1b2c3", state: "used", created: "2026-11-01T10:00:00Z", expires: "2026-12-01T10:00:00Z", note: "Rossi Srl", up: "0xC335aFd1d95fA790DE419e9BCe482d9B8BC1D773", projects: null }];
+      const CATALOG = [{ id: "traceability", name: "TraceabilityRegistry" }, { id: "supplier-trust", name: "Supplier Trust Registry" }, { id: "gas-cylinders", name: "GasTrace" }, { id: "cartrace", name: "CarTrace" }];
+      let accts = [{ up: "0xC335aFd1d95fA790DE419e9BCe482d9B8BC1D773", created: "2026-11-01T10:05:00Z", note: "Rossi Srl", projects: null }];
       await pg.route(`http://127.0.0.1:${PORT}/api/admin/**`, async (r) => {
         const route = r.request().url().split("/api/admin/")[1], body = JSON.parse(r.request().postData());
         calls.push([route, body]);
@@ -202,11 +204,12 @@ const idle = (page, timeout = 60000) => page.waitForFunction(() => !document.get
           return ok({ token: "t".repeat(64), operator: opw.address, until: new Date(Date.now() + 8 * 3600000).toISOString() });
         }
         if (body.token !== "t".repeat(64)) return r.fulfill({ status: 401, contentType: "application/json", body: '{"error":"signed_out"}' });
-        if (body.action === "list") return ok({ invites: list });
+        if (body.action === "list") return ok({ invites: list, accounts: accts, projects: CATALOG });
         if (body.action === "create") {
-          list = [{ id: "d4e5f6", state: "open", created: new Date().toISOString(), expires: new Date(Date.now() + body.days * 86400000).toISOString(), note: body.note, up: null }, ...list];
-          return ok({ code: "ABCD-EFGH-JK2N", id: "d4e5f6", expires: list[0].expires, link: "https://account.chainintegrate.it/#invito=ABCD-EFGH-JK2N", invites: list });
+          list = [{ id: "d4e5f6", state: "open", created: new Date().toISOString(), expires: new Date(Date.now() + body.days * 86400000).toISOString(), note: body.note, up: null, projects: body.projects }, ...list];
+          return ok({ code: "ABCD-EFGH-JK2N", id: "d4e5f6", expires: list[0].expires, link: "https://account.chainintegrate.it/#invito=ABCD-EFGH-JK2N", invites: list, accounts: accts, projects: CATALOG });
         }
+        if (body.action === "projects") { accts = accts.map((a) => (a.up === body.account ? { ...a, projects: body.projects } : a)); return ok({ invites: list, accounts: accts, projects: CATALOG }); }
         if (body.action === "revoke") { list = list.map((i) => (i.id === body.id ? { ...i, state: "revoked" } : i)); return ok({ invites: list }); }
       });
       await pg.goto(`http://127.0.0.1:${PORT}/invites.html?lang=it`);
@@ -216,13 +219,27 @@ const idle = (page, timeout = 60000) => page.waitForFunction(() => !document.get
       check(calls[0][0] === "challenge" && calls[0][1].address === opw.address && calls[1][0] === "session" && calls[2][1].action === "list" &&
         /Rossi Srl/.test(await pg.textContent("#list")) && /usato/.test(await pg.textContent("#list")),
         "invitations page: the operator signs the sign-in message once, then sees the codes");
+      check((await pg.$$("#newProjects input:checked")).length === 4 && /tutti/.test(await pg.textContent("#list")), "invitations page: a new invitation's projects, all ticked by default; the list says which an invitation gives");
       await pg.fill("#note", "Bianchi Spa"); await pg.fill("#days", "14");
+      for (const id of ["traceability", "supplier-trust", "gas-cylinders"]) await pg.uncheck(`#newProjects input[value="${id}"]`);
       await pg.click("#createBtn");
       await pg.waitForSelector("#result:not([hidden])");
       const textIt = await pg.inputValue("#rText");
       check(calls.find((c) => c[1].action === "create")[1].note === "Bianchi Spa" && calls.find((c) => c[1].action === "create")[1].days === 14 &&
         (await pg.textContent("#rCode")) === "ABCD-EFGH-JK2N" && textIt.includes("https://account.chainintegrate.it/#invito=ABCD-EFGH-JK2N") && textIt.includes("Codice di invito: ABCD-EFGH-JK2N") && /Buongiorno/.test(textIt),
         "invitations page: an invitation made, its code, link and the message ready to copy (Italian)");
+      check(calls.find((c) => c[1].action === "create")[1].projects.join() === "cartrace" && /CarTrace/.test(await pg.textContent("#list")), "invitations page: the invitation gives only the projects ticked (CarTrace)");
+      // the accounts and their projects
+      check(/Rossi Srl/.test(await pg.textContent("#accounts")) && (await pg.$$("#accounts input:checked")).length === 4, "invitations page: the accounts made, with their projects (an account made before: all)");
+      await pg.uncheck('#accounts input[value="supplier-trust"]'); await pg.uncheck('#accounts input[value="traceability"]');
+      await pg.click("#accounts button");
+      await pg.waitForFunction(() => /Progetti salvati/.test(document.querySelector("#accountsMsg").textContent));
+      check(calls.find((c) => c[1].action === "projects")[1].projects.join() === "gas-cylinders,cartrace" && calls.find((c) => c[1].action === "projects")[1].account === accts[0].up,
+        "invitations page: an account's projects changed and saved (GasTrace and CarTrace)");
+      for (const id of ["traceability", "supplier-trust", "gas-cylinders", "cartrace"]) await pg.uncheck(`#accounts input[value="${id}"]`);
+      await pg.click("#accounts button");
+      await pg.waitForFunction(() => /almeno un progetto/.test(document.querySelector("#accountsMsg").textContent));
+      check(calls.filter((c) => c[1].action === "projects").length === 1, "invitations page: an account with no project is not saved");
       await pg.selectOption("#lang", "en");
       const textEn = await pg.inputValue("#rText");
       check(/^Hello,/.test(textEn) && textEn.includes("Invitation code: ABCD-EFGH-JK2N") && textEn.includes("https://account.chainintegrate.it/guida.html?lang=en") && textIt.includes("https://account.chainintegrate.it/guida.html"), "invitations page: the message in English; both link the guide");

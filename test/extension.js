@@ -307,7 +307,12 @@ async function verify(page, file, pw) {
     r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
   });
   check((await page.textContent("#extVersion")) === "Estensione ChainIntegrate Account, versione " + JSON.parse(fs.readFileSync(path.join(EXT, "manifest.json"))).version, "the footer shows the extension's version");
-  check(await page.isVisible("#phoneAddBox") && /Aggiungi un telefono \(WIP\)/.test(await page.textContent("#phoneAddBox summary")), "\"Add a phone\" is shown to administrators, marked WIP");
+  check(await page.isVisible("#phoneAddBox") && (await page.textContent("#phoneAddBox summary")) === "Aggiungi un telefono" && await page.isHidden("#phoneGet"), "\"Add a phone\" is shown to administrators; no download link while the service names no app");
+  const APK = "https://github.com/ChainIntegrate/up-onboarding/releases/download/android-v0.1.5/chainintegrate-account-0.1.5.apk";
+  await ctx.route("https://account.chainintegrate.it/api/health", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, network: "lukso", android: { version: "0.1.5", download: APK, sha256: "ab".repeat(32) } }) }));
+  await page.reload(); await visible(page, "pDevices"); await page.waitForFunction(() => !document.querySelector("#phoneGet").hidden, null, { timeout: 15000 });
+  check((await page.getAttribute("#phoneGet a", "href")) === APK && /ChainIntegrate Account 0\.1\.5/.test(await page.textContent("#phoneGet")), "\"Add a phone\" links the Android app's latest APK, as the service names it");
+  await ctx.unroute("https://account.chainintegrate.it/api/health");
   await page.click("#phoneAddBox summary");
   await page.click("#phoneQrBtn");
   check(/Scrivi un nome per il telefono/.test(await page.textContent("#devMsg")), "adding a phone: a name is needed");

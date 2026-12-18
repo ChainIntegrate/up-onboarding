@@ -64,8 +64,8 @@
       devUpdated: (v) => `✅ Il computer ${v.name} è aggiornato: può usare tutti i servizi.`,
       devRoleAdmin: "<b>Amministratore</b>: può fare tutto, come questo computer, anche autorizzare e revocare altri computer.",
       devAddBtn: "Autorizza questo computer",
-      phoneAddTitle: "Aggiungi un telefono (WIP)",
-      phoneWip: "<b>WIP</b>: l'app per il telefono è in preparazione e non si può ancora scaricare.",
+      phoneAddTitle: "Aggiungi un telefono",
+      phoneGet: (v) => `L'app per Android si scarica da qui: <a href="${v.url}" target="_blank" rel="noopener">ChainIntegrate Account ${v.version}</a>. Aprila sul telefono e installala (la prima volta Android chiede di consentire l'installazione dal browser).`,
       phoneAddNote: "Sul telefono serve l'app <b>ChainIntegrate Account</b>. Qui compare un QR: aprila e inquadralo, niente codici da copiare. Il telefono avrà la sua chiave, che non lascia mai il telefono.",
       phoneNameLabel: "Nome del telefono",
       phoneRoleAccess: "<b>Accesso</b> (consigliato): usa i servizi di ChainIntegrate con il tuo account, ma non può cambiare il profilo né autorizzare o revocare altri dispositivi.",
@@ -262,8 +262,8 @@
       devUpdated: (v) => `✅ The computer ${v.name} is up to date: it can use every service.`,
       devRoleAdmin: "<b>Administrator</b>: can do everything, like this computer, including authorizing and revoking other computers.",
       devAddBtn: "Authorize this computer",
-      phoneAddTitle: "Add a phone (WIP)",
-      phoneWip: "<b>WIP</b>: the phone app is being prepared and cannot be downloaded yet.",
+      phoneAddTitle: "Add a phone",
+      phoneGet: (v) => `The Android app is downloaded from here: <a href="${v.url}" target="_blank" rel="noopener">ChainIntegrate Account ${v.version}</a>. Open it on the phone and install it (the first time Android asks to allow installing from the browser).`,
       phoneAddNote: "The phone needs the <b>ChainIntegrate Account</b> app. A QR appears here: open the app and scan it, no codes to copy. The phone gets its own key, which never leaves the phone.",
       phoneNameLabel: "Phone's name",
       phoneRoleAccess: "<b>Access</b> (advised): uses ChainIntegrate's services with your account, but cannot change the profile or authorize or revoke other devices.",
@@ -1102,6 +1102,7 @@
     $("langToggle").textContent = t("langToggleBtn");
     $("extVersion").textContent = t("extVersion", { v: chrome.runtime.getManifest().version });
     if (latest) showUpdate();
+    showAndroid();
     if (account && !account.up) { syncName(); showAvatar(); }
     if (account && account.up) { syncEditName(); showEditAvatar(); renderDevices(); }
     if (account && !$("sMain").hidden) showBackupState();
@@ -1245,10 +1246,19 @@
     $("updateBox").hidden = !show;
     if (show) { $("updateText").textContent = t("updateText", { mine, latest: latest.version }); $("updateLink").href = latest.download; }
   }
+  // The Android app's latest APK, as the service announces it (only a file of this repository's releases), for "Add a
+  // phone".
+  let androidApp = null;
+  function showAndroid() {
+    $("phoneGet").hidden = !androidApp;
+    if (androidApp) $("phoneGet").innerHTML = t("phoneGet", { url: androidApp.download, version: androidApp.version });
+  }
   async function checkUpdate() {
     let b = null;
     try { b = await (await fetch(CONFIG.health)).json(); latest = b.extension && /^\d+\.\d+\.\d+$/.test(b.extension.version) ? b.extension : null; } catch (e) { latest = null; }
-    showUpdate();
+    const a = b && b.android;
+    androidApp = a && /^\d+\.\d+\.\d+$/.test(a.version) && /^https:\/\/github\.com\/ChainIntegrate\/up-onboarding\/releases\/download\/android-v\d+\.\d+\.\d+\/chainintegrate-account-\d+\.\d+\.\d+\.apk$/.test(a.download) ? a : null;
+    showUpdate(); showAndroid();
   }
 
   (async () => {

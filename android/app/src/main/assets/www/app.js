@@ -201,7 +201,9 @@
   function renderTiles() {
     const box = $("tiles"); box.innerHTML = "";
     const origins = UPCatalog.PROJECTS.flatMap((p) => p.sites.map((h) => "https://" + h));
-    UPCatalog.PROJECTS.forEach((p, i) => {
+    // The projects ChainIntegrate assigned to the account (the service's answer, kept for the engine); all when none.
+    const mine = Array.isArray(state.projects) ? UPCatalog.PROJECTS.filter((p) => state.projects.includes(p.id)) : UPCatalog.PROJECTS;
+    mine.forEach((p, i) => {
       const host = p.sites[0];
       box.appendChild(tile(p.name, "", ICONS[p.id] || null, COLORS[i % COLORS.length],
         () => App.call("openSite", { project: p.id, name: p.name, url: "https://" + host + (START[p.id] || "/"), origins })));
@@ -228,7 +230,10 @@
         state.account = null; await App.store.set("account", null);
         showPair(); say(t("revoked")); return;
       }
-      state.profileName = r.body.name || ""; state.role = r.body.role === "admin" || r.body.role === "access" ? r.body.role : null;
+      state.profileName = r.body.name || "";
+      state.projects = Array.isArray(r.body.projects) ? r.body.projects : null;
+      await App.store.set("projects", state.projects);
+      if (!$("sMain").hidden) renderTiles(); state.role = r.body.role === "admin" || r.body.role === "access" ? r.body.role : null;
       $("homeName").textContent = state.profileName;
     } catch (e) { /* the address is enough */ }
   }
@@ -265,6 +270,7 @@
     try {
       const st = await App.call("status");
       state.account = await App.store.get("account");
+      state.projects = await App.store.get("projects");
       if (!st || !st.exists || !st.address) { show("sStart"); return; }
       state.address = ethers.getAddress(st.address);
       if (state.account) { await showMain(); return; }

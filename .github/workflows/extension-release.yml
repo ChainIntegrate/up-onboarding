@@ -9,7 +9,8 @@ name: Extension release
 #   test     read only: the tests, on the same tag, in a separate job that never touches the package;
 #   release  the only job that may write: checks the package's SHA-256 again, adds GitHub's build provenance
 #            attestation (gh attestation verify) and publishes the release with the SHA-256 in its notes.
-# Actions pinned by commit. releases/latest/download/chainintegrate-account.zip always names the latest.
+# Actions pinned by commit. The links name the version's release (releases/download/extension-v<version>/...):
+# releases/latest is the Android app's when its release is the newest.
 on:
   workflow_dispatch:
   push:

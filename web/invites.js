@@ -32,6 +32,16 @@
       err_bad_request: "❌ Controlla i giorni (da 1 a 90).",
       err_other: "❌ Il servizio non risponde: riprova.",
       rejected: "Firma annullata.",
+      projectsLabel: "Progetti che vedrà nell'app",
+      projectsNote: "Con tutti spuntati l'account vede tutti i progetti, anche quelli che arriveranno. I progetti si cambiano quando vuoi, nella sezione «Account e progetti».",
+      projectsNone: "❌ Scegli almeno un progetto.",
+      thProjects: "Progetti",
+      allProjects: "tutti",
+      accountsTitle: "Account e progetti",
+      accountsNote: "I progetti che ogni account vede nell'app ChainIntegrate Account e può usare: le operazioni di un progetto non assegnato vengono rifiutate dal servizio. Un account creato prima vede tutto. Il cambiamento vale alla prossima apertura dell'app.",
+      saveProjects: "Salva",
+      savedProjects: "✅ Progetti salvati.",
+      noAccounts: "Nessun account.",
       newTitle: "Nuovo invito",
       noteLabel: "Nota (per te: l'azienda, la persona)",
       daysLabel: "Valido per (giorni)",
@@ -76,6 +86,16 @@
       err_bad_request: "❌ Check the days (1 to 90).",
       err_other: "❌ The service does not answer: try again.",
       rejected: "Signature cancelled.",
+      projectsLabel: "Projects it will see in the app",
+      projectsNote: "With all ticked the account sees every project, the future ones too. The projects can be changed at any time, in \"Accounts and projects\".",
+      projectsNone: "❌ Choose at least one project.",
+      thProjects: "Projects",
+      allProjects: "all",
+      accountsTitle: "Accounts and projects",
+      accountsNote: "The projects each account sees in the ChainIntegrate Account app and may use: the operations of a project not assigned are refused by the service. An account made before sees everything. A change applies the next time the app opens.",
+      saveProjects: "Save",
+      savedProjects: "✅ Projects saved.",
+      noAccounts: "No account.",
       newTitle: "New invitation",
       noteLabel: "Note (for you: the company, the person)",
       daysLabel: "Valid for (days)",
@@ -107,7 +127,7 @@
   };
   let session = store.get();
   let last = null; // the invitation just made: { code, link, expires }
-  let invites = [];
+  let invites = [], accounts = [], projects = []; // projects: the catalog's { id, name }, from the service
 
   function applyI18n() {
     document.documentElement.lang = LANG;
@@ -166,7 +186,20 @@
       b.addEventListener("click", () => signIn(d.provider)); box.appendChild(b);
     }
   });
-  $("signOut").addEventListener("click", () => { session = null; store.set(null); last = null; invites = []; render(); });
+  $("signOut").addEventListener("click", () => { session = null; store.set(null); last = null; invites = []; accounts = []; render(); });
+  // A row of the projects' boxes; `chosen` null: all ticked.
+  function boxes(chosen) {
+    const box = document.createElement("div"); box.className = "projects";
+    for (const p of projects) {
+      const l = document.createElement("label"), c = Object.assign(document.createElement("input"), { type: "checkbox", value: p.id, checked: !chosen || chosen.includes(p.id) });
+      l.append(c, document.createTextNode(p.name)); box.appendChild(l);
+    }
+    return box;
+  }
+  // The boxes ticked: null when all are (every project, the future ones too), else the ids.
+  const ticked = (box) => { const all = [...box.querySelectorAll("input")], on = all.filter((c) => c.checked).map((c) => c.value); return on.length === all.length ? null : on; };
+  const names = (list) => (list ? list.map((id) => (projects.find((p) => p.id === id) || { name: id }).name).join(", ") : t("allProjects"));
+  function take(b) { if (b.invites) invites = b.invites; if (b.accounts) accounts = b.accounts; if (b.projects) projects = b.projects; }
 
   // ---- an invitation and its message
   const fmtDate = (iso, lang) => new Date(iso).toLocaleDateString(lang === "en" ? "en-GB" : "it-IT", { day: "numeric", month: "long", year: "numeric" });
@@ -180,11 +213,14 @@
   $("createBtn").addEventListener("click", async () => {
     $("createBtn").disabled = true; say("createMsg", t("creating"), "line-dim");
     try {
-      const b = await api("invites", { token: session && session.token, action: "create", note: $("note").value, days: Number($("days").value) });
+      const chosen = $("newProjects").firstChild ? ticked($("newProjects").firstChild) : null;
+      if (chosen && !chosen.length) throw Object.assign(new Error(t("projectsNone")), { shown: true });
+      const b = await api("invites", { token: session && session.token, action: "create", note: $("note").value, days: Number($("days").value), projects: chosen });
       if (!new RegExp(`^https://${SITE.replace(/\./g, "\\.")}/#invito=[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$`).test(b.link)) throw Object.assign(new Error(t("err_other")), { shown: true });
       last = { code: b.code, link: b.link, expires: b.expires };
-      invites = b.invites || invites;
+      take(b);
       $("note").value = "";
+      $("newProjects").innerHTML = "";
       say("createMsg", "", "");
       render();
     } catch (e) { say("createMsg", e.shown ? e.message : t("err_other"), "line-err"); } finally { $("createBtn").disabled = false; }
@@ -197,13 +233,13 @@
 
   // ---- the list
   async function refresh() {
-    try { invites = (await api("invites", { token: session && session.token, action: "list" })).invites || []; say("listMsg", "", ""); }
+    try { take(await api("invites", { token: session && session.token, action: "list" })); say("listMsg", "", ""); }
     catch (e) { say("listMsg", e.shown ? e.message : t("err_other"), "line-err"); }
     render();
   }
   async function revoke(i) {
     if (!window.confirm(t("revokeAsk", i.note || i.id))) return;
-    try { invites = (await api("invites", { token: session && session.token, action: "revoke", id: i.id })).invites || invites; say("listMsg", t("revoked"), "line-ok"); }
+    try { take(await api("invites", { token: session && session.token, action: "revoke", id: i.id })); say("listMsg", t("revoked"), "line-ok"); }
     catch (e) { say("listMsg", e.shown ? e.message : t("err_other"), "line-err"); }
     render();
   }
@@ -215,20 +251,49 @@
     $("who").textContent = t("who", { op: session.operator, until: new Date(session.until).toLocaleTimeString(LANG === "en" ? "en-GB" : "it-IT", { hour: "2-digit", minute: "2-digit" }) });
     $("result").hidden = !last;
     if (last) { $("rCode").textContent = last.code; $("rLink").textContent = last.link; $("rText").value = message(); }
+    if (!$("newProjects").firstChild && projects.length) $("newProjects").appendChild(boxes(null));
+    renderAccounts();
     const body = $("list"); body.innerHTML = "";
-    if (!invites.length) { const tr = document.createElement("tr"); const td = document.createElement("td"); td.colSpan = 5; td.className = "note"; td.textContent = t("empty"); tr.appendChild(td); body.appendChild(tr); return; }
+    if (!invites.length) { const tr = document.createElement("tr"); const td = document.createElement("td"); td.colSpan = 6; td.className = "note"; td.textContent = t("empty"); tr.appendChild(td); body.appendChild(tr); return; }
     for (const i of invites) {
       const tr = document.createElement("tr");
       const cell = (text, cls) => { const td = document.createElement("td"); td.textContent = text; if (cls) td.className = cls; tr.appendChild(td); return td; };
       cell(i.note || "—");
       cell(t("st_" + i.state) || i.state, "st-" + i.state);
       cell(`${fmtDate(i.created, LANG)} · ${fmtDate(i.expires, LANG)}`);
+      const now = i.up ? accounts.find((a) => a.up === i.up) : null;
+      cell(names(now ? now.projects : i.projects));
       const acc = cell("");
       if (i.up) { const a = document.createElement("a"); a.href = "https://universaleverything.io/" + i.up; a.target = "_blank"; a.rel = "noopener"; a.textContent = short(i.up); acc.appendChild(a); }
       const act = cell("");
       if (i.state === "open") { const b = document.createElement("button"); b.type = "button"; b.className = "secondary small"; b.textContent = t("revoke"); b.addEventListener("click", () => revoke(i)); act.appendChild(b); }
       body.appendChild(tr);
     }
+  }
+
+  // ---- the accounts and their projects (the app's icons, the relay's operations)
+  function renderAccounts() {
+    const body = $("accounts"); body.innerHTML = "";
+    if (!accounts.length) { const tr = document.createElement("tr"); const td = document.createElement("td"); td.colSpan = 4; td.className = "note"; td.textContent = t("noAccounts"); tr.appendChild(td); body.appendChild(tr); return; }
+    for (const a of accounts) {
+      const tr = document.createElement("tr");
+      const cell = () => { const td = document.createElement("td"); tr.appendChild(td); return td; };
+      cell().appendChild(Object.assign(document.createElement("a"), { href: "https://universaleverything.io/" + a.up, target: "_blank", rel: "noopener", textContent: short(a.up) }));
+      cell().textContent = a.note || "—";
+      const box = boxes(a.projects); cell().appendChild(box);
+      const btn = Object.assign(document.createElement("button"), { type: "button", className: "secondary small", textContent: t("saveProjects") });
+      btn.addEventListener("click", () => saveProjects(a, box, btn));
+      cell().appendChild(btn);
+      body.appendChild(tr);
+    }
+  }
+  async function saveProjects(a, box, btn) {
+    const chosen = ticked(box);
+    if (chosen && !chosen.length) { say("accountsMsg", t("projectsNone"), "line-err"); return; }
+    btn.disabled = true;
+    try { take(await api("invites", { token: session && session.token, action: "projects", account: a.up, projects: chosen })); say("accountsMsg", t("savedProjects"), "line-ok"); }
+    catch (e) { say("accountsMsg", e.shown ? e.message : t("err_other"), "line-err"); }
+    finally { btn.disabled = false; render(); }
   }
 
   applyI18n();

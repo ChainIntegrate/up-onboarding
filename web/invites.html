@@ -44,6 +44,9 @@
   .code { font-family: monospace; font-size: 22px; font-weight: 700; letter-spacing: 0.08em; text-align: center; background: var(--field); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-top: 8px; }
   .link { font-family: monospace; font-size: 13px; word-break: break-all; margin-top: 8px; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .projects { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 6px; }
+  .projects label { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 400; font-size: 13px; }
+  .projects input { width: auto; margin: 0; }
   th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
   th { color: var(--text-dim); font-weight: 600; font-size: 12px; }
   .st-open { color: var(--ok); font-weight: 600; } .st-used { color: var(--accent); } .st-revoked, .st-expired { color: var(--text-dim); } .st-review { color: var(--warn); font-weight: 600; }
@@ -77,6 +80,9 @@
       <div><label for="lang" data-i18n="langLabel">Lingua del messaggio</label>
         <select id="lang"><option value="it">Italiano</option><option value="en">English</option></select></div>
     </div>
+    <label data-i18n="projectsLabel">Progetti che vedrà nell'app</label>
+    <div id="newProjects"></div>
+    <div class="note" data-i18n="projectsNote"></div>
     <button id="createBtn" type="button" data-i18n="createBtn">Crea l'invito</button>
     <div class="msg" id="createMsg"></div>
     <div id="result" hidden>
@@ -95,10 +101,20 @@
   <div class="panel">
     <h2 data-i18n="listTitle">Inviti</h2>
     <div style="overflow-x:auto;"><table>
-      <thead><tr><th data-i18n="thNote">Nota</th><th data-i18n="thState">Stato</th><th data-i18n="thDates">Creato · scade</th><th data-i18n="thAccount">Account</th><th></th></tr></thead>
+      <thead><tr><th data-i18n="thNote">Nota</th><th data-i18n="thState">Stato</th><th data-i18n="thDates">Creato · scade</th><th data-i18n="thProjects">Progetti</th><th data-i18n="thAccount">Account</th><th></th></tr></thead>
       <tbody id="list"></tbody>
     </table></div>
     <div class="msg" id="listMsg"></div>
+  </div>
+
+  <div class="panel">
+    <h2 data-i18n="accountsTitle">Account e progetti</h2>
+    <div class="note" data-i18n-html="accountsNote"></div>
+    <div style="overflow-x:auto;"><table>
+      <thead><tr><th data-i18n="thAccount">Account</th><th data-i18n="thNote">Nota</th><th data-i18n="thProjects">Progetti</th><th></th></tr></thead>
+      <tbody id="accounts"></tbody>
+    </table></div>
+    <div class="msg" id="accountsMsg"></div>
   </div>
   <div class="note" id="who"></div>
   <button id="signOut" class="secondary" type="button" data-i18n="signOut" style="width:auto;">Esci</button>

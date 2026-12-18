@@ -102,7 +102,7 @@ load only their own scripts and ethers 6.13.4 from cdnjs with its integrity hash
 
 | Page | For | What it does |
 |---|---|---|
-| `web/index.html` | the client | "Create your ChainIntegrate account": the three steps in plain words, the extension's download (`releases/latest`) and how to install it in a folder that is not synced, the questions people ask |
+| `web/index.html` | the client | "Create your ChainIntegrate account": the three steps in plain words, the extension's download (its latest version's release, `extension-v<version>`) and how to install it in a folder that is not synced, the questions people ask |
 | `web/guida.html` | the client | The guide (screenshots in `web/guide/`, made by `tools/guide-screenshots.js` from the extension itself): installing, the access and the backup copy, the account, the projects' sites and the confirmation window, another computer, restoring, a lost computer, updates, safety; the names of the buttons as the extension shows them |
 | `web/privacy.html` | everyone | The privacy notice of the extension and the account service: the controller, the legal bases, what is kept and for how long, third parties, what becomes public |
 | `web/termini.html` | everyone | The terms of service, accepted in the extension before the creation (`UPRequest.TERMS`) |
