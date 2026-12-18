@@ -96,6 +96,10 @@ and conversations that cite them stay readable.
 - The privacy notice covers the Android app (its section 8); the terms date (UPRequest.TERMS) is 2026-12-17, so the
   extension says the terms and privacy notice were updated.
 
+### Android app 0.1.5 (released 2026-12-18)
+
+CarTrace's icon opens its app for private owners (`/app/`; the site's root is ChainIntegrate's operator page).
+
 ### Android app 0.1.4 (released 2026-12-17)
 
 The signing window (SignerActivity, signer.html): a project's sign-in, signature or operation described with the
