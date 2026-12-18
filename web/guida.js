@@ -14,12 +14,12 @@
       h1: "Guida all'account ChainIntegrate",
       subtitle: "Tutto quello che serve per usare il tuo account: dall'installazione ai servizi di ChainIntegrate, passo per passo.",
       tocTitle: "In questa guida",
-      footerHtml: `ChainIntegrate · <a href="./">Crea il tuo account</a> · <a href="termini.html">Termini</a> · <a href="privacy.html">Privacy</a> · Assistenza: <a href="mailto:info@chainintegrate.it">info@chainintegrate.it</a> o <a href="https://t.me/Simone_1977_2" target="_blank" rel="noopener">Telegram</a> · e-mail info@chainintegrate.it`,
+      footerHtml: `<a href="https://www.chainintegrate.it" target="_blank" rel="noopener">ChainIntegrate</a> · <a href="./">Crea il tuo account</a> · <a href="termini.html">Termini</a> · <a href="privacy.html">Privacy</a> · Assistenza: <a href="mailto:info@chainintegrate.it">info@chainintegrate.it</a> o <a href="https://t.me/Simone_1977_2" target="_blank" rel="noopener">Telegram</a>`,
       sections: [
         { id: "prima", title: "1. Prima di iniziare", html: `
           <p>Ti servono:</p>
           <ul>
-            <li>un <b>computer</b> con Chrome, Edge o Brave (l'estensione non funziona sul telefono);</li>
+            <li>un <b>computer</b> con Chrome, Edge o Brave (l'estensione non funziona sul telefono: per il telefono c'è l'app per Android, sezione 14, da collegare dopo aver creato l'account);</li>
             <li>il <b>codice di invito</b> che ti ha mandato ChainIntegrate (di solito con un link: aprendolo, il codice compare in cima alla pagina);</li>
             <li>un posto sicuro <b>fuori dal computer</b> per la copia di backup: una chiavetta USB, l'archivio documenti dell'azienda.</li>
           </ul>
@@ -72,7 +72,7 @@
           </ol>
           <div class="warn">La conferma avviene <b>sempre nella finestra dell'estensione</b>, mai dentro la pagina del sito. Se un sito ti chiede la password del computer o della copia di backup in una sua pagina, non scriverla.</div>
           <p>In <b>Siti collegati</b> vedi i siti a cui hai collegato l'account; ${B("Scollega")} toglie il collegamento (il sito non vede più il tuo account finché non lo ricolleghi).</p>
-          <p>L'estensione funziona solo sui siti di ChainIntegrate previsti: altrove non fa nulla.</p>` },
+          <p>L'estensione funziona solo sui siti di ChainIntegrate previsti: altrove non fa nulla. Dal telefono, gli stessi servizi si aprono nell'app (sezione 14).</p>` },
         { id: "computer", title: "7. Usare l'account da più computer", html: `
           <p>Consigliato: <b>almeno due computer amministratori</b>, ognuno con la sua copia di backup. Se l'account ne ha uno solo, l'estensione lo ricorda (si può rimandare): perso quel computer con la sua copia, l'account non si potrebbe più modificare.</p>
           <p>Per usare l'account da <b>più postazioni</b> (per esempio l'ufficio e casa, o due colleghi) aggiungi ogni computer così. Ognuno ha il <b>suo accesso</b>, il <b>suo nome</b> e la <b>sua copia di backup</b>, e puoi revocarlo da solo senza toccare gli altri.</p>
@@ -144,6 +144,21 @@
           <p>Se lasci un computer (per esempio lo restituisci o lo vendi): in <b>Togli l'accesso da questo computer</b> spunta la conferma di avere la copia di backup, premi ${B("Togli l'accesso da questo computer")} e poi ${B("Sì, togli l'accesso")}. L'accesso viene cancellato da quel computer; l'account resta, e lo usi dagli altri computer o dalla copia di backup.</p>
           <p>Se il computer è autorizzato come computer separato, è bene anche revocarlo da un computer amministratore (sezione 10).</p>
           <p><b>Assistenza</b>: scrivi a ChainIntegrate (info@chainintegrate.it o Telegram). Per aiutarti potremmo chiederti l'indirizzo dell'account o il codice del computer: non sono segreti. Mai le password o la copia di backup.</p>` },
+        { id: "telefono", title: "14. Il telefono: l'app ChainIntegrate Account", html: `
+          <p>Con l'app per Android usi lo stesso account dal telefono: i servizi di ChainIntegrate si aprono dentro l'app e le conferme si danno con l'impronta, il volto o il PIN del telefono. Il telefono ha <b>una sua chiave</b>, che resta nel telefono: non si copia e non ha una copia di backup.</p>
+          <p>Ti servono un telefono <b>Android 11 o più recente</b>, con il blocco schermo attivo (PIN, sequenza o impronta), e un computer con l'account già pronto, autorizzato come <b>amministratore</b>.</p>
+          <ol>
+            <li><b>Scarica l'app.</b> Nell'estensione, in <b>Aggiungi un telefono</b>, c'è il link all'ultima versione: aprilo sul telefono (puoi mandartelo per e-mail). Apri il file scaricato: la prima volta Android chiede di consentire l'installazione da quell'app (Chrome o File); se avvisa che l'app è sconosciuta, scegli <b>Altri dettagli</b> e poi <b>Installa comunque</b> (l'app non è nel Play Store).</li>
+            <li><b>Crea la chiave del telefono.</b> Apri l'app, premi ${B("Crea la chiave di questo telefono")} e conferma con impronta o PIN.</li>
+            <li><b>Sul computer</b>, in <b>Aggiungi un telefono</b>: scrivi un nome per il telefono (meglio «Telefono ufficio» che il nome di una persona), scegli <b>Accesso</b> (consigliato) o <b>Amministratore</b> e premi ${B("Mostra il QR")}.</li>
+            <li><b>Sul telefono</b> premi ${B("Inquadra il QR")} e inquadralo. Il telefono chiede l'impronta e mostra un <b>codice di 4 cifre</b>.</li>
+            <li><b>Sul computer</b> compare lo stesso codice: se è uguale, spunta «Il telefono mostra lo stesso codice» e conferma con la password del computer. Se è diverso, annulla.</li>
+            <li>Il telefono trova l'account da solo e mostra la sua pagina iniziale.</li>
+          </ol>
+          <div class="tip">Se il telefono non riesce a inquadrare il QR: in «Non riesci a inquadrarlo?» trovi il codice del telefono; scrivilo sul computer in <b>Autorizza un altro computer</b>, come per un secondo computer (sezione 7), poi premi ${B("Controlla")} sul telefono.</div>
+          <p><b>La pagina iniziale</b> mostra un'icona per ogni servizio che ChainIntegrate ha attivato per il tuo account, e <b>Account</b> (indirizzo, ruolo del telefono, profilo pubblico). Tocca un'icona: il servizio si apre dentro l'app. Come sul computer (sezione 6), la prima volta l'app chiede se collegare il sito; ogni conferma o operazione apre la <b>finestra di conferma</b> dell'app, che dice cosa succede: premi ${B("Conferma")} e poi l'impronta, oppure ${B("Annulla")}. Le richieste riservate agli amministratori si confermano solo da un telefono o computer amministratore.</p>
+          <p><b>Aggiornare l'app</b>: quando esce una nuova versione, in alto compare «È disponibile la versione…»: premi ${B("Aggiorna")}, apri il file scaricato e installalo <b>sopra</b> l'app. La chiave e il collegamento restano. <b>Non disinstallare l'app per aggiornarla</b>: la chiave del telefono verrebbe cancellata.</p>
+          <div class="warn"><b>Telefono perso, rubato o da cambiare</b>: dal computer, in <b>I computer del tuo account</b>, premi ${B("Revoca")} accanto al telefono; poi collega il telefono nuovo come sopra. Chi trova il telefono non può confermare nulla senza la tua impronta o il tuo PIN. Anche disinstallare l'app, cancellarne i dati o togliere il blocco schermo elimina la chiave del telefono: revocalo dal computer e collegalo di nuovo.</div>` },
       ],
     },
     en: {
@@ -152,12 +167,12 @@
       h1: "Guide to the ChainIntegrate account",
       subtitle: "Everything you need to use your account: from the installation to ChainIntegrate's services, step by step.",
       tocTitle: "In this guide",
-      footerHtml: `ChainIntegrate · <a href="./">Create your account</a> · <a href="termini.html">Terms</a> · <a href="privacy.html">Privacy</a> · Support: <a href="mailto:info@chainintegrate.it">info@chainintegrate.it</a> or <a href="https://t.me/Simone_1977_2" target="_blank" rel="noopener">Telegram</a> · e-mail info@chainintegrate.it`,
+      footerHtml: `<a href="https://www.chainintegrate.it" target="_blank" rel="noopener">ChainIntegrate</a> · <a href="./">Create your account</a> · <a href="termini.html">Terms</a> · <a href="privacy.html">Privacy</a> · Support: <a href="mailto:info@chainintegrate.it">info@chainintegrate.it</a> or <a href="https://t.me/Simone_1977_2" target="_blank" rel="noopener">Telegram</a>`,
       sections: [
         { id: "prima", title: "1. Before you start", html: `
           <p>You need:</p>
           <ul>
-            <li>a <b>computer</b> with Chrome, Edge or Brave (the extension does not work on a phone);</li>
+            <li>a <b>computer</b> with Chrome, Edge or Brave (the extension does not work on a phone: for the phone there is the Android app, section 14, to link once the account is made);</li>
             <li>the <b>invitation code</b> ChainIntegrate sent you (usually with a link: opening it, the code appears at the top of the page);</li>
             <li>a safe place <b>outside the computer</b> for the backup copy: a USB stick, the company's document archive.</li>
           </ul>
@@ -210,7 +225,7 @@
           </ol>
           <div class="warn">You confirm <b>always in the extension's window</b>, never inside the site's page. If a site asks for the computer's or the backup copy's password in one of its pages, do not type it.</div>
           <p>In <b>Connected sites</b> you see the sites your account is connected to; ${B("Disconnect")} removes the connection (the site no longer sees your account until you connect it again).</p>
-          <p>The extension works only on ChainIntegrate's own sites: anywhere else it does nothing.</p>` },
+          <p>The extension works only on ChainIntegrate's own sites: anywhere else it does nothing. From the phone, the same services open in the app (section 14).</p>` },
         { id: "computer", title: "7. Using the account from more computers", html: `
           <p>Advised: <b>at least two administrator computers</b>, each with its own backup copy. When the account has only one, the extension reminds you (it can be put off): with that computer and its copy lost, the account could no longer be changed.</p>
           <p>To use the account from <b>more than one place</b> (for example the office and home, or two colleagues) add each computer this way. Each one has <b>its own access</b>, <b>its own name</b> and <b>its own backup copy</b>, and you can revoke it alone without touching the others.</p>
@@ -282,6 +297,21 @@
           <p>If you leave a computer (for example you return or sell it): in <b>Remove the access from this computer</b> tick that you have the backup copy, press ${B("Remove the access from this computer")} and then ${B("Yes, remove the access")}. The access is deleted from that computer; the account stays, and you use it from the other computers or from the backup copy.</p>
           <p>If the computer was authorized as a separate computer, also revoke it from an administrator computer (section 10).</p>
           <p><b>Support</b>: write to ChainIntegrate (info@chainintegrate.it or Telegram). To help you we may ask for the account's address or the computer's code: they are not secret. Never the passwords or the backup copy.</p>` },
+        { id: "telefono", title: "14. The phone: the ChainIntegrate Account app", html: `
+          <p>With the Android app you use the same account from the phone: ChainIntegrate's services open inside the app and confirmations are given with the phone's fingerprint, face or PIN. The phone has <b>a key of its own</b>, which stays in the phone: it is not copied and has no backup copy.</p>
+          <p>You need a phone with <b>Android 11 or later</b>, with its screen lock on (PIN, pattern or fingerprint), and a computer with the account ready, authorized as <b>administrator</b>.</p>
+          <ol>
+            <li><b>Download the app.</b> In the extension, in <b>Add a phone</b>, there is the link to the latest version: open it on the phone (you can e-mail it to yourself). Open the file downloaded: the first time Android asks to allow installing from that app (Chrome or Files); if it warns that the app is unknown, choose <b>More details</b> and then <b>Install anyway</b> (the app is not on the Play Store).</li>
+            <li><b>Create the phone's key.</b> Open the app, press ${B("Create this phone's key")} and confirm with fingerprint or PIN.</li>
+            <li><b>On the computer</b>, in <b>Add a phone</b>: write a name for the phone (better "Office phone" than a person's name), choose <b>Access</b> (advised) or <b>Administrator</b> and press ${B("Show the QR")}.</li>
+            <li><b>On the phone</b> press ${B("Scan the QR")} and scan it. The phone asks for the fingerprint and shows a <b>4-digit code</b>.</li>
+            <li><b>On the computer</b> the same code appears: if it is the same, tick "The phone shows the same code" and confirm with the computer's password. If it differs, cancel.</li>
+            <li>The phone finds the account by itself and shows its home page.</li>
+          </ol>
+          <div class="tip">If the phone cannot scan the QR: in "Cannot scan it?" you find the phone's code; type it on the computer in <b>Authorize another computer</b>, as for a second computer (section 7), then press ${B("Check")} on the phone.</div>
+          <p><b>The home page</b> shows an icon for each service ChainIntegrate turned on for your account, and <b>Account</b> (address, the phone's role, public profile). Tap an icon: the service opens inside the app. As on the computer (section 6), the first time the app asks whether to connect the site; each confirmation or operation opens the app's <b>confirmation window</b>, which says what happens: press ${B("Confirm")} and then the fingerprint, or ${B("Cancel")}. Requests reserved to administrators are confirmed only from an administrator phone or computer.</p>
+          <p><b>Updating the app</b>: when a new version is out, "Version … of the app is available" appears at the top: press ${B("Update")}, open the file downloaded and install it <b>over</b> the app. The key and the link stay. <b>Do not uninstall the app to update it</b>: the phone's key would be deleted.</p>
+          <div class="warn"><b>A phone lost, stolen or to replace</b>: from the computer, in <b>Your account's computers</b>, press ${B("Revoke")} next to the phone; then link the new phone as above. Whoever finds the phone cannot confirm anything without your fingerprint or PIN. Uninstalling the app, clearing its data or removing the screen lock also deletes the phone's key: revoke it from the computer and link it again.</div>` },
       ],
     },
   };
@@ -297,6 +327,12 @@
     pronto: [["account", "Il tuo account: nome, immagine, indirizzo.", "Your account: name, picture, address."]],
     siti: [["window-connect", "La finestra dell'estensione per collegare un sito.", "The extension's window to connect a site."],
       ["window-request", "Una richiesta di un servizio, descritta in parole semplici: Annulla è selezionato.", "A service's request, described in plain words: Cancel is selected."]],
+    telefono: [["phone-qr", "Sul computer: «Aggiungi un telefono», con il link all'app e il QR da inquadrare.", "On the computer: “Add a phone”, with the link to the app and the QR to scan."],
+      ["app-start", "Il primo avvio dell'app: la chiave del telefono.", "The app's first start: the phone's key."],
+      ["app-pair", "Collegare il telefono: inquadrare il QR.", "Linking the phone: scanning the QR."],
+      ["app-code", "Il codice di 4 cifre da confrontare con quello del computer.", "The 4-digit code to compare with the computer's."],
+      ["app-home", "La pagina iniziale: i servizi attivati per il tuo account.", "The home page: the services turned on for your account."],
+      ["app-confirm", "La finestra di conferma: Conferma, poi l'impronta.", "The confirmation window: Confirm, then the fingerprint."]],
     computer: [["join", "Sul computer nuovo: il suo codice, a gruppi di 4 caratteri.", "On the new computer: its code, in groups of 4 characters."],
       ["devices", "Sul computer che ha già l'account: i computer e «Autorizza un altro computer».", "On the computer that has the account: the computers and “Authorize another computer”."],
       ["devices-confirm", "Il riepilogo prima di autorizzare.", "The summary before authorizing."]],

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// The guide's screenshots (web/guide/<lang>/*.png), made from the extension itself in Chromium with example data
-// (the account "rossi-srl"), the account service answered locally: run again after a change to the extension, so the
-// guide shows what the client sees.
+// The guide's screenshots (web/guide/<lang>/*.png), made from the extension itself and from the Android app's pages
+// (android/app/src/main/assets/www, at a phone's width, its native side simulated as in test/android-app.js) in
+// Chromium with example data (the account "rossi-srl"), the account service answered locally: run again after a
+// change to the extension or the app, so the guide shows what the client sees.
 //   node tools/guide-screenshots.js            both languages
 //   node tools/guide-screenshots.js it         one
 // Needs playwright (as the tests). Nothing is sent anywhere: every request to ChainIntegrate's sites is answered here.
@@ -24,9 +25,11 @@ const REG = ethers.getAddress("0x3f8a2c6e9b1d4a7c5e8f0b2d4c6a8e1f3b5d7c9e");
 const PHONE = ethers.getAddress("0x9b1d4f6a8c2e3a5b7d9f1c3e5a7b9d2f4c6e8a0b");
 const SITE_HTML = "<!doctype html><title>GasTrace</title><body style='font-family:sans-serif;padding:40px'><h2>GasTrace</h2><script>window.got = []; window.addEventListener('eip6963:announceProvider', (e) => window.got.push(e.detail)); window.dispatchEvent(new Event('eip6963:requestProvider'));</script>";
 const TXT = {
-  it: { invite: "K7QM-2R9X-4TPH", name: "rossi-srl", cname: "Portatile ufficio", desc: "Rossi Srl, ricambi industriali", other: "Computer magazzino", newName: "Computer ufficio" },
-  en: { invite: "K7QM-2R9X-4TPH", name: "rossi-srl", cname: "Office laptop", desc: "Rossi Srl, industrial spare parts", other: "Warehouse computer", newName: "Office computer" },
+  it: { invite: "K7QM-2R9X-4TPH", name: "rossi-srl", cname: "Portatile ufficio", desc: "Rossi Srl, ricambi industriali", other: "Computer magazzino", newName: "Computer ufficio", phone: "Telefono Mario" },
+  en: { invite: "K7QM-2R9X-4TPH", name: "rossi-srl", cname: "Office laptop", desc: "Rossi Srl, industrial spare parts", other: "Warehouse computer", newName: "Office computer", phone: "Mario's phone" },
 };
+const WWW = path.join(ROOT, "android", "app", "src", "main", "assets", "www");
+const APP_VERSION = (fs.readFileSync(path.join(ROOT, "android", "app", "build.gradle.kts"), "utf8").match(/versionName = "([0-9.]+)"/) || [])[1] || "0.0.0";
 
 async function launch(lang) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ci-guide-"));
@@ -101,6 +104,16 @@ async function run(lang) {
   await shot(page.locator("#pDevices"), lang, "devices");
   await page.click("#devAddBtn"); await visible(page, "devAddConfirm");
   await shot(page.locator("#pDevices"), lang, "devices-confirm");
+  await page.click("#devAddCancel");
+  const json = (body, status = 200) => (r) => r.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+  // "Add a phone": the link to the app (the service names its latest APK) and the QR the app scans
+  await ctx.route("https://account.chainintegrate.it/api/health", json({ ok: true, network: "lukso", extension: { version: VERSION, download: `https://github.com/ChainIntegrate/up-onboarding/releases/download/extension-v${VERSION}/chainintegrate-account.zip` },
+    android: { version: APP_VERSION, download: `https://github.com/ChainIntegrate/up-onboarding/releases/download/android-v${APP_VERSION}/chainintegrate-account-${APP_VERSION}.apk`, sha256: "ab".repeat(32) } }));
+  await ctx.route("https://account.chainintegrate.it/api/pair", json({ id: "0x" + "5a".repeat(32), token: "ab".repeat(32), account: UP, expires: new Date(Date.now() + 300000).toISOString() }));
+  await page.reload(); await visible(page, "pDevices"); await page.waitForFunction(() => !document.querySelector("#phoneGet").hidden, null, { timeout: 15000 });
+  await page.click("#phoneAddBox summary"); await page.fill("#phoneName", T.phone);
+  await page.click("#phoneQrBtn"); await visible(page, "phonePair");
+  await shot(page.locator("#phoneAddBox"), lang, "phone-qr");
 
   // ---- a project's page: connecting and a request, in the extension's window
   // The network, as the window reads it: on LUKSO, this computer an administrator of the account, the registry the factory's.
@@ -143,7 +156,61 @@ async function run(lang) {
   await ctx.close();
 }
 
+// ---- the Android app's screens, at a phone's width: its native side simulated (the phone's key is a key made here)
+async function runApp(lang) {
+  const browser = await chromium.launch();
+  const phoneKey = ethers.Wallet.createRandom(), PID = "0x" + "5a".repeat(32);
+  const state = { key: false, store: {}, authorized: false, request: null };
+  const ctx = await browser.newContext({ viewport: { width: 400, height: 780 }, deviceScaleFactor: 1.5, locale: lang === "en" ? "en-GB" : "it-IT", colorScheme: "dark" });
+  await ctx.route("https://appassets.androidplatform.net/assets/www/**", (r) => {
+    const f = path.join(WWW, new URL(r.request().url()).pathname.replace("/assets/www/", ""));
+    r.fulfill({ status: 200, contentType: { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml" }[path.extname(f)], body: fs.readFileSync(f) });
+  });
+  const reply = (status, b) => ({ ok: true, result: { status, body: JSON.stringify(b) } });
+  await ctx.exposeBinding("__n", async (_s, m, a) => {
+    const ok = (result) => ({ ok: true, result });
+    if (m === "status") return ok({ exists: state.key, address: state.key ? phoneKey.address : null, hardware: "tee" });
+    if (m === "create") { state.key = true; return ok(phoneKey.address); }
+    if (m === "info") return ok({ version: APP_VERSION });
+    if (m === "health") return ok({ android: null });
+    if (m === "get") return ok(state.store[a.key] ?? null);
+    if (m === "set") { if (a.value == null) delete state.store[a.key]; else state.store[a.key] = a.value; return ok(true); }
+    if (m === "scan") return ok(`https://account.chainintegrate.it/telefono#pair=${PID}&account=${UP}`);
+    if (m === "signPair") return ok(await phoneKey.signMessage(`ChainIntegrate Account: add this phone\nPairing: ${PID}\nKey: ${phoneKey.address}`));
+    if (m === "request") return ok(state.request);
+    if (m === "rpc") return ok({ result: "0x" });
+    if (m === "post") {
+      if (a.path === "/api/pair") return reply(200, { account: UP });
+      if (a.path === "/api/lookup") return state.authorized ? reply(200, { up: UP, network: "lukso" }) : reply(404, { error: "not_found" });
+      if (a.path === "/api/profile/read") return reply(200, { account: UP, name: TXT[lang].name, role: "access", keys: [phoneKey.address], devices: [], projects: null });
+    }
+    return ok(true);
+  });
+  await ctx.addInitScript(() => { const p = { onmessage: null, postMessage(j) { const m = JSON.parse(j); window.__n(m.method, m.args).then((r) => setTimeout(() => p.onmessage && p.onmessage({ data: JSON.stringify({ id: m.id, ...r }) }), 0)); } }; window.Native = p; });
+  const page = await ctx.newPage();
+  const appShot = async (name) => { fs.mkdirSync(path.join(OUT, lang), { recursive: true }); await page.screenshot({ path: path.join(OUT, lang, name + ".png") }); console.log(`web/guide/${lang}/${name}.png`); };
+  const appVisible = (id) => page.waitForSelector(`#${id}:not([hidden])`, { timeout: 15000 });
+  await page.goto("https://appassets.androidplatform.net/assets/www/index.html");
+  await appVisible("sStart"); await page.waitForTimeout(300);
+  await appShot("app-start");
+  await page.click("#createBtn"); await appVisible("sPair"); await page.evaluate(() => { document.querySelector("#msg").textContent = ""; });
+  await appShot("app-pair");
+  await page.click("#scanBtn"); await appVisible("sCode");
+  await appShot("app-code");
+  state.authorized = true;
+  await appVisible("sMain"); await page.waitForFunction(() => document.querySelector("#homeName").textContent.length > 0); await page.evaluate(() => { document.querySelector("#msg").textContent = ""; });
+  await appShot("app-home");
+  // the signing window: CarTrace's sign-in
+  const iat = new Date().toISOString(), exp = new Date(Date.now() + 7 * 86400000).toISOString();
+  const msg = `cartrace.chainintegrate.it wants you to sign in with your Ethereum account:\n${UP}\n\nSign in to CarTrace.\n\nURI: https://cartrace.chainintegrate.it\nVersion: 1\nChain ID: 42\nNonce: ${"cd".repeat(12)}\nIssued At: ${iat}\nExpiration Time: ${exp}`;
+  state.request = { origin: "https://cartrace.chainintegrate.it", project: "cartrace", account: UP, chainId: 42, network: "lukso", method: "personal_sign", params: [ethers.hexlify(ethers.toUtf8Bytes(msg)), UP] };
+  await page.goto("https://appassets.androidplatform.net/assets/www/signer.html");
+  await appVisible("ok");
+  await appShot("app-confirm");
+  await browser.close();
+}
+
 (async () => {
   const langs = process.argv[2] ? [process.argv[2]] : ["it", "en"];
-  for (const l of langs) await run(l);
+  for (const l of langs) { await run(l); await runApp(l); }
 })().catch((e) => { console.error(e); process.exit(1); });
