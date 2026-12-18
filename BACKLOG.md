@@ -86,7 +86,7 @@ and conversations that cite them stay readable.
 
 ## Release history
 
-### 0.6.6 and Android app 0.1.6 (not yet released)
+### 0.6.6 and Android app 0.1.6 (released 2026-12-18)
 
 The projects each account sees, chosen by ChainIntegrate (asked 2026-12-18):
 - the service keeps them (`projects.json`: account → catalog ids; an account not in it, every account made before,
@@ -98,6 +98,8 @@ The projects each account sees, chosen by ChainIntegrate (asked 2026-12-18):
 - Extension 0.6.6: "Add a phone" without "WIP", with the link to the Android app's latest APK (from `/api/health`).
 - The extension's download links name the version's release (`releases/download/extension-v<version>/…`):
   `releases/latest` had become the Android app's release, so "Install" and the update notice pointed at it.
+- Extension zip SHA-256 `d3e73421fb066e37f69b7e851fa601d060fe7b6c04a8f7d436b56f13350b0fa8`; APK SHA-256
+  `fcd038533c24f282bd8d6a9d31a1519bac63d3b2ad1c9696e2b807e32d75e19a`, signer `d0cd2540…c4a0`.
 
 ### 0.6.5 (released 2026-12-17)
 
