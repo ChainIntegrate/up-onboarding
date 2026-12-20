@@ -20,7 +20,9 @@
 //
 // The backup file holds one password record, for the client to keep away from the device:
 //   { kind: "chainintegrate-up-key-backup", version: 1, created, name, key: <password record>,
-//     account: { address, network } (optional) }
+//     account: { address, network } (optional), purpose: "recovery" (optional) }
+// purpose "recovery": the recovery key (the USB recovery stick): a key of its own, an administrator of the account,
+// never a computer's access; it only authorizes a new computer (extension/app.js). Without it: a computer's copy.
 // `account` names the account the key controls, in clear (public data, outside the encrypted record): a restore
 // finds the account from the file, without the service. It is not trusted for anything else.
 // Kept in clear on purpose (audit U-05 suggested leaving it out): the record's own `address` must be in clear to
@@ -141,16 +143,17 @@
     if (typeof a !== "object" || !ethers.isAddress(a.address) || !NETWORKS.includes(a.network)) throw fail("BAD_BACKUP", "The account named in the backup is not valid.");
     return { address: ethers.getAddress(a.address), network: a.network };
   }
-  function backupFile(record, { name = "", account = null } = {}) {
+  function backupFile(record, { name = "", account = null, purpose = null } = {}) {
     checkRecord(record);
     if (record.method !== "password") throw fail("NOT_PORTABLE", "Only a password-protected key can be a backup.");
     const file = { kind: BACKUP_KIND, version: VERSION, created: new Date().toISOString(), name: String(name).slice(0, 64), key: record };
     const acc = checkAccount(account);
     if (acc) file.account = acc;
+    if (purpose === "recovery") file.purpose = "recovery";
     return file;
   }
-  // The record and the account the file names (null when it names none).
-  function readBackupInfo(obj) { const record = readBackup(obj); return { record, account: checkAccount(obj.account) }; }
+  // The record, the account the file names (null when it names none) and its purpose ("recovery" or null).
+  function readBackupInfo(obj) { const record = readBackup(obj); return { record, account: checkAccount(obj.account), purpose: obj.purpose === "recovery" ? "recovery" : null, created: typeof obj.created === "string" && !isNaN(Date.parse(obj.created)) ? obj.created : null }; }
   function readBackup(obj) {
     if (!obj || obj.kind !== BACKUP_KIND || obj.version !== VERSION) throw fail("BAD_BACKUP", "Not a backup file of this format.");
     checkRecord(obj.key);

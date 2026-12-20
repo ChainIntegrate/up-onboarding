@@ -32,6 +32,8 @@ async function plainWords(w, label) {
   }
 }
 let failures = 0;
+let recFile = null, recAddr = null;
+const RECPW = "la chiavetta di recupero sta nel cassetto";
 const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); if (!ok) failures++; };
 
 // The ID fixed by the manifest's key: the first 32 hex digits of SHA-256(public key), written with a-p.
@@ -342,6 +344,35 @@ async function verify(page, file, pw) {
   await page.click("#phoneQrCancel");
   check(await page.isHidden("#phonePair"), "the QR can be cancelled");
   await ctx.unroute("https://account.chainintegrate.it/api/pair");
+  // ---- the recovery stick: a recovery key of its own, an administrator, only in the file for the USB stick
+  check(await page.isVisible("#pRecovery") && /non hai ancora creato una chiavetta di recupero/.test(await page.textContent("#recState")), "the recovery stick: offered to administrators, none yet");
+  await page.click("#recMakeBox summary");
+  await page.fill("#recPw", "corta"); await page.fill("#recPw2", "corta"); await page.click("#recMakeBtn");
+  check(/password/i.test(await page.textContent("#recMsg")), "the recovery password follows the password rule");
+  await page.fill("#recPw", RECPW); await page.fill("#recPw2", RECPW); await page.fill("#recKeyPw", PW);
+  sent.length = 0;
+  const [recDl] = await Promise.all([page.waitForEvent("download", { timeout: 60000 }), page.click("#recMakeBtn")]);
+  recFile = path.join(OUT, "recovery.json"); await recDl.saveAs(recFile);
+  await page.waitForFunction(() => /Chiavetta di recupero creata/.test(document.querySelector("#recMsg").textContent), null, { timeout: 30000 });
+  const recJson = JSON.parse(fs.readFileSync(recFile, "utf8")), recInfo = K.readBackupInfo(recJson);
+  recAddr = ethers.getAddress(recInfo.record.address);
+  const recOp = UPRelay.check(sent.find((x) => x[0] === "relay")[1].payload, { signer: code, chainId: 42 });
+  check(recInfo.purpose === "recovery" && recInfo.account.address === UP && recOp.ok && recOp.items[0].op === "addDevice" && recOp.items[0].address === recAddr && recOp.items[0].role === "admin" && recOp.items[0].name === "Chiavetta di recupero",
+    "the recovery key is a key of its own, added as an administrator named \"Chiavetta di recupero\"; the file names the account and its purpose");
+  check((await K.open(recInfo.record, { password: RECPW })).length === 32 && !JSON.stringify(await page.evaluate(() => chrome.storage.local.get(null))).includes(recJson.key.ct) &&
+    (await page.evaluate(() => chrome.storage.local.get("account"))).account.recovery.address === recAddr, "it opens only with the recovery password, and stays on no computer (only its address is remembered)");
+  devAnswer = { ...devAnswer, keys: [...devAnswer.keys, recAddr], devices: [...devAnswer.devices, { address: recAddr, name: "Chiavetta di recupero", role: "admin" }] };
+  await page.reload(); await visible(page, "pRecovery");
+  await page.waitForFunction(() => /Chiavetta di recupero creata il/.test(document.querySelector("#recState").textContent));
+  check(/ultimo controllo: mai/.test(await page.textContent("#recState")), "its state: created, never checked");
+  await page.click("#recCheckBox summary");
+  await page.setInputFiles("#recCheckFile", recFile); await page.fill("#recCheckPw", RECPW); await page.click("#recCheckBtn");
+  await page.waitForFunction(() => /si apre ed è una chiave del tuo account/.test(document.querySelector("#recMsg").textContent));
+  check(!!(await page.evaluate(() => chrome.storage.local.get("account"))).account.recovery.checkedAt, "checking the stick: it opens and is a key of the account; the check is remembered");
+  await page.evaluate(() => chrome.storage.local.get("account").then(({ account }) => chrome.storage.local.set({ account: { ...account, recovery: { ...account.recovery, checkedAt: "2026-01-01T10:00:00Z" } } })));
+  await page.reload(); await visible(page, "pRecovery");
+  await page.waitForFunction(() => /più di 6 mesi/.test(document.querySelector("#recState").textContent));
+  check(true, "a check older than 6 months: a reminder to check the stick again");
   // a computer authorized elsewhere since the last opening: shown until "Seen"
   const INTRUDER = ethers.Wallet.createRandom().address;
   const devBefore = devAnswer;
@@ -726,6 +757,9 @@ async function verify(page, file, pw) {
   let asked = null;
   await ctx.route("https://account.chainintegrate.it/api/lookup", async (r) => { asked = JSON.parse(r.request().postData()).address; await r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ up: FOUND, network: "lukso" }) }); });
   await page.click("#startRestore"); await visible(page, "sRestore");
+  await page.setInputFiles("#restoreFile", recFile); await page.fill("#restorePw", RECPW); await page.click("#restoreBtn");
+  await page.waitForFunction(() => /chiavetta di recupero: non diventa l'accesso/.test(document.querySelector("#restoreMsg").textContent));
+  check(true, "the recovery stick's file never becomes a computer's access: restoring with it points to the right way");
   await page.setInputFiles("#restoreFile", file1); await page.fill("#restorePw", "sbagliata davvero");
   await page.click("#restoreBtn"); await page.waitForFunction(() => /sbagliata/.test(document.querySelector("#restoreMsg").textContent));
   check(true, "restore refuses a wrong password");
@@ -741,9 +775,12 @@ async function verify(page, file, pw) {
   // ---- 2c. a new computer added to the existing account: its own access, authorized from another computer
   ({ ctx, page } = await launch());
   let joinFound = false;
-  await ctx.route("https://account.chainintegrate.it/api/lookup", (r) => (joinFound
+  await ctx.route("https://account.chainintegrate.it/api/lookup", (r) => (joinFound || ethers.getAddress(JSON.parse(r.request().postData()).address) === recAddr
     ? r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ up: UP, network: "lukso" }) })
     : r.fulfill({ status: 404, contentType: "application/json", body: '{"error":"not_found"}' })));
+  const KM2 = ethers.Wallet.createRandom().address, joinSent = [];
+  await ctx.route("https://account.chainintegrate.it/api/relay/nonce", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ account: UP, keyManager: KM2, nonce: "3", chainId: 42, time: Math.floor(Date.now() / 1000) }) }));
+  await ctx.route("https://account.chainintegrate.it/api/relay", (r) => { joinSent.push(JSON.parse(r.request().postData())); joinFound = true; r.fulfill({ status: 200, contentType: "application/json", body: '{"tx":"0x02"}' }); });
   await ctx.route("https://account.chainintegrate.it/api/profile/read", (r) => r.fulfill({ status: 200, contentType: "application/json",
     body: JSON.stringify({ account: UP, name: "rossi-srl", description: "Vino", picture: null, deviceName: "Computer ufficio", role: "access", keys: [], devices: [] }) }));
   await page.click("#startJoin"); await visible(page, "sProtect");
@@ -758,9 +795,16 @@ async function verify(page, file, pw) {
   await page.click("#joinCheck");
   await page.waitForFunction(() => /Non ancora/.test(document.querySelector("#joinMsg").textContent));
   check(true, "before the authorization the account is not found yet");
-  joinFound = true;
-  await page.click("#joinCheck");
+  // the recovery stick authorizes this new computer: its key signs, once, the addition of this computer's own key
+  await page.click("#joinRecBox summary");
+  await page.setInputFiles("#joinRecFile", recFile); await page.fill("#joinRecPw", RECPW); await page.click("#joinRecBtn");
   await visible(page, "sNeedBackup");
+  const jr = joinSent[0], jrDigest = UPRelay.digest({ chainId: 42, keyManager: KM2, nonce: 3n, validity: BigInt(jr.validity), payload: jr.payload });
+  const jrCheck = UPRelay.check(jr.payload, { signer: recAddr, chainId: 42 });
+  check(jr.account === UP && ethers.recoverAddress(jrDigest, jr.signature) === recAddr && jrCheck.ok && jrCheck.items[0].op === "addDevice" && jrCheck.items[0].address === joinKey && jrCheck.items[0].role === "admin",
+    "the recovery stick, on a new computer: its key authorizes this computer's own key as administrator, then the account is found");
+  check(!JSON.stringify(await page.evaluate(() => chrome.storage.local.get(null))).includes(JSON.parse(fs.readFileSync(recFile, "utf8")).key.ct) &&
+    (await page.evaluate(() => chrome.storage.local.get("account"))).account.record.address === joinKey, "the recovery key does not stay on the new computer: its access is its own key");
   check(true, "once authorized, the account is found by itself and a backup copy naming it is required");
   await ctx.close();
 

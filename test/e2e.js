@@ -164,11 +164,11 @@ const idle = (page, timeout = 60000) => page.waitForFunction(() => !document.get
         const words = await g.evaluate(() => [document.title, document.body.innerText].join("\n"));
         const hit = words.match(BANNED);
         check(!hit, `the guide in ${lang} has no crypto term${hit ? ` (found "${hit[0]}")` : ""}`);
-        check((await g.locator("#toc li").count()) === 14 && (await g.locator("#sections h2").count()) === 14 && /ChainIntegrate Account/.test(words), `the guide in ${lang}: 14 sections and their index`);
+        check((await g.locator("#toc li").count()) === 15 && (await g.locator("#sections h2").count()) === 15 && /ChainIntegrate Account/.test(words), `the guide in ${lang}: 15 sections and their index`);
         await g.evaluate(() => document.querySelectorAll("figure img").forEach((i) => { i.loading = "eager"; }));
         await g.waitForFunction(() => [...document.querySelectorAll("figure img")].every((i) => i.complete), null, { timeout: 10000 });
         const imgs = await g.evaluate(() => [...document.querySelectorAll("figure img")].map((i) => [i.getAttribute("src"), i.naturalWidth]));
-        check(imgs.length === 17 && imgs.every(([, w]) => w > 300), `the guide in ${lang}: its 17 screenshots load` + ` [${imgs.filter(([, w]) => !w).map(([s]) => s).join(", ")}]`);
+        check(imgs.length === 18 && imgs.every(([, w]) => w > 300), `the guide in ${lang}: its 18 screenshots load` + ` [${imgs.filter(([, w]) => !w).map(([s]) => s).join(", ")}]`);
         check(imgs.every(([src]) => src.startsWith(`guide/${lang}/`)), `the guide in ${lang}: the screenshots in its language`);
       }
       await g.close();

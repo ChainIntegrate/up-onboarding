@@ -114,6 +114,10 @@ async function run(lang) {
   await page.click("#phoneAddBox summary"); await page.fill("#phoneName", T.phone);
   await page.click("#phoneQrBtn"); await visible(page, "phonePair");
   await shot(page.locator("#phoneAddBox"), lang, "phone-qr");
+  await page.click("#phoneQrCancel");
+  // the recovery stick: its panel, the creation open
+  await page.click("#recMakeBox summary");
+  await shot(page.locator("#pRecovery"), lang, "recovery");
 
   // ---- a project's page: connecting and a request, in the extension's window
   // The network, as the window reads it: on LUKSO, this computer an administrator of the account, the registry the factory's.

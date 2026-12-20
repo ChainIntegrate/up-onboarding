@@ -233,6 +233,16 @@
     <div class="note" style="margin-top:10px;" data-i18n="joinWait"></div>
     <button id="joinCheck" type="button" data-i18n="joinCheckBtn">Controlla adesso</button>
     <div class="msg" id="joinMsg"></div>
+    <details id="joinRecBox" style="margin-top:14px;">
+      <summary data-i18n="joinRecTitle" style="cursor:pointer; font-weight:600;">Hai la chiavetta di recupero?</summary>
+      <div class="note" style="margin-top:10px;" data-i18n-html="joinRecNote"></div>
+      <label for="joinRecFile" data-i18n="recFileLabel">Il file sulla chiavetta</label>
+      <input type="file" id="joinRecFile" accept="application/json,.json">
+      <label for="joinRecPw" data-i18n="recPwShort">Password di recupero</label>
+      <input type="password" id="joinRecPw" autocomplete="off">
+      <button id="joinRecBtn" type="button" data-i18n="joinRecBtn">Autorizza con la chiavetta di recupero</button>
+      <div class="msg" id="joinRecMsg"></div>
+    </details>
   </div>
   <div class="panel" id="pCreate" hidden>
     <h2 data-i18n="createTitle">Crea il tuo account</h2>
@@ -355,6 +365,33 @@
       <input type="password" id="devKeyPw" autocomplete="current-password">
     </div>
     <div class="msg" id="devMsg"></div>
+  </div>
+  <div class="panel" id="pRecovery" hidden>
+    <h2 data-i18n="recTitle">Chiavetta di recupero</h2>
+    <div class="lead" data-i18n-html="recHtml"></div>
+    <div class="lead" id="recState" style="margin-top:8px;"></div>
+    <details id="recMakeBox" style="margin-top:12px;">
+      <summary data-i18n="recMakeTitle" style="cursor:pointer; font-weight:600;">Crea la chiavetta di recupero</summary>
+      <div class="note" style="margin-top:10px;" data-i18n-html="recMakeNote"></div>
+      <label for="recPw" data-i18n="recPwLabel">Password di recupero (scrivila su un foglio da tenere lontano dalla chiavetta)</label>
+      <input type="password" id="recPw" autocomplete="new-password">
+      <label for="recPw2" data-i18n="recPw2Label">Ripeti la password di recupero</label>
+      <input type="password" id="recPw2" autocomplete="new-password">
+      <div id="recKeyBox" hidden style="margin-top:12px;">
+        <label for="recKeyPw" data-i18n="unlockPwLabel">Password di questo computer</label>
+        <input type="password" id="recKeyPw" autocomplete="current-password">
+      </div>
+      <button id="recMakeBtn" type="button" data-i18n="recMakeBtn">Crea la chiavetta di recupero</button>
+    </details>
+    <details id="recCheckBox" style="margin-top:12px;">
+      <summary data-i18n="recCheckTitle" style="cursor:pointer; font-weight:600;">Controlla la chiavetta di recupero</summary>
+      <label for="recCheckFile" data-i18n="recFileLabel">Il file sulla chiavetta</label>
+      <input type="file" id="recCheckFile" accept="application/json,.json">
+      <label for="recCheckPw" data-i18n="recPwShort">Password di recupero</label>
+      <input type="password" id="recCheckPw" autocomplete="off">
+      <button id="recCheckBtn" class="secondary" type="button" data-i18n="recCheckBtn">Controlla</button>
+    </details>
+    <div class="msg" id="recMsg"></div>
   </div>
   <div class="panel" id="sitesBox" hidden>
     <h2 data-i18n="sitesTitle">Siti collegati</h2>

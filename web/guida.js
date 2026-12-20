@@ -26,7 +26,7 @@
           <p>L'account è tuo: nessuno, nemmeno ChainIntegrate, può usarlo o recuperarlo al posto tuo. Per questo la copia di backup è obbligatoria.</p>
           <div class="tip"><b>Copia di backup o secondo computer?</b> Sono due cose diverse:
             <ul>
-              <li>la <b>copia di backup</b> serve a riportare il tuo accesso su un computer che <b>sostituisce</b> quello di prima: perso, rotto, formattato o reinstallato (sezione 9);</li>
+              <li>la <b>copia di backup</b> serve a riportare il tuo accesso su un computer che <b>sostituisce</b> quello di prima: perso, rotto, formattato o reinstallato (sezione 9); la <b>chiavetta di recupero</b> fa rientrare nell'account da un computer nuovo anche senza copia di backup (sezione 15);</li>
               <li>per usare l'account da <b>due postazioni insieme</b> (per esempio ufficio e casa) <b>aggiungi un secondo computer</b>: ognuno ha il suo accesso, il suo nome e la sua copia di backup (sezione 7).</li>
             </ul></div>` },
         { id: "installa", title: "2. Installare l'estensione", html: `
@@ -159,6 +159,23 @@
           <p><b>La pagina iniziale</b> mostra un'icona per ogni servizio che ChainIntegrate ha attivato per il tuo account, e <b>Account</b> (indirizzo, ruolo del telefono, profilo pubblico). Tocca un'icona: il servizio si apre dentro l'app. Come sul computer (sezione 6), la prima volta l'app chiede se collegare il sito; ogni conferma o operazione apre la <b>finestra di conferma</b> dell'app, che dice cosa succede: premi ${B("Conferma")} e poi l'impronta, oppure ${B("Annulla")}. Le richieste riservate agli amministratori si confermano solo da un telefono o computer amministratore.</p>
           <p><b>Aggiornare l'app</b>: quando esce una nuova versione, in alto compare «È disponibile la versione…»: premi ${B("Aggiorna")}, apri il file scaricato e installalo <b>sopra</b> l'app. La chiave e il collegamento restano. <b>Non disinstallare l'app per aggiornarla</b>: la chiave del telefono verrebbe cancellata.</p>
           <div class="warn"><b>Telefono perso, rubato o da cambiare</b>: dal computer, in <b>I computer del tuo account</b>, premi ${B("Revoca")} accanto al telefono; poi collega il telefono nuovo come sopra. Chi trova il telefono non può confermare nulla senza la tua impronta o il tuo PIN. Anche disinstallare l'app, cancellarne i dati o togliere il blocco schermo elimina la chiave del telefono: revocalo dal computer e collegalo di nuovo.</div>` },
+        { id: "chiavetta", title: "15. La chiavetta di recupero", html: `
+          <p>La chiavetta di recupero è una chiavetta USB che contiene una <b>chiave di recupero</b> del tuo account, protetta da una password di recupero. Se perdi tutti i computer (e la copia di backup), su un computer nuovo la chiavetta ti fa rientrare nell'account. La chiave di recupero non resta su nessun computer: sta solo sulla chiavetta.</p>
+          <p><b>Crearla</b> (da un computer <b>amministratore</b>):</p>
+          <ol>
+            <li>Nella pagina dell'estensione, in <b>Chiavetta di recupero</b>, apri ${B("Crea la chiavetta di recupero")}.</li>
+            <li>Scegli una <b>password di recupero</b>, diversa da quella del computer, e scrivila su un foglio da tenere <b>lontano dalla chiavetta</b>.</li>
+            <li>Premi ${B("Crea la chiavetta di recupero")}: l'account aggiunge la chiave di recupero tra i suoi dispositivi (ci vuole circa mezzo minuto) e si scarica un file.</li>
+            <li>Copia il file sulla chiavetta, poi cancellalo dal computer (anche dai Download e dal cestino).</li>
+          </ol>
+          <p><b>Controllarla</b>: ogni 6 mesi l'estensione ti ricorda di controllare la chiavetta (una chiavetta può guastarsi o perdersi). In ${B("Controlla la chiavetta di recupero")} scegli il file sulla chiavetta e scrivi la password di recupero.</p>
+          <p><b>Usarla</b>, quando non hai più un computer con l'account:</p>
+          <ol>
+            <li>Sul computer nuovo installa l'estensione e scegli ${B("Aggiungi questo computer a un account esistente")}: crea l'accesso e la copia di backup di questo computer (sezioni 3 e 7).</li>
+            <li>Nella schermata con il codice del computer apri <b>Hai la chiavetta di recupero?</b>, scegli il file sulla chiavetta, scrivi la password di recupero e premi ${B("Autorizza con la chiavetta di recupero")}.</li>
+            <li>Il computer viene autorizzato come <b>amministratore</b> e l'account compare. Rimetti la chiavetta al suo posto e, in <b>I computer del tuo account</b>, revoca i computer persi.</li>
+          </ol>
+          <div class="warn">Chi ha la chiavetta <b>e</b> la password di recupero può entrare nel tuo account: tienile separate. Se perdi la chiavetta, revocala da un computer amministratore (in <b>I computer del tuo account</b> si chiama «Chiavetta di recupero») e creane una nuova.</div>` },
       ],
     },
     en: {
@@ -179,7 +196,7 @@
           <p>The account is yours: no one, not even ChainIntegrate, can use it or recover it in your place. This is why the backup copy is required.</p>
           <div class="tip"><b>Backup copy or second computer?</b> They are two different things:
             <ul>
-              <li>the <b>backup copy</b> brings your access back on a computer that <b>replaces</b> the previous one: lost, broken, wiped or reinstalled (section 9);</li>
+              <li>the <b>backup copy</b> brings your access back on a computer that <b>replaces</b> the previous one: lost, broken, wiped or reinstalled (section 9); the <b>recovery stick</b> brings you back into the account from a new computer even without a backup copy (section 15)</li>
               <li>to use the account from <b>two places at the same time</b> (for example the office and home) <b>add a second computer</b>: each one has its own access, its own name and its own backup copy (section 7).</li>
             </ul></div>` },
         { id: "installa", title: "2. Installing the extension", html: `
@@ -312,6 +329,23 @@
           <p><b>The home page</b> shows an icon for each service ChainIntegrate turned on for your account, and <b>Account</b> (address, the phone's role, public profile). Tap an icon: the service opens inside the app. As on the computer (section 6), the first time the app asks whether to connect the site; each confirmation or operation opens the app's <b>confirmation window</b>, which says what happens: press ${B("Confirm")} and then the fingerprint, or ${B("Cancel")}. Requests reserved to administrators are confirmed only from an administrator phone or computer.</p>
           <p><b>Updating the app</b>: when a new version is out, "Version … of the app is available" appears at the top: press ${B("Update")}, open the file downloaded and install it <b>over</b> the app. The key and the link stay. <b>Do not uninstall the app to update it</b>: the phone's key would be deleted.</p>
           <div class="warn"><b>A phone lost, stolen or to replace</b>: from the computer, in <b>Your account's computers</b>, press ${B("Revoke")} next to the phone; then link the new phone as above. Whoever finds the phone cannot confirm anything without your fingerprint or PIN. Uninstalling the app, clearing its data or removing the screen lock also deletes the phone's key: revoke it from the computer and link it again.</div>` },
+        { id: "chiavetta", title: "15. The recovery stick", html: `
+          <p>The recovery stick is a USB stick holding a <b>recovery key</b> of your account, protected by a recovery password. If you lose every computer (and the backup copy), on a new computer the stick brings you back into the account. The recovery key stays on no computer: only on the stick.</p>
+          <p><b>Creating it</b> (from an <b>administrator</b> computer):</p>
+          <ol>
+            <li>In the extension's page, in <b>Recovery stick</b>, open ${B("Create the recovery stick")}.</li>
+            <li>Choose a <b>recovery password</b>, different from the computer's, and write it on paper kept <b>away from the stick</b>.</li>
+            <li>Press ${B("Create the recovery stick")}: the account adds the recovery key among its devices (about half a minute) and a file is downloaded.</li>
+            <li>Copy the file onto the stick, then delete it from the computer (from Downloads and the bin too).</li>
+          </ol>
+          <p><b>Checking it</b>: every 6 months the extension reminds you to check the stick (a stick can fail or get lost). In ${B("Check the recovery stick")} choose the file on the stick and type the recovery password.</p>
+          <p><b>Using it</b>, when you no longer have a computer with the account:</p>
+          <ol>
+            <li>On the new computer install the extension and choose ${B("Add this computer to an existing account")}: create this computer's access and backup copy (sections 3 and 7).</li>
+            <li>On the screen with the computer's code open <b>Do you have the recovery stick?</b>, choose the file on the stick, type the recovery password and press ${B("Authorize with the recovery stick")}.</li>
+            <li>The computer is authorized as <b>administrator</b> and the account appears. Put the stick back in its place and, in <b>Your account's computers</b>, revoke the lost computers.</li>
+          </ol>
+          <div class="warn">Whoever has the stick <b>and</b> the recovery password can enter your account: keep them apart. If you lose the stick, revoke it from an administrator computer (in <b>Your account's computers</b> it is called "Recovery stick") and create a new one.</div>` },
       ],
     },
   };
@@ -333,6 +367,7 @@
       ["app-code", "Il codice di 4 cifre da confrontare con quello del computer.", "The 4-digit code to compare with the computer's."],
       ["app-home", "La pagina iniziale: i servizi attivati per il tuo account.", "The home page: the services turned on for your account."],
       ["app-confirm", "La finestra di conferma: Conferma, poi l'impronta.", "The confirmation window: Confirm, then the fingerprint."]],
+    chiavetta: [["recovery", "La chiavetta di recupero: crearla e controllarla.", "The recovery stick: creating and checking it."]],
     computer: [["join", "Sul computer nuovo: il suo codice, a gruppi di 4 caratteri.", "On the new computer: its code, in groups of 4 characters."],
       ["devices", "Sul computer che ha già l'account: i computer e «Autorizza un altro computer».", "On the computer that has the account: the computers and “Authorize another computer”."],
       ["devices-confirm", "Il riepilogo prima di autorizzare.", "The summary before authorizing."]],

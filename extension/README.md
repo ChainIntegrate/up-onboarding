@@ -37,6 +37,10 @@ technical words, only ChainIntegrate's sites. **Status: 0.6.6** (what changed in
    - while a change is written into the account (here or in the confirmation window), a window over the page says
      so and the page cannot be used until it is done (0.6.5);
    - the footer: the extension's version (0.6.4);
+   - "Recovery stick" (0.6.7, administrators): a recovery key of its own, an administrator of the account, in a file
+     for a USB stick sealed with a recovery password (`purpose: "recovery"`), never kept on the computer; "Check the
+     recovery stick" with a reminder after 6 months; on a new computer joining the account, "Do you have the
+     recovery stick?" authorizes this computer's own key as administrator with it;
    - this computer's code and name; "Check the backup copy", "Create a new backup copy" (after a check: move the
      copy off the computer; checked more than six months ago: a reminder); "Remove the access from this
      computer", after a confirmation that names the account.

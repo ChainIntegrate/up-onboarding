@@ -76,3 +76,14 @@ test("password rule: a sentence of 20 characters, or 14 mixed; no repetitions or
     ["aaaaaaaaaaaaaaaaaaaaaaaa", "weak"], ["abababababababababababab", "weak"], ["Xyz1Xyz1Xyz1Xyz1", "weak"], ["Passsssword1234!", "weak"], ["qwertyuiopasdfghjklz", null]])
     assert.strictEqual(K.passwordProblem(pw), why, pw);
 });
+
+test("the recovery stick's file: a backup file of purpose \"recovery\", read back as such", async () => {
+  const k = K.generate();
+  const rec = await K.sealWithPassword(k.privateKey, "la chiavetta di recupero sta nel cassetto", { rounds: 100000 });
+  const file = JSON.parse(JSON.stringify(K.backupFile(rec, { name: "Chiavetta di recupero", account: { address: k.address, network: "lukso" }, purpose: "recovery" })));
+  const info = K.readBackupInfo(file);
+  assert.strictEqual(info.purpose, "recovery");
+  assert.ok(info.created && !isNaN(Date.parse(info.created)));
+  assert.strictEqual(K.readBackupInfo(JSON.parse(JSON.stringify(K.backupFile(rec)))).purpose, null, "a computer's copy has no purpose");
+  assert.strictEqual(K.readBackupInfo({ ...file, purpose: "other" }).purpose, null, "only \"recovery\" is a purpose");
+});

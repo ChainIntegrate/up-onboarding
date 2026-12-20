@@ -49,7 +49,7 @@ and conversations that cite them stay readable.
       only browsers set honestly. Say it as it is in the README.
     - **R-08** (Info): no postal or PEC address in the privacy notice: left out by the maintainer's decision
       (2026-11-20).
-    - **U-09**: mitigated (a second administrator advised) and accepted; an optional recovery stays a decision for
+    - **U-09**: mitigated (a second administrator advised) and accepted; an optional recovery: the recovery stick (0.6.7, decided 2026-12-20); was a decision for
       before real clients.
     For GasTrace's conversation (its repository): N-02 (identifiers after a data key change), N-03 (handover alerts
     across relayer restarts), N-04 and N-05 (information), R-04, R-06, A07, R02, A10, P-01 (compliance kit).
@@ -85,6 +85,20 @@ and conversations that cite them stay readable.
 - Nothing yet.
 
 ## Release history
+
+### 0.6.7 (not yet released)
+
+The recovery stick (asked 2026-12-20: a physical object to restore the account, a plain USB stick to keep the cost low;
+decides U-09's open recovery, with no key held by ChainIntegrate):
+- from an administrator computer, "Recovery stick" creates a recovery key of its own, adds it to the account as an
+  administrator named "Chiavetta di recupero" (`UPRelay.addDevice` over the relay), seals it with a recovery password
+  (the password rule) and downloads its file (`shared/keystore.js` `backupFile`, `purpose: "recovery"`) for the USB
+  stick; the key is wiped from the computer, which keeps only its address;
+- "Check the recovery stick": the file opens and is a key of the account; a reminder after 6 months without a check;
+- on a new computer ("Add this computer to an existing account"), "Do you have the recovery stick?": the stick's key
+  authorizes this computer's own key as administrator, then is wiped: it never becomes a computer's access (restoring
+  a backup copy refuses its file); the lost computers are then revoked from the account's computers;
+- the guide's section 15 and its screenshot.
 
 ### 0.6.6 and Android app 0.1.6 (released 2026-12-18)
 

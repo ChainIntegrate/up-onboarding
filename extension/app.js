@@ -64,6 +64,33 @@
       devUpdated: (v) => `✅ Il computer ${v.name} è aggiornato: può usare tutti i servizi.`,
       devRoleAdmin: "<b>Amministratore</b>: può fare tutto, come questo computer, anche autorizzare e revocare altri computer.",
       devAddBtn: "Autorizza questo computer",
+      recTitle: "Chiavetta di recupero",
+      recHtml: "Una chiavetta USB con una <b>chiave di recupero</b> del tuo account, protetta da una password di recupero. Se perdi tutti i computer, su un computer nuovo la chiavetta autorizza il nuovo accesso. La chiave di recupero non resta su nessun computer: sta solo sulla chiavetta. Tieni la chiavetta in un posto sicuro e la password di recupero su un foglio, da un'altra parte.",
+      recMakeTitle: "Crea la chiavetta di recupero",
+      recMakeNote: "Prepara una chiavetta USB. Il file che si scarica va copiato sulla chiavetta e poi cancellato dal computer (anche dai Download e dal cestino). La password di recupero deve essere diversa da quella del computer.",
+      recPwLabel: "Password di recupero (scrivila su un foglio da tenere lontano dalla chiavetta)",
+      recPw2Label: "Ripeti la password di recupero",
+      recMakeBtn: "Crea la chiavetta di recupero",
+      recCheckTitle: "Controlla la chiavetta di recupero",
+      recFileLabel: "Il file sulla chiavetta",
+      recPwShort: "Password di recupero",
+      recCheckBtn: "Controlla",
+      recName: "Chiavetta di recupero",
+      recNone: "Da questo computer non hai ancora creato una chiavetta di recupero.",
+      recState: (v) => `Chiavetta di recupero creata il ${v.created}; ultimo controllo: ${v.checked}.`,
+      recNever: "mai",
+      recOld: "⚠️ Sono passati più di 6 mesi dall'ultimo controllo: controlla che la chiavetta si legga ancora (una chiavetta può guastarsi o perdersi).",
+      recRevoked: (v) => `La chiavetta di recupero creata il ${v.date} non è più tra i dispositivi dell'account (revocata): creane una nuova.`,
+      recMade: "✅ Chiavetta di recupero creata: copia il file scaricato sulla chiavetta, poi cancellalo dal computer. Tra 6 mesi ti ricorderemo di controllarla.",
+      recChecked: "✅ La chiavetta di recupero si apre ed è una chiave del tuo account.",
+      recNotRecovery: "❌ Questo file non è quello di una chiavetta di recupero (forse è una copia di backup).",
+      recNotOurs: "❌ Questa chiavetta non apre una chiave di questo account.",
+      recUseJoin: "❌ Questo è il file di una chiavetta di recupero: non diventa l'accesso di un computer. Scegli «Aggiungi questo computer a un account esistente» e poi «Hai la chiavetta di recupero?».",
+      joinRecTitle: "Hai la chiavetta di recupero?",
+      joinRecNote: "Se non hai più un computer con l'account, la chiavetta di recupero autorizza questo computer come <b>amministratore</b>. La chiave della chiavetta si usa per un momento e non resta su questo computer.",
+      joinRecBtn: "Autorizza con la chiavetta di recupero",
+      recNoAccount: "❌ La chiavetta non risulta collegata a nessun account (forse è stata revocata).",
+      recJoined: "✅ Computer autorizzato con la chiavetta di recupero: l'account sta per comparire. Rimetti la chiavetta al suo posto e, dalla pagina dell'account, revoca i computer persi.",
       phoneAddTitle: "Aggiungi un telefono",
       phoneGet: (v) => `L'app per Android si scarica da qui: <a href="${v.url}" target="_blank" rel="noopener">ChainIntegrate Account ${v.version}</a>. Aprila sul telefono e installala (la prima volta Android chiede di consentire l'installazione dal browser).`,
       phoneAddNote: "Sul telefono serve l'app <b>ChainIntegrate Account</b>. Qui compare un QR: aprila e inquadralo, niente codici da copiare. Il telefono avrà la sua chiave, che non lascia mai il telefono.",
@@ -262,6 +289,33 @@
       devUpdated: (v) => `✅ The computer ${v.name} is up to date: it can use every service.`,
       devRoleAdmin: "<b>Administrator</b>: can do everything, like this computer, including authorizing and revoking other computers.",
       devAddBtn: "Authorize this computer",
+      recTitle: "Recovery stick",
+      recHtml: "A USB stick with a <b>recovery key</b> of your account, protected by a recovery password. If you lose every computer, on a new computer the stick authorizes the new access. The recovery key stays on no computer: only on the stick. Keep the stick in a safe place, and the recovery password on paper, somewhere else.",
+      recMakeTitle: "Create the recovery stick",
+      recMakeNote: "Have a USB stick ready. The file downloaded goes onto the stick and is then deleted from the computer (from Downloads and the bin too). The recovery password must differ from the computer's.",
+      recPwLabel: "Recovery password (write it on paper kept away from the stick)",
+      recPw2Label: "Repeat the recovery password",
+      recMakeBtn: "Create the recovery stick",
+      recCheckTitle: "Check the recovery stick",
+      recFileLabel: "The file on the stick",
+      recPwShort: "Recovery password",
+      recCheckBtn: "Check",
+      recName: "Recovery stick",
+      recNone: "No recovery stick created from this computer yet.",
+      recState: (v) => `Recovery stick created on ${v.created}; last check: ${v.checked}.`,
+      recNever: "never",
+      recOld: "⚠️ More than 6 months since the last check: check that the stick still reads (a stick can fail or get lost).",
+      recRevoked: (v) => `The recovery stick created on ${v.date} is no longer among the account's devices (revoked): create a new one.`,
+      recMade: "✅ Recovery stick created: copy the file downloaded onto the stick, then delete it from the computer. In 6 months we will remind you to check it.",
+      recChecked: "✅ The recovery stick opens and is a key of your account.",
+      recNotRecovery: "❌ This file is not a recovery stick's (perhaps it is a backup copy).",
+      recNotOurs: "❌ This stick does not open a key of this account.",
+      recUseJoin: "❌ This is a recovery stick's file: it does not become a computer's access. Choose \"Add this computer to an existing account\", then \"Do you have the recovery stick?\".",
+      joinRecTitle: "Do you have the recovery stick?",
+      joinRecNote: "If you no longer have a computer with the account, the recovery stick authorizes this computer as <b>administrator</b>. The stick's key is used for a moment and does not stay on this computer.",
+      joinRecBtn: "Authorize with the recovery stick",
+      recNoAccount: "❌ The stick is not linked to any account (perhaps it was revoked).",
+      recJoined: "✅ Computer authorized with the recovery stick: the account is about to appear. Put the stick back in its place and, from the account's page, revoke the lost computers.",
       phoneAddTitle: "Add a phone",
       phoneGet: (v) => `The Android app is downloaded from here: <a href="${v.url}" target="_blank" rel="noopener">ChainIntegrate Account ${v.version}</a>. Open it on the phone and install it (the first time Android asks to allow installing from the browser).`,
       phoneAddNote: "The phone needs the <b>ChainIntegrate Account</b> app. A QR appears here: open the app and scan it, no codes to copy. The phone gets its own key, which never leaves the phone.",
@@ -496,6 +550,7 @@
     busy(true, "restoreMsg");
     try {
       const info = K.readBackupInfo(await readJsonFile($("restoreFile")));
+      if (info.purpose === "recovery") throw Object.assign(new Error(t("recUseJoin")), { shown: true });
       const rec = info.record;
       const privateKey = await K.open(rec, { password: $("restorePw").value });
       endPending();
@@ -621,6 +676,93 @@
   function startJoinPoll() { if (!joinTimer) joinTimer = setInterval(() => joinLookup(false), 15000); }
   function stopJoinPoll() { if (joinTimer) { clearInterval(joinTimer); joinTimer = null; } }
   $("joinCheck").addEventListener("click", () => joinLookup(true));
+  // ---- the recovery stick: a recovery key of its own, an administrator of the account, kept only on a USB stick
+  // (shared/keystore.js backupFile, purpose "recovery"), sealed with a recovery password. Made from an administrator's
+  // computer (addDevice over the relay); on a new computer it authorizes this computer's own key as administrator,
+  // then is wiped: it never becomes a computer's access. Checked every 6 months (a reminder), as the backup copy.
+  function showRecovery() {
+    const r = account && account.recovery;
+    if (!r) { $("recState").textContent = t("recNone"); $("recState").className = "lead"; return; }
+    const known = Array.isArray(devState.keys);
+    if (known && !devState.keys.includes(r.address)) { $("recState").textContent = t("recRevoked", { date: fmt(r.created) }); $("recState").className = "lead line-warn"; return; }
+    const last = r.checkedAt || r.created, old = Date.now() - Date.parse(last) > 182 * 86400000;
+    $("recState").textContent = t("recState", { created: fmt(r.created), checked: r.checkedAt ? fmt(r.checkedAt) : t("recNever") }) + (old ? " " + t("recOld") : "");
+    $("recState").className = "lead" + (old ? " line-warn" : "");
+  }
+  $("recMakeBtn").addEventListener("click", async () => {
+    if (!(await guard("recMsg"))) return;
+    const bad = newPassword("recPw", "recPw2");
+    if (bad) { say("recMsg", bad, "line-err"); return; }
+    busy(true, "recMsg");
+    let secret = null; const gen = K.generate();
+    try {
+      const record = await K.sealWithPassword(gen.privateKey, $("recPw").value);
+      const unlock = account.record.method === "secret" ? { secret: (secret = await Passkey.secret(account.record.meta)) } : { password: $("recKeyPw").value };
+      await K.withKey(account.record, unlock, async (sk) => {
+        say("recMsg", t("updating"), "line-dim"); writing(true);
+        try { const now = await readDevices(); await relaySend(sk, (chainId) => UPRelay.addDevice({ length: now.keys.length, address: gen.address, role: "admin", name: t("recName"), chainId })); }
+        finally { writing(false); }
+      });
+      const file = K.backupFile(record, { name: t("recName"), account: { address: account.up, network: account.network || "lukso" }, purpose: "recovery" });
+      download(JSON.stringify(file, null, 1), `chainintegrate-recovery-${(account.profileName || "account").replace(/[^a-z0-9-]/gi, "")}.json`);
+      await save({ ...account, recovery: { address: gen.address, created: new Date().toISOString(), checkedAt: null } });
+      ["recPw", "recPw2", "recKeyPw"].forEach((id) => { $(id).value = ""; });
+      $("recMakeBox").open = false;
+      await refreshDevices(); await rememberDevices(); $("devChanges").hidden = true;
+      say("recMsg", t("recMade"), "line-ok");
+    } catch (e) { say("recMsg", explain(e), "line-err"); }
+    finally { K.wipe(gen.privateKey); if (secret) K.wipe(secret); busy(false); showRecovery(); }
+  });
+  $("recCheckBtn").addEventListener("click", async () => {
+    busy(true, "recMsg");
+    try {
+      const info = K.readBackupInfo(await readJsonFile($("recCheckFile")));
+      if (info.purpose !== "recovery") throw Object.assign(new Error(t("recNotRecovery")), { shown: true });
+      K.wipe(await K.open(info.record, { password: $("recCheckPw").value }));
+      const address = ethers.getAddress(info.record.address);
+      const now = await readDevices();
+      if (!now.keys.includes(address)) throw Object.assign(new Error(t("recNotOurs")), { shown: true });
+      // A stick made from another computer of the account: remembered here from now (its date: the file's).
+      const r = account.recovery && account.recovery.address === address ? account.recovery : { address, created: info.created || new Date().toISOString() };
+      await save({ ...account, recovery: { ...r, checkedAt: new Date().toISOString() } });
+      $("recCheckPw").value = ""; $("recCheckFile").value = ""; $("recCheckBox").open = false;
+      say("recMsg", t("recChecked"), "line-ok");
+    } catch (e) { say("recMsg", explain(e), "line-err"); }
+    finally { busy(false); showRecovery(); }
+  });
+  // On a new computer waiting to be authorized: the stick's key authorizes this computer's own key as administrator.
+  $("joinRecBtn").addEventListener("click", async () => {
+    busy(true, "joinRecMsg");
+    let raw = null;
+    try {
+      const info = K.readBackupInfo(await readJsonFile($("joinRecFile")));
+      if (info.purpose !== "recovery") throw Object.assign(new Error(t("recNotRecovery")), { shown: true });
+      raw = await K.open(info.record, { password: $("joinRecPw").value });
+      const sk = new ethers.SigningKey(ethers.hexlify(raw)), signer = ethers.getAddress(info.record.address);
+      const res = await fetch(CONFIG.lookup, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: signer }) }).catch(() => null);
+      if (!res) throw Object.assign(new Error(t("err_network")), { shown: true });
+      const lk = res.ok ? await res.json() : null;
+      if (!lk || !ethers.isAddress(lk.up || "")) throw Object.assign(new Error(t("recNoAccount")), { shown: true });
+      const up = ethers.getAddress(lk.up);
+      const pr = await postJson(CONFIG.profileRead, { account: up, signer });
+      const me = ethers.getAddress(account.record.address);
+      if (!pr.keys.includes(me)) {
+        say("joinRecMsg", t("updating"), "line-dim"); writing(true);
+        try {
+          const n = await postJson(CONFIG.relayNonce, { account: up, signer });
+          const payload = UPRelay.addDevice({ length: pr.keys.length, address: me, role: "admin", name: account.name || t("devNoName"), chainId: Number(n.chainId) });
+          const base = Number.isInteger(n.time) && n.time > 0 ? n.time : Math.floor(Date.now() / 1000);
+          const validity = UPRelay.validity(0, base + 600);
+          const digest = UPRelay.digest({ chainId: n.chainId, keyManager: n.keyManager, nonce: BigInt(n.nonce), validity, payload });
+          await postJson(CONFIG.relay, { account: up, nonce: n.nonce, validity: validity.toString(), payload, signature: sk.sign(digest).serialized });
+        } finally { writing(false); }
+      }
+      $("joinRecPw").value = ""; $("joinRecFile").value = "";
+      say("joinRecMsg", t("recJoined"), "line-ok");
+      await joinLookup(true);
+    } catch (e) { say("joinRecMsg", explain(e), "line-err"); }
+    finally { if (raw) K.wipe(raw); busy(false); }
+  });
   $("copyJoin").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(account.record.address); say("joinMsg", t("copied"), "line-ok"); } catch (e) { /* select by hand */ }
   });
@@ -698,6 +840,7 @@
       box.appendChild(row);
     }
     $("devAddBox").hidden = !admin; $("phoneAddBox").hidden = !admin;
+    $("pRecovery").hidden = !admin; $("recKeyBox").hidden = account.record.method !== "password"; showRecovery();
     // One administrator only: a second one advised, never required; "Later" waits 30 days (audit U-09).
     const admins = devState.devices.filter((d) => d.role === "admin").length;
     $("secondAdmin").hidden = !admin || admins !== 1 || (account.secondAdminLater && Date.now() < Date.parse(account.secondAdminLater));
