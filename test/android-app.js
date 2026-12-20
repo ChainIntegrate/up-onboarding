@@ -31,6 +31,8 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
   const native = { key: null, store: {}, scan: null, prompts: [], cancelNext: false, health: { ok: true, android: null } };
   const service = { pairs: new Map(), authorized: new Map(), calls: [] };
   const ACCOUNT = ethers.Wallet.createRandom().address, PID = "0x" + "77".repeat(32);
+  const PNG_DATA = "data:image/png;base64," + fs.readFileSync(path.join(__dirname, "..", "web", "icon-192.png")).toString("base64");
+  const TAG4 = ACCOUNT.slice(2, 6).toLowerCase();
   service.pairs.set(PID, { account: ACCOUNT, address: null });
   await ctx.exposeBinding("__native", async (_src, method, args) => {
     if (method === "status") return { ok: true, result: { exists: !!native.key, address: native.key ? native.key.address : null, hardware: native.key ? "tee" : null } };
@@ -60,6 +62,7 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
         return reply(200, { account: p.account });
       }
       if (args.path === "/api/lookup") { const up = service.authorized.get(ethers.getAddress(body.address)); return up ? reply(200, { up, network: "lukso" }) : reply(404, { error: "not_found" }); }
+      if (args.path === "/api/profile/read" && body.card) return reply(200, { account: body.account, readable: true, name: "rossi-srl", picture: "ipfs://bafy1", pictureData: PNG_DATA });
       if (args.path === "/api/profile/read") {
         const mine = [...service.authorized].filter(([, up]) => up === body.account).map(([k]) => k);
         return reply(200, { account: body.account, name: "rossi-srl", role: mine.includes(ethers.getAddress(body.signer)) ? "access" : null, keys: mine, devices: [], projects: service.projects || null });
@@ -128,7 +131,10 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
   check(native.site && native.site.url === "https://cartrace.chainintegrate.it/app/" && native.site.origins.includes("https://gastrace.chainintegrate.it") && native.site.origins.every((o) => /^https:\/\/[a-z.-]+\.chainintegrate\.it$/.test(o)),
     "an icon opens its site in the app, with the catalog's sites");
   await page.click("#tiles .tile:last-child"); await visible("sAccount");
-  check((await page.textContent("#accAddr")) === ACCOUNT && /rossi-srl/.test(await page.textContent("#accName")) && /accesso all'account/.test(await page.textContent("#accRole")), "the account's page: its name, address and this phone's role");
+  await page.waitForSelector("#accCard img", { timeout: 10000 });
+  check((await page.textContent("#accCard code")) === ACCOUNT && /rossi-srl/.test(await page.textContent("#accName")) && /accesso all'account/.test(await page.textContent("#accRole")), "the account's page: its name, address and this phone's role");
+  check((await page.textContent("#accCard .upcard-tag")) === "@rossi-srl#" + TAG4 && (await page.getAttribute("#accCard img", "src")) === PNG_DATA && JSON.parse(native.store.card).data === PNG_DATA,
+    "the account's page: its picture (from the service, checked) and @name#abcd; the card kept on the phone");
   await page.click("#profileBtn");
   check(native.opened === "https://universaleverything.io/" + ACCOUNT, "the public profile opens in the phone's browser");
 
@@ -276,8 +282,8 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
     const VI = new ethers.Interface(["function tokenOwnerOf(bytes32) view returns (address)", "function balanceOf(address) view returns (uint256)", "function getData(bytes32) view returns (bytes)",
       "function registryCount() view returns (uint256)", "function updateRecord(bytes32,bytes32,bytes)", "function offerTransfer(bytes32,address)", "function mint(bytes32,bytes32,bytes)", "function setFactory(address,bool)"]);
     const CAR = ethers.id("car-1");
-    async function runSigner(request, { perms = UPRelay.ACCESS_PERMS, cars = 0, relayDelay = 0, cancel = false } = {}) {
-      const out = { prompts: [], posts: [], closed: false };
+    async function runSigner(request, { perms = UPRelay.ACCESS_PERMS, cars = 0, relayDelay = 0, cancel = false, card = null, kept = null } = {}) {
+      const out = { prompts: [], posts: [], closed: false, store: {} };
       const sctx = await browser.newContext({ locale: "it-IT" });
       await sctx.route(ORIGIN + "/assets/www/**", (r) => {
         const file = path.join(WWW, new URL(r.request().url()).pathname.replace("/assets/www/", ""));
@@ -287,7 +293,8 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
         const ok = (result) => ({ ok: true, result });
         if (method === "request") return ok(request);
         if (method === "status") return ok({ exists: true, address: PHONE_W.address });
-        if (method === "get") return ok(args.key === "account" ? JSON.stringify({ up: ACCOUNT, network: "lukso" }) : null);
+        if (method === "get") return ok(args.key === "account" ? JSON.stringify({ up: ACCOUNT, network: "lukso" }) : args.key === "card" && kept ? JSON.stringify(kept) : null);
+        if (method === "set") { out.store[args.key] = args.value; return ok(true); }
         if (method === "rpc") {
           const [{ to, data }] = args.params, sel = data.slice(0, 10);
           if (ethers.getAddress(to) === VEH && sel === VI.getFunction("tokenOwnerOf").selector) return ok({ result: VI.encodeFunctionResult("tokenOwnerOf", [ACCOUNT]) });
@@ -303,6 +310,7 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
         }
         if (method === "post") {
           const body = JSON.parse(args.body); out.posts.push([args.path, body]);
+          if (args.path === "/api/profile/read" && body.card) return card ? ok({ status: 200, body: JSON.stringify(card) }) : ok({ status: 503, body: "{}" });
           if (args.path === "/api/relay/nonce") return ok({ status: 200, body: JSON.stringify({ chainId: 42, keyManager: KM, nonce: "7", time: Math.floor(Date.now() / 1000) }) });
           if (args.path === "/api/relay") { if (relayDelay) await new Promise((x) => setTimeout(x, relayDelay)); return ok({ status: 200, body: JSON.stringify({ tx: "0x" + "ab".repeat(32) }) }); }
           return ok({ status: 404, body: "{}" });
@@ -322,6 +330,33 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
     }
     const base = { origin: CT, project: "cartrace", account: ACCOUNT, chainId: 42, network: "lukso" };
     const waitFor = async (f, ms = 15000) => { for (let i = 0; i < ms / 50 && !f(); i++) await new Promise((r) => setTimeout(r, 50)); };
+
+    // the account's card in the window: @name#abcd, the picture, the address; never waited for
+    const cardOf = (w) => w.evaluate(() => ({ tag: document.querySelector("#acct .upcard-tag").textContent, addr: document.querySelector("#acct code").textContent,
+      img: document.querySelector("#acct img") ? document.querySelector("#acct img").getAttribute("src") : null, none: !!document.querySelector("#acct svg.upcard-none"),
+      kids: document.querySelectorAll("#acct .upcard-tag *").length }));
+    const signIn = { ...base, method: "personal_sign", params: [ethers.hexlify(ethers.toUtf8Bytes("x")), ACCOUNT] };
+    for (const [label, card, until, want] of [
+      ["with name and picture", { account: ACCOUNT, readable: true, name: "rossi-srl", picture: "ipfs://bafy1", pictureData: PNG_DATA }, "#acct img", (c) => c.tag === "@rossi-srl#" + TAG4 && c.img === PNG_DATA],
+      ["without a picture", { account: ACCOUNT, readable: true, name: "rossi-srl", picture: null }, "#acct svg.upcard-none", (c) => c.tag === "@rossi-srl#" + TAG4 && c.none && !c.img],
+      ["without a name", { account: ACCOUNT, readable: true, name: "", picture: null }, "#acct svg.upcard-none", (c) => c.tag === "#" + TAG4],
+      ["a name with HTML characters", { account: ACCOUNT, readable: true, name: '<b>"Rossi"</b>', picture: null }, "#acct svg.upcard-none", (c) => c.tag === '@<b>"Rossi"</b>#' + TAG4 && c.kids === 0],
+      ["the service not answering", null, "#acct svg.upcard-none", (c) => c.tag === "#" + TAG4 && c.none],
+    ]) {
+      const rc = await runSigner(signIn, { card });
+      await rc.w.waitForSelector("#acct .upcard-tag"); await rc.w.waitForSelector(until);
+      if (card && card.name) await rc.w.waitForFunction((n) => document.querySelector("#acct .upcard-tag").textContent.includes(n), card.name);
+      const c = await cardOf(rc.w);
+      check(want(c) && c.addr === ACCOUNT && await rc.w.isVisible("#cancel"), `signer card, ${label}: ${c.tag}, the full address shown`);
+      await rc.close();
+    }
+    {
+      const rc = await runSigner(signIn, { card: { account: ACCOUNT, readable: true, name: "rossi-srl", picture: "ipfs://bafy1", same: true }, kept: { address: ACCOUNT, name: "rossi-srl", picture: "ipfs://bafy1", data: PNG_DATA } });
+      await rc.w.waitForSelector("#acct img");
+      const asked = rc.out.posts.find((p) => p[0] === "/api/profile/read");
+      check((await cardOf(rc.w)).img === PNG_DATA && asked && asked[1].have === "ipfs://bafy1", "signer card: the kept picture shown at once, not asked again");
+      await rc.close();
+    }
 
     // the sign-in: described, signed natively after the prompt
     const iat = new Date().toISOString(), exp = new Date(Date.now() + 86400000).toISOString();

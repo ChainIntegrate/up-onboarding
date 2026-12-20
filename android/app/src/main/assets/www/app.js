@@ -25,11 +25,10 @@
       codeText: "Sul computer compare un codice di 4 cifre. Se è uguale a questo, conferma sul computer.",
       waiting: "In attesa della conferma sul computer…",
       codeBack: "Indietro",
-      accAddrLabel: "Indirizzo dell'account:",
       profileBtn: "Vedi il profilo pubblico",
       roleAdmin: "Questo telefono è un amministratore dell'account.",
       roleAccess: "Questo telefono ha l'accesso all'account.",
-      accountTile: "Account",
+      accountTile: "Account", copy: "Copia", copied: "Copiato",
       back: "← Indietro",
       created: "✅ Chiave creata.",
       notYet: "Il telefono non è ancora autorizzato: conferma sul computer, poi riprova.",
@@ -71,11 +70,10 @@
       codeText: "A 4-digit code appears on the computer. If it is the same as this one, confirm on the computer.",
       waiting: "Waiting for the confirmation on the computer…",
       codeBack: "Back",
-      accAddrLabel: "The account's address:",
       profileBtn: "See the public profile",
       roleAdmin: "This phone is an administrator of the account.",
       roleAccess: "This phone has access to the account.",
-      accountTile: "Account",
+      accountTile: "Account", copy: "Copy", copied: "Copied",
       back: "← Back",
       created: "✅ Key created.",
       notYet: "The phone is not authorized yet: confirm on the computer, then try again.",
@@ -111,6 +109,7 @@
     if (version) $("appVersion").textContent = t("appVersion", version);
     if (latest) $("updateText").textContent = t("updateText", latest.version);
     if (typeof state !== "undefined" && state.account && !$("sMain").hidden) renderTiles();
+    if (typeof state !== "undefined" && state.card && !$("sAccount").hidden) UPCard.render($("accCard"), state.card, cardLabels());
   }
   const say = (text, cls = "") => { $("msg").textContent = text || ""; $("msg").className = "msg " + cls; };
   const explain = (e) => (e && e.code && I18N[LANG]["err_" + e.code] ? t("err_" + e.code) : t("err_other"));
@@ -215,9 +214,21 @@
     renderTiles(); show("sMain");
     await readProfile();
   }
+  // The account's card (shared/card.js): its picture, @name#abcd and the address to copy; the last one kept at once,
+  // read again through the service (the picture checked with its hash); without it, "#abcd" and the address.
+  const cardLabels = () => ({ copy: t("copy"), copied: t("copied"), account: t("accountTile") });
   async function showAccount() {
-    $("accAddr").textContent = state.account.up; $("accName").textContent = state.profileName || ""; $("accRole").textContent = state.role ? t(state.role === "admin" ? "roleAdmin" : "roleAccess") : "";
+    const up = ethers.getAddress(state.account.up);
+    $("accName").textContent = state.profileName || ""; $("accRole").textContent = state.role ? t(state.role === "admin" ? "roleAdmin" : "roleAccess") : "";
+    const kept = await App.store.get("card");
+    state.card = kept && kept.address === up ? kept : { address: up, name: state.profileName || "" };
+    UPCard.render($("accCard"), state.card, cardLabels());
     show("sAccount");
+    const c = await UPCard.refresh(async (path, body) => { const r = await App.post(path, body); if (r.status !== 200) throw new Error(String(r.status)); return r.body; }, up, kept);
+    if (!c || !state.account || ethers.getAddress(state.account.up) !== up) return;
+    try { await App.store.set("card", c); } catch (e) { /* shown anyway */ }
+    state.card = c;
+    if (!$("sAccount").hidden) UPCard.render($("accCard"), c, cardLabels());
   }
   $("accBack").addEventListener("click", () => show("sMain"));
   // The account's name, this phone's role; a phone revoked from a computer goes back to linking.

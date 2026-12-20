@@ -1045,8 +1045,8 @@
       b = await res.json();
     } catch (e) { return; }
     if (!b || !account || b.account !== account.up || !b.name) return;
-    const cid = typeof b.picture === "string" ? b.picture.replace(/^ipfs:\/\//, "") : "";
-    await save({ ...account, profileName: b.name, profileDesc: b.description || "", picture: /^[a-zA-Z0-9]{46,100}$/.test(cid) ? CONFIG.gateway + cid : account.picture || null,
+    // The picture: the account's card (refreshCard), checked by the service, not a link to another site.
+    await save({ ...account, profileName: b.name, profileDesc: b.description || "", picture: account.picture || null,
       ...(b.deviceName ? { nameInAccount: b.deviceName, name: b.deviceName } : {}) });
     if (!$("sMain").hidden) await showMain();
   }
@@ -1088,7 +1088,7 @@
     if (join) { $("joinCode").textContent = grouped(account.record.address); startJoinPoll(); } else stopJoinPoll();
     $("pDevices").hidden = !has; if (has) refreshDevices();
     $("createPwBox").hidden = has || account.record.method !== "password";
-    if (has) { renderAccount(); prefillEdit(); if (account.accountFromFile) confirmAccount(); } else if (!join) findAccount();
+    if (has) { renderAccount(); refreshCard(); prefillEdit(); if (account.accountFromFile) confirmAccount(); } else if (!join) findAccount();
     $("sitesBox").hidden = !has; if (has) renderSites();
     // Terms or privacy policy changed since this computer last accepted or read them (also an account made before).
     $("termsBox").hidden = !has || account.termsAccepted === UPRequest.TERMS;
@@ -1188,11 +1188,37 @@
     } catch (e) { /* offline: try again at the next opening */ }
   }
 
+  // The account's card (shared/card.js): name and picture read from the account through the service, the picture
+  // checked with its hash and kept here; read again each time the page opens. The picture made on this computer
+  // (a data: URL, at the creation or a change) until then; never one from another site.
+  let keptCard = null;
+  const cardPost = async (path, body) => {
+    if (path !== "/api/profile/read") throw new Error("path");
+    const res = await fetch(CONFIG.profileRead, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error(String(res.status));
+    return res.json();
+  };
+  async function refreshCard() {
+    const up = account && account.up;
+    if (!up) return;
+    if (!keptCard) keptCard = (await chrome.storage.local.get("card")).card || null;
+    if (keptCard && keptCard.address === up) renderAccount();
+    const c = await UPCard.refresh(cardPost, up, keptCard);
+    if (!c || !account || account.up !== up) return;
+    keptCard = c;
+    try { await chrome.storage.local.set({ card: c }); } catch (e) { /* shown anyway */ }
+    if (!$("pAccount").hidden) renderAccount();
+  }
+  async function forgetCard() { keptCard = null; try { await chrome.storage.local.remove("card"); } catch (e) { /* none */ } }
+
   function renderAccount() {
     $("accountAddr").textContent = account.up;
     const card = $("accountCard"); card.innerHTML = "";
-    if (account.picture) { const img = document.createElement("img"); img.src = account.picture; img.alt = ""; card.appendChild(img); }
+    const mine = keptCard && keptCard.address === account.up ? keptCard : null;
+    const picture = mine ? mine.data : typeof account.picture === "string" && UPCard.isPicture(account.picture) ? account.picture : null;
+    if (picture) { const img = document.createElement("img"); img.src = picture; img.alt = ""; card.appendChild(img); }
     const b = document.createElement("b"); b.textContent = account.profileName || ""; card.appendChild(b);
+    const tg = document.createElement("span"); tg.className = "tag"; tg.textContent = UPCard.tag(mine ? mine.name : account.profileName, account.up); card.appendChild(tg);
     $("profileLink").href = CONFIG.profileBase + account.up + (account.network === "lukso-testnet" ? "?network=testnet" : "");
   }
 
@@ -1434,6 +1460,7 @@
       const signature = sk.sign(ethers.hashMessage(UPRequest.updateMessage(update))).serialized;
       const stored = await postJson(CONFIG.profile, { update, signature });
       await relaySend(sk, UPRelay.setProfile(stored.value));
+      await forgetCard(); // the new name and picture are read again
       await save({ ...account, profileName: update.profile.name, profileDesc: update.profile.description, picture });
       await showMain(); $("editBox").open = true;
       say("editMsg", t("profileUpdated"), "line-ok");

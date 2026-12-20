@@ -183,6 +183,8 @@ Android's "unknown sources" permission for the browser is asked once; the guide 
   service's `projects`, set from the invitations page; all when none; the engine refuses the other projects' sites)
   (its logo from its own repository, `assets/www/projects/`, else its initial; CarTrace's opens `/app/`), then "Account" (address, this phone's role, the public profile). A phone revoked from a
   computer says so and goes back to linking.
+- The account's card (0.1.8, `shared/card.js`): in the signing window and on the account's page, "@name#abcd", the
+  profile's picture (from the service, checked with its hash) and the full address with "Copy", as the extension.
 - `app/src/main/assets/www/`: the screens in HTML and JavaScript, with the shared code copied by
   `tools/sync-shared.js`: the QR read (`pair.js`), the pairing answered, the 4-digit code, the account found by
   `/api/lookup`, the version and the update notice.

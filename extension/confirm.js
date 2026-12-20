@@ -16,7 +16,7 @@
       lang: "English", cancel: "Annulla", ok: "Conferma", okConnect: "Collega",
       connectTitle: "Collegare il tuo account a questo sito?",
       connectWhat: "Il sito vedrà l'indirizzo del tuo account. Non potrà fare nulla senza chiedertelo qui, ogni volta.",
-      site: "Richiesto da", account: "Account",
+      site: "Richiesto da", account: "Account", copy: "Copia", copied: "Copiato",
       noteSign: "È una conferma: il tuo account non cambia.",
       noteCall: "L'operazione viene registrata a nome del tuo account.",
       pwLabel: "Password di questo computer",
@@ -40,7 +40,7 @@
       lang: "Italiano", cancel: "Cancel", ok: "Confirm", okConnect: "Connect",
       connectTitle: "Connect your account to this site?",
       connectWhat: "The site will see your account's address. It cannot do anything without asking you here, each time.",
-      site: "Asked by", account: "Account",
+      site: "Asked by", account: "Account", copy: "Copy", copied: "Copied",
       noteSign: "It is a confirmation: your account does not change.",
       noteCall: "The operation is recorded in your account's name.",
       pwLabel: "This computer's password",
@@ -64,7 +64,7 @@
   const t = (k, v = {}) => String(I18N[LANG][k] || k).replace(/\{(\w+)\}/g, (_, x) => (x in v ? v[x] : ""));
   const say = (text, cls) => { $("msg").textContent = text; $("msg").className = "msg " + (cls || ""); };
 
-  let req = null, account = null, said = null, answered = false;
+  let req = null, account = null, said = null, answered = false, card = null;
 
   async function answer(payload) {
     if (answered) return;
@@ -109,7 +109,7 @@
     $("langToggle").textContent = t("lang");
     $("cancel").textContent = t("cancel");
     if (!req) return;
-    $("acct").textContent = `${t("account")} ${req.account.slice(0, 6)}…${req.account.slice(-4)}`;
+    UPCard.render($("acct"), card || { address: req.account, name: "" }, { copy: t("copy"), copied: t("copied"), account: t("account") });
     $("site").innerHTML = "";
     $("site").append(document.createTextNode(t("site") + " "), Object.assign(document.createElement("b"), { textContent: new URL(req.origin).host }));
     if (!said || !said.ok) return;
@@ -142,6 +142,13 @@
     catch (e) { throw Object.assign(new Error(t("err_network")), { shown: true }); }
     if (!res.ok) throw Object.assign(new Error(I18N[LANG]["err_" + b.error] || b.reason || b.error || String(res.status)), { shown: true });
     return b;
+  };
+  // The card's reading: a few seconds at most, any failure is "no card".
+  const cardPost = async (path, body) => {
+    if (path !== "/api/profile/read") throw new Error("path");
+    const res = await fetch(CONFIG.profileRead, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error(String(res.status));
+    return res.json();
   };
   // While a change is written into the account: a window over the page (it cannot be used meanwhile), and leaving
   // the page asks first.
@@ -218,6 +225,15 @@
     if (!account || !account.up || !account.record || ethers.getAddress(account.up) !== req.account) {
       said = null; render(); $("title").textContent = t("wrongAccount"); $("ok").hidden = true; await answer({ error: { code: 4100, message: "Not allowed by ChainIntegrate Account (other_account)." } }); return;
     }
+    // The account's card: the last one kept at once (or the name this computer knows), read again in the background;
+    // nothing here waits for it.
+    const kept = (await chrome.storage.local.get("card")).card || null;
+    card = kept && kept.address === req.account ? kept : { address: req.account, name: account.profileName || "" };
+    UPCard.refresh(cardPost, req.account, kept).then(async (c) => {
+      if (!c) return;
+      card = c; render();
+      try { await chrome.storage.local.set({ card: c }); } catch (e) { /* shown anyway */ }
+    });
     said = describe();
     // A request whose description depends on the registry's current values (GasTrace's SetData): read them, then
     // describe it again with them (a first setup, a change, a refusal).

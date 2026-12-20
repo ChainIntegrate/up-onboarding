@@ -11,7 +11,7 @@
   const I18N = {
     it: {
       lang: "EN", cancel: "Annulla", ok: "Conferma",
-      site: "Richiesto da", account: "Account",
+      site: "Richiesto da", account: "Account", copy: "Copia", copied: "Copiato",
       noteSign: "È una conferma: il tuo account non cambia.",
       noteCall: "L'operazione viene registrata a nome del tuo account.",
       checking: "Controllo la richiesta…", sending: "Invio in corso: può richiedere qualche secondo…",
@@ -33,7 +33,7 @@
     },
     en: {
       lang: "IT", cancel: "Cancel", ok: "Confirm",
-      site: "Asked by", account: "Account",
+      site: "Asked by", account: "Account", copy: "Copy", copied: "Copied",
       noteSign: "It is a confirmation: your account does not change.",
       noteCall: "The operation is recorded in your account's name.",
       checking: "Checking the request…", sending: "Sending: it may take a few seconds…",
@@ -57,7 +57,7 @@
   const t = (k, v = {}) => String(I18N[LANG][k] || k).replace(/\{(\w+)\}/g, (_, x) => (x in v ? v[x] : ""));
   const say = (text, cls) => { $("msg").textContent = text; $("msg").className = "msg " + (cls || ""); };
 
-  let req = null, said = null, phone = null, answered = false;
+  let req = null, said = null, phone = null, answered = false, card = null;
 
   async function answer(payload) {
     if (answered) return;
@@ -114,7 +114,7 @@
     $("cancel").textContent = t("cancel");
     $("ok").textContent = t("ok");
     if (!req) return;
-    $("acct").textContent = `${t("account")} ${req.account.slice(0, 6)}…${req.account.slice(-4)}`;
+    UPCard.render($("acct"), card || { address: ethers.getAddress(req.account), name: "" }, { copy: t("copy"), copied: t("copied"), account: t("account") });
     $("site").textContent = `${t("site")} ${new URL(req.origin).host}`;
     $("writingTitle").textContent = t("writingTitle"); $("writingText").textContent = t("writingText");
     if (!said || !said.ok) return;
@@ -129,6 +129,12 @@
     let r;
     try { r = await App.post(path, body); } catch (e) { throw Object.assign(new Error(t("err_network")), { shown: true }); }
     if (r.status !== 200) throw Object.assign(new Error(I18N[LANG]["err_" + (r.body && r.body.error)] || (r.body && (r.body.reason || r.body.error)) || String(r.status)), { shown: true });
+    return r.body;
+  };
+  // The card's reading through the native side; any failure is "no card".
+  const cardPost = async (path, body) => {
+    const r = await App.post(path, body);
+    if (r.status !== 200) throw new Error(String(r.status));
     return r.body;
   };
   // The operation through ChainIntegrate's relay: the nonce from the service, the LSP25 digest signed by the phone's key.
@@ -194,6 +200,15 @@
       return cancel();
     }
     req.account = ethers.getAddress(req.account);
+    // The account's card: the last one kept at once, read again in the background; nothing here waits for it.
+    const kept = await App.store.get("card");
+    card = kept && kept.address === req.account ? kept : { address: req.account, name: "" };
+    render();
+    UPCard.refresh(cardPost, req.account, kept).then(async (c) => {
+      if (!c) return;
+      card = c; render();
+      try { await App.store.set("card", c); } catch (e) { /* shown anyway */ }
+    });
     said = describe();
     // A request described from the registry's current values (GasTrace's SetData): read them, describe it again.
     if (said.ok && said.reads && said.reads.length) {

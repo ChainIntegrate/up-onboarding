@@ -89,7 +89,18 @@ and conversations that cite them stay readable.
 
 ## Next extension version
 
-- Nothing yet.
+0.6.9 with the Android app 0.1.8 (not yet released; collected with the next changes):
+- The account's card (`shared/card.js`), as LUKSO and CarTrace show an account: in the confirmation window (and the
+  app's signing window) "@name#abcd" with the profile's picture, small and round (a neutral placeholder without one),
+  and the full address in small type with "Copy"; also on the account's page of the extension and of the app. Name
+  and picture from the account's LSP3Profile read by the service (`/api/profile/read` with `card: true`), the
+  picture from ChainIntegrate's IPFS node checked with its hash and sent as data (no picture loaded from another
+  site: the extension no longer uses LUKSO's gateway after a restore); kept on the device and read again in the
+  background, never waited for. The name as text only, at most 24 characters. Without the service: the kept card,
+  or the name this device knows and "#abcd" with the address.
+- To decide before the release: the privacy notice (point 7) still says the profile's picture is downloaded from
+  api.universalprofile.cloud; with the card it comes from ChainIntegrate's service and node. Text proposed to the
+  maintainer, not changed yet.
 
 ## Release history
 

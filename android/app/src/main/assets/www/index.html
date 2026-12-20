@@ -9,6 +9,7 @@
 <script src="vendor/ethers-6.13.4.umd.min.js"></script>
 <script src="shared/pair.js"></script>
 <script src="shared/catalog.js"></script>
+<script src="shared/card.js"></script>
 <script src="native.js"></script>
 </head>
 <body>
@@ -54,10 +55,9 @@
 
   <section id="sAccount" hidden>
     <button id="accBack" class="link back" type="button" data-i18n="back"></button>
+    <div id="accCard"></div>
     <h1 id="accName"></h1>
     <p id="accRole" class="dim"></p>
-    <p data-i18n="accAddrLabel"></p>
-    <div class="code" id="accAddr"></div>
     <button id="profileBtn" class="secondary" type="button" data-i18n="profileBtn"></button>
   </section>
 

@@ -15,6 +15,7 @@
 <script src="shared/catalog.js"></script>
 <script src="shared/relay.js"></script>
 <script src="shared/pair.js"></script>
+<script src="shared/card.js"></script>
 <script src="vendor/qrcode-generator-1.4.4.js"></script>
 <script src="passkey.js"></script>
 <style>
@@ -107,6 +108,7 @@
   a.ui-link { display: inline-block; margin-top: 10px; color: var(--accent); font-weight: 600; text-decoration: none; }
   #accountCard img { width: 64px; height: 64px; object-fit: cover; border-radius: 50%; }
   #accountCard b { font-size: 16px; }
+  #accountCard .tag { font-size: 12.5px; color: var(--text-dim); font-family: monospace; }
   button.danger:disabled { background: var(--disabled); color: var(--text-dim); }
   /* While a change is written into the account: a window over the page, which cannot be used meanwhile. */
   #writing { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(15, 20, 25, .55); }

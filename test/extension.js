@@ -498,6 +498,47 @@ async function verify(page, file, pw) {
   await plainWords(w, "connect");
   await w.click("#ok");
   check(JSON.stringify((await pending).r) === JSON.stringify([UP]) && JSON.stringify((await ask("eth_accounts", [])).r) === JSON.stringify([UP]), "once connected the site sees the account's address");
+  // the account's card in the window (shared/card.js): @name#abcd, the picture, the address; read in the background
+  const TAG4 = UP.slice(2, 6).toLowerCase(), PNG_DATA = "data:image/png;base64," + fs.readFileSync(path.join(__dirname, "..", "web", "icon-192.png")).toString("base64");
+  let cardAnswer = null, cardAsked = 0;
+  await ctx.route("https://account.chainintegrate.it/api/profile/read", (r) => {
+    const q = JSON.parse(r.request().postData());
+    if (!q.card) return r.fallback();
+    cardAsked++;
+    if (cardAnswer === "down") return r.abort("failed");
+    if (cardAnswer === "slow") return; // never answers
+    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(cardAnswer) });
+  });
+  const cardWindow = async (answer, until) => {
+    cardAnswer = answer;
+    const pop2 = ctx.waitForEvent("page");
+    const p2 = ask("eth_sendTransaction", [{ from: UP, to: REG, data: TR0 }]);
+    const cw = await pop2; await cw.waitForSelector("#ok:not([hidden])");
+    if (until) await cw.waitForFunction(until, null, { timeout: 10000 });
+    const seen = await cw.evaluate(() => ({ tag: document.querySelector("#acct .upcard-tag").textContent, addr: document.querySelector("#acct code").textContent,
+      img: document.querySelector("#acct img") ? document.querySelector("#acct img").getAttribute("src") : null, none: !!document.querySelector("#acct svg.upcard-none"),
+      html: document.querySelector("#acct .upcard-tag").innerHTML, bold: document.querySelectorAll("#acct .upcard-tag *").length, ok: !document.querySelector("#ok").hidden }));
+    await cw.click("#cancel"); await p2;
+    return seen;
+  };
+  const TR0 = new ethers.Interface(["function mintRawMaterialLotBatch(bytes32[],bytes[],uint256[])"]).encodeFunctionData("mintRawMaterialLotBatch", [[ethers.ZeroHash], ["0x"], [1]]);
+  let cs = await cardWindow({ account: UP, readable: true, name: "rossi-srl", picture: "ipfs://bafy1", pictureData: PNG_DATA }, () => !!document.querySelector("#acct img"));
+  check(cs.tag === "@rossi-srl#" + TAG4 && cs.img === PNG_DATA && cs.addr === UP, "card: the window names the account as @name#abcd, with its picture and the full address" + ` [${cs.tag}]`);
+  cs = await cardWindow({ account: UP, readable: true, name: "rossi-srl", picture: null }, () => !document.querySelector("#acct img"));
+  check(cs.tag === "@rossi-srl#" + TAG4 && cs.none && !cs.img, "card: an account without a picture: the neutral placeholder");
+  cs = await cardWindow({ account: UP, readable: true, name: "", picture: null }, () => document.querySelector("#acct .upcard-tag").textContent.startsWith("#"));
+  check(cs.tag === "#" + TAG4 && cs.none, "card: an account without a name: #abcd only");
+  cs = await cardWindow({ account: UP, readable: true, name: '<b>"Rossi"</b>', picture: null }, () => /Rossi/.test(document.querySelector("#acct .upcard-tag").textContent));
+  check(cs.tag === '@<b>"Rossi"</b>#' + TAG4 && cs.bold === 0 && !/<b>/.test(cs.html), "card: a name with HTML characters is shown as text");
+  await page.evaluate(() => chrome.storage.local.remove("card"));
+  cs = await cardWindow("slow");
+  check(cs.ok && cs.addr === UP && cs.tag.endsWith("#" + TAG4) && cs.none, "card: the service not answering: the window works at once, with #abcd and the address" + ` [${cs.tag}]`);
+  cs = await cardWindow("down");
+  check(cs.ok && cs.addr === UP && cs.tag.endsWith("#" + TAG4), "card: the service unreachable: the same");
+  await page.evaluate(() => chrome.storage.local.set({ card: { address: "0x" + "11".repeat(20), name: "altro", picture: null, data: null } }));
+  cs = await cardWindow("slow");
+  check(!/altro/.test(cs.tag) && cs.addr === UP, "card: a card kept for another account is not shown");
+  cardAnswer = { account: UP, readable: true, name: "rossi-srl", picture: null };
   // a sign-in message of the project
   const siwe = "traceability.chainintegrate.it wants you to sign in with your Ethereum account:\n" + UP + "\n\n" +
     "[IT] Firma di conferma dalla tua Universal Profile: non si tratta di un pagamento, non costa nulla e non scrive niente sulla blockchain. Serve solo a dimostrare che sei davvero tu a chiedere questa operazione. [EN] Confirmation signature from your Universal Profile: it is not a payment, costs nothing and writes nothing on the blockchain. It only proves it's really you asking for this. [Operazione / Operation: Caricamento documento / Upload document]\n\n" +
@@ -835,9 +876,14 @@ async function verify(page, file, pw) {
   // The profile and this computer's name, read back from the account through the service (the backup has neither).
   const PIC = "bafkreidnnxnralgvfzodayh6my4dm4ztudkqktimor76hinwb2p4pt2dbi";
   let readAsked = null;
-  await ctx.route("https://account.chainintegrate.it/api/profile/read", (r) => { readAsked = JSON.parse(r.request().postData()); r.fulfill({ status: 200, contentType: "application/json",
+  const PIC_DATA = "data:image/png;base64," + fs.readFileSync(path.join(__dirname, "..", "web", "icon-192.png")).toString("base64");
+  await ctx.route("https://account.chainintegrate.it/api/profile/read", (r) => {
+    const q = JSON.parse(r.request().postData());
+    if (q.card) return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ account: UP, readable: true, name: "rossi-srl", picture: "ipfs://" + PIC, pictureData: PIC_DATA }) });
+    readAsked = q; r.fulfill({ status: 200, contentType: "application/json",
     body: JSON.stringify({ account: UP, name: "rossi-srl", description: "Vino toscano, dal 1950", picture: "ipfs://" + PIC, deviceName: "Portatile Simone" }) }); });
-  await ctx.route("https://api.universalprofile.cloud/ipfs/**", (r) => r.fulfill({ status: 200, contentType: "image/png", body: fs.readFileSync(path.join(__dirname, "..", "web", "icon-192.png")) }));
+  let otherSites = 0;
+  await ctx.route("https://api.universalprofile.cloud/**", (r) => { otherSites++; r.abort(); });
   await page.click("#startRestore"); await visible(page, "sRestore");
   await page.setInputFiles("#restoreFile", fileAcc); await page.fill("#restorePw", BK); await page.click("#restoreBtn"); await visible(page, "sProtect");
   await page.check("input[name=how][value=password]"); await page.fill("#devPw", PW); await page.fill("#devPw2", PW);
@@ -846,8 +892,11 @@ async function verify(page, file, pw) {
   await page.waitForFunction(() => /rossi-srl/.test(document.querySelector("#accountCard").textContent), null, { timeout: 10000 });
   await page.click("#editBox summary");
   check(readAsked && readAsked.account === UP && readAsked.signer === code && (await page.inputValue("#eName")) === "rossi-srl" && (await page.inputValue("#eDesc")) === "Vino toscano, dal 1950" &&
-    (await page.inputValue("#rName")) === "Portatile Simone" && (await page.getAttribute("#accountCard img", "src")) === "https://api.universalprofile.cloud/ipfs/" + PIC,
-    "after a restore the profile (name, description, picture) and this computer's name are read back from the account");
+    (await page.inputValue("#rName")) === "Portatile Simone",
+    "after a restore the profile (name, description) and this computer's name are read back from the account");
+  await page.waitForFunction(() => document.querySelector("#accountCard img"), null, { timeout: 10000 });
+  check((await page.getAttribute("#accountCard img", "src")) === PIC_DATA && otherSites === 0 && /#/.test(await page.textContent("#accountCard .tag")),
+    "… its picture from the account's card (checked by the service), never from another site");
   await ctx.close();
 
   // ---- 3. setup with the computer's lock (virtual authenticator with PRF)

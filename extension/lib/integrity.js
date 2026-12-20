@@ -15,7 +15,7 @@
   // Every code file of the package: the published list must hold each one, exactly once.
   const FILES = ["manifest.json", "app.html", "app.js", "background.js", "bridge.js", "config.js", "confirm.html", "confirm.js",
     "passkey.js", "provider.js", "lib/integrity.js", "lib/theme.js", "lib/ui.js", "shared/catalog.js", "shared/deploy.js",
-    "shared/ipfs.js", "shared/keystore.js", "shared/pair.js", "shared/relay.js", "shared/request.js", "vendor/ethers-6.13.4.umd.min.js",
+    "shared/card.js", "shared/ipfs.js", "shared/keystore.js", "shared/pair.js", "shared/relay.js", "shared/request.js", "vendor/ethers-6.13.4.umd.min.js",
     "vendor/qrcode-generator-1.4.4.js"];
   async function run() {
     let text;

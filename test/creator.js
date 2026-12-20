@@ -247,6 +247,22 @@ async function waitFor(url, body) {
     const rdb = await rd.json();
     check(rd.status === 200 && rdb.name === request.profile.name && rdb.description === request.profile.description && /^ipfs:\/\//.test(rdb.picture) && rdb.deviceName === "PC ufficio",
       "profile read: the account's name, description, picture and the key's name on it" + ` [${JSON.stringify(rdb).slice(0, 160)}]`);
+    // ---- the account's card (shared/card.js): name and picture only, the picture from the node checked with its hash
+    const cardRead = async (extra) => { const x = await fetch(`http://127.0.0.1:${PORT}/api/profile/read`, { method: "POST", headers: { "content-type": "application/json", "x-real-ip": "10.6.6.8" }, body: JSON.stringify({ account: created, card: true, ...extra }) }); return { status: x.status, body: await x.json() }; };
+    const cd = await cardRead();
+    const picCid = String(cd.body.picture).replace("ipfs://", "");
+    check(cd.status === 200 && cd.body.readable === true && cd.body.name === request.profile.name && cd.body.picture === rdb.picture && !("devices" in cd.body) &&
+      cd.body.pictureData === "data:image/png;base64," + Buffer.from(ipfsFiles.get(picCid)).toString("base64"),
+      "card: the account's name and its picture's bytes from the node, as a data: URL, nothing else");
+    const cd2 = await cardRead({ have: cd.body.picture });
+    check(cd2.status === 200 && cd2.body.same === true && cd2.body.picture === cd.body.picture && !cd2.body.pictureData, "card: the picture the client holds is not sent again");
+    const realPic = ipfsFiles.get(picCid);
+    ipfsFiles.set(picCid, Buffer.concat([Buffer.from(realPic), Buffer.from("x")]));
+    const cd3 = await cardRead();
+    check(cd3.status === 200 && cd3.body.name === request.profile.name && cd3.body.picture === null && cd3.body.pictureData === null, "card: a picture whose bytes do not match its hash is not sent");
+    ipfsFiles.set(picCid, realPic);
+    const cd4 = await fetch(`http://127.0.0.1:${PORT}/api/profile/read`, { method: "POST", headers: { "content-type": "application/json", "x-real-ip": "10.6.6.8" }, body: JSON.stringify({ account: ethers.Wallet.createRandom().address, card: true }) });
+    check(cd4.status !== 200, "card: only for the service's accounts");
     // ---- the list of created accounts: backed up, and rebuilt from the network when lost
     const out = cli("backup");
     const copies = fs.readdirSync(path.join(dir, "backups"));

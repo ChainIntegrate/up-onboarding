@@ -25,6 +25,18 @@ account service creates from it; `web/operator.html` reads it too.
 - `UPRequest.TERMS`: the date of the current terms of service.
 - `UPRequest.warnings(request)`: `controllers.oneAdmin` when there is only one administrator.
 
+## `card.js`: the account's card
+
+Who is confirming, as LUKSO and CarTrace show it: "@name#abcd" (the profile's name, the first four hex digits of the
+address, lower case; "#abcd" without a name), the profile's picture small and round (a neutral placeholder without
+one) and the full address in small type with "Copy". Used by the extension's confirmation window and account page
+and by the app's signing window and account page. Name and picture come from the service (`/api/profile/read` with
+`card: true`): the picture is checked there with its hash and arrives as a `data:` URL, so no page loads a picture
+from the network. The card is kept on the device, shown at once and read again in the background; a window never
+waits for it. The name is shown as text only, without control or direction characters, at most 24 characters.
+LUKSO's indexer (Envio) is not used: the service already reads the profile on the network, and the kept card covers
+the times it does not answer.
+
 ## `keystore.js`: the client's keys
 
 - `generate()`: a new key (private key bytes and address).

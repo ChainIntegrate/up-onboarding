@@ -40,3 +40,15 @@ footer { padding: 18px 16px 28px; text-align: center; color: var(--dim); font-si
 #writing b { display: block; margin-bottom: 6px; }
 #writing span { color: var(--dim); font-size: .92em; }
 @keyframes wspin { to { transform: rotate(360deg); } }
+/* The account's card (shared/card.js): picture, @name#abcd, the full address in small type with "Copy". */
+.upcard { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.upcard-pic { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex: none; background: var(--panel); }
+svg.upcard-none { fill: var(--dim); padding: 3px; box-sizing: border-box; }
+.upcard-text { display: flex; flex-direction: column; min-width: 0; }
+.upcard-tag { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.upcard-addr { display: flex; align-items: center; gap: 6px; font-size: .74em; color: var(--dim); }
+.upcard-addr code { font-family: monospace; word-break: break-all; }
+button.upcard-copy { display: inline; width: auto; margin: 0; padding: 4px 6px; background: none; color: var(--brand); font-size: 1.1em; flex: none; }
+#acct.upcard { margin-bottom: 10px; }
+#accCard .upcard-pic { width: 72px; height: 72px; }
+#accCard .upcard-tag { font-size: 1.15em; }

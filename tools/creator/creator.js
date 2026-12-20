@@ -788,7 +788,51 @@ function makeService(cfg) {
 
   // What the extension shows of the account after a restore from the backup (it kept nothing else): the profile's
   // name, description and picture, and the signer's name on the account. All public on the network already.
+  // The picture of the account's card (shared/card.js): from this service's IPFS node only, its bytes matched with the
+  // profile's keccak256(bytes) hash, at most CARD_MAX bytes and a PNG, JPEG, WebP or GIF (by its first bytes); the
+  // entry closest to 128 pixels first. A data: URL (the windows load no picture from the network), or null.
+  const CARD_MAX = 200 * 1024;
+  async function cardPicture(entries) {
+    const list = entries.filter((e) => e.verification && e.verification.method === "keccak256(bytes)" && ethers.isHexString(e.verification.data, 32))
+      .sort((a, b) => Math.abs((a.width || 0) - 128) - Math.abs((b.width || 0) - 128)).slice(0, 3);
+    for (const e of list) {
+      try {
+        const res = await fetch(cfg.ipfsApi.replace(/\/+$/, "") + "/api/v0/cat?arg=" + encodeURIComponent(e.url.slice(7)) + "&length=" + (CARD_MAX + 1),
+          { method: "POST", headers: cfg.ipfsAuthFile ? { Authorization: secret(cfg.ipfsAuthFile) } : {}, signal: AbortSignal.timeout(10000) });
+        if (!res.ok) continue;
+        const bytes = new Uint8Array(await res.arrayBuffer());
+        if (bytes.length > CARD_MAX || ethers.keccak256(bytes) !== e.verification.data.toLowerCase()) continue;
+        const head = Buffer.from(bytes.slice(0, 12));
+        const type = head.slice(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) ? "png"
+          : head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff ? "jpeg"
+          : head.slice(0, 4).toString("latin1") === "RIFF" && head.slice(8, 12).toString("latin1") === "WEBP" ? "webp"
+          : /^GIF8[79]a$/.test(head.slice(0, 6).toString("latin1")) ? "gif" : null;
+        if (type) return { url: e.url, data: `data:image/${type};base64,` + Buffer.from(bytes).toString("base64") };
+      } catch (err) { /* the next entry */ }
+    }
+    return null;
+  }
+  const recentCards = new Map();
+
   async function handleProfileRead(body, ip) {
+    // The card (body.card): the account's name and picture only, for the confirmation windows and the account pages,
+    // opened often: a limit of its own, not the relay's, so it never takes an operation's place. body.have: the
+    // picture the client already holds (its ipfs:// URL): then its bytes are not sent again.
+    if (body && body.card === true) {
+      const now = Date.now(), list = (recentCards.get(ip) || []).filter((t) => now - t < 60000);
+      if (list.length >= 30) throw new HttpError(429, "rate_limited");
+      list.push(now); recentCards.set(ip, list);
+      const { account } = await knownAccount(body);
+      const p = await currentProfile(account);
+      if (!p) return { account, readable: false };
+      const entries = Array.isArray(p.profileImage) ? p.profileImage.filter((e) => e && typeof e.url === "string" && /^ipfs:\/\/[a-zA-Z0-9]{46,100}$/.test(e.url)) : [];
+      const urls = entries.map((e) => e.url);
+      const name = typeof p.name === "string" ? p.name.slice(0, 64) : "";
+      if (!entries.length) return { account, readable: true, name, picture: null };
+      if (typeof body.have === "string" && urls.includes(body.have)) return { account, readable: true, name, picture: body.have, same: true };
+      const pic = await cardPicture(entries);
+      return { account, readable: true, name, picture: pic ? pic.url : null, pictureData: pic ? pic.data : null };
+    }
     rateLimitRelay(ip);
     const { account } = await knownAccount(body);
     const p = (await currentProfile(account)) || {};
