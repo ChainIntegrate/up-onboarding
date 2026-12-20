@@ -86,7 +86,7 @@ and conversations that cite them stay readable.
 
 ## Release history
 
-### Android app 0.1.7 (not yet released)
+### Android app 0.1.7 (released 2026-12-20)
 
 The projects' sites in the app behave as in a browser: their dialogs (alert, confirm, prompt) as the phone's; "choose a
 file" with Android's file chooser; downloads into Download (a link's file through the download manager, a file the
