@@ -86,7 +86,7 @@ and conversations that cite them stay readable.
 
 ## Release history
 
-### 0.6.7 (not yet released)
+### 0.6.7 (released 2026-12-20)
 
 The recovery stick (asked 2026-12-20: a physical object to restore the account, a plain USB stick to keep the cost low;
 decides U-09's open recovery, with no key held by ChainIntegrate):

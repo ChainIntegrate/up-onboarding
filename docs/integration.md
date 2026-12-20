@@ -1,6 +1,6 @@
 # The extension as the access to ChainIntegrate's projects
 
-**State: extension 0.6.6, 2026-12-18.** On LUKSO mainnet. Served projects: GasTrace (the gas cylinder registry),
+**State: extension 0.6.7, 2026-12-20.** On LUKSO mainnet. Served projects: GasTrace (the gas cylinder registry),
 CarTrace (the car logbook), TraceabilityRegistry, Supplier Trust Registry. What is open: [../BACKLOG.md](../BACKLOG.md).
 
 Decisions of the maintainer: live tests on LUKSO mainnet with ChainIntegrate's own demo accounts (costs are
