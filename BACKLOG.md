@@ -86,7 +86,7 @@ and conversations that cite them stay readable.
 
 ## Release history
 
-### 0.6.8 (not yet released)
+### 0.6.8 (released 2026-12-20)
 
 The recovery stick written by the extension itself (asked 2026-12-20): "Create the recovery stick" opens the system's
 window to choose the USB stick (the File System Access API: the browser sees no device by itself), writes the key
