@@ -34,6 +34,8 @@ async function plainWords(w, label) {
 let failures = 0;
 let recFile = null, recAddr = null;
 const RECPW = "la chiavetta di recupero sta nel cassetto";
+// The stick chosen in the system's window (showDirectoryPicker), simulated: a folder of the page's own storage.
+const STICK = () => { window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle("stick", { create: true }); };
 const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); if (!ok) failures++; };
 
 // The ID fixed by the manifest's key: the first 32 hex digits of SHA-256(public key), written with a-p.
@@ -350,11 +352,21 @@ async function verify(page, file, pw) {
   await page.fill("#recPw", "corta"); await page.fill("#recPw2", "corta"); await page.click("#recMakeBtn");
   check(/password/i.test(await page.textContent("#recMsg")), "the recovery password follows the password rule");
   await page.fill("#recPw", RECPW); await page.fill("#recPw2", RECPW); await page.fill("#recKeyPw", PW);
+  // the system's window to choose the stick, simulated with a folder of the browser's own storage (the same API)
+  await page.evaluate(() => { window.showDirectoryPicker = async () => { throw new DOMException("cancelled", "AbortError"); }; });
   sent.length = 0;
-  const [recDl] = await Promise.all([page.waitForEvent("download", { timeout: 60000 }), page.click("#recMakeBtn")]);
-  recFile = path.join(OUT, "recovery.json"); await recDl.saveAs(recFile);
-  await page.waitForFunction(() => /Chiavetta di recupero creata/.test(document.querySelector("#recMsg").textContent), null, { timeout: 30000 });
-  const recJson = JSON.parse(fs.readFileSync(recFile, "utf8")), recInfo = K.readBackupInfo(recJson);
+  await page.click("#recMakeBtn");
+  await page.waitForFunction(() => /Scelta della chiavetta annullata/.test(document.querySelector("#recMsg").textContent));
+  check(!sent.length, "no stick chosen: nothing changes on the account");
+  await page.evaluate(STICK);
+  await page.click("#recMakeBtn");
+  await page.waitForFunction(() => /Chiavetta di recupero pronta/.test(document.querySelector("#recMsg").textContent), null, { timeout: 60000 });
+  const onStick = await page.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("stick"); const out = {}; for await (const [n, h] of d.entries()) out[n] = await (await h.getFile()).text(); return out; });
+  const recName = Object.keys(onStick).find((n) => /^ChainIntegrate-recupero-[\w-]+-\d{4}-\d{2}-\d{2}\.json$/.test(n));
+  check(!!recName && /chiave di recupero dell'account ChainIntegrate/.test(onStick["LEGGIMI.txt"] || "") && (await page.textContent("#recMsg")).includes(recName),
+    "the recovery stick: the key is written on the stick chosen (with a LEGGIMI.txt), read back and checked");
+  recFile = path.join(OUT, "recovery.json"); fs.writeFileSync(recFile, onStick[recName]);
+  const recJson = JSON.parse(onStick[recName]), recInfo = K.readBackupInfo(recJson);
   recAddr = ethers.getAddress(recInfo.record.address);
   const recOp = UPRelay.check(sent.find((x) => x[0] === "relay")[1].payload, { signer: code, chainId: 42 });
   check(recInfo.purpose === "recovery" && recInfo.account.address === UP && recOp.ok && recOp.items[0].op === "addDevice" && recOp.items[0].address === recAddr && recOp.items[0].role === "admin" && recOp.items[0].name === "Chiavetta di recupero",
@@ -364,9 +376,14 @@ async function verify(page, file, pw) {
   devAnswer = { ...devAnswer, keys: [...devAnswer.keys, recAddr], devices: [...devAnswer.devices, { address: recAddr, name: "Chiavetta di recupero", role: "admin" }] };
   await page.reload(); await visible(page, "pRecovery");
   await page.waitForFunction(() => /Chiavetta di recupero creata il/.test(document.querySelector("#recState").textContent));
-  check(/ultimo controllo: mai/.test(await page.textContent("#recState")), "its state: created, never checked");
+  check(!/ultimo controllo: mai/.test(await page.textContent("#recState")), "its state: created, checked when written");
+  await page.evaluate(() => { window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle("empty", { create: true }); });
   await page.click("#recCheckBox summary");
-  await page.setInputFiles("#recCheckFile", recFile); await page.fill("#recCheckPw", RECPW); await page.click("#recCheckBtn");
+  await page.fill("#recCheckPw", RECPW); await page.click("#recCheckBtn");
+  await page.waitForFunction(() => /non c'è una chiave di recupero ChainIntegrate/.test(document.querySelector("#recMsg").textContent));
+  check(true, "checking a stick without the key: it says so");
+  await page.evaluate(STICK);
+  await page.click("#recCheckBtn");
   await page.waitForFunction(() => /si apre ed è una chiave del tuo account/.test(document.querySelector("#recMsg").textContent));
   check(!!(await page.evaluate(() => chrome.storage.local.get("account"))).account.recovery.checkedAt, "checking the stick: it opens and is a key of the account; the check is remembered");
   await page.evaluate(() => chrome.storage.local.get("account").then(({ account }) => chrome.storage.local.set({ account: { ...account, recovery: { ...account.recovery, checkedAt: "2026-01-01T10:00:00Z" } } })));
@@ -797,7 +814,11 @@ async function verify(page, file, pw) {
   check(true, "before the authorization the account is not found yet");
   // the recovery stick authorizes this new computer: its key signs, once, the addition of this computer's own key
   await page.click("#joinRecBox summary");
-  await page.setInputFiles("#joinRecFile", recFile); await page.fill("#joinRecPw", RECPW); await page.click("#joinRecBtn");
+  // the stick, on this other computer: the same file in a folder chosen in the system's window
+  await page.evaluate(async (text) => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("stick", { create: true });
+    const w = await (await d.getFileHandle("ChainIntegrate-recupero-rossi-srl-2026-12-20.json", { create: true })).createWritable(); await w.write(text); await w.close(); }, fs.readFileSync(recFile, "utf8"));
+  await page.evaluate(STICK);
+  await page.fill("#joinRecPw", RECPW); await page.click("#joinRecBtn");
   await visible(page, "sNeedBackup");
   const jr = joinSent[0], jrDigest = UPRelay.digest({ chainId: 42, keyManager: KM2, nonce: 3n, validity: BigInt(jr.validity), payload: jr.payload });
   const jrCheck = UPRelay.check(jr.payload, { signer: recAddr, chainId: 42 });

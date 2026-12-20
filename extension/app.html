@@ -236,11 +236,11 @@
     <details id="joinRecBox" style="margin-top:14px;">
       <summary data-i18n="joinRecTitle" style="cursor:pointer; font-weight:600;">Hai la chiavetta di recupero?</summary>
       <div class="note" style="margin-top:10px;" data-i18n-html="joinRecNote"></div>
-      <label for="joinRecFile" data-i18n="recFileLabel">Il file sulla chiavetta</label>
-      <input type="file" id="joinRecFile" accept="application/json,.json">
       <label for="joinRecPw" data-i18n="recPwShort">Password di recupero</label>
       <input type="password" id="joinRecPw" autocomplete="off">
       <button id="joinRecBtn" type="button" data-i18n="joinRecBtn">Autorizza con la chiavetta di recupero</button>
+      <details style="margin-top:8px;"><summary class="note" data-i18n="recFileAlt" style="cursor:pointer;">La chiavetta non compare? Scegli il file</summary>
+        <input type="file" id="joinRecFile" accept="application/json,.json"></details>
       <div class="msg" id="joinRecMsg"></div>
     </details>
   </div>
@@ -385,11 +385,12 @@
     </details>
     <details id="recCheckBox" style="margin-top:12px;">
       <summary data-i18n="recCheckTitle" style="cursor:pointer; font-weight:600;">Controlla la chiavetta di recupero</summary>
-      <label for="recCheckFile" data-i18n="recFileLabel">Il file sulla chiavetta</label>
-      <input type="file" id="recCheckFile" accept="application/json,.json">
+      <div class="note" style="margin-top:10px;" data-i18n="recCheckNote"></div>
       <label for="recCheckPw" data-i18n="recPwShort">Password di recupero</label>
       <input type="password" id="recCheckPw" autocomplete="off">
       <button id="recCheckBtn" class="secondary" type="button" data-i18n="recCheckBtn">Controlla</button>
+      <details style="margin-top:8px;"><summary class="note" data-i18n="recFileAlt" style="cursor:pointer;">La chiavetta non compare? Scegli il file</summary>
+        <input type="file" id="recCheckFile" accept="application/json,.json"></details>
     </details>
     <div class="msg" id="recMsg"></div>
   </div>

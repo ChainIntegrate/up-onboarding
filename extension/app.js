@@ -64,10 +64,18 @@
       devUpdated: (v) => `✅ Il computer ${v.name} è aggiornato: può usare tutti i servizi.`,
       devRoleAdmin: "<b>Amministratore</b>: può fare tutto, come questo computer, anche autorizzare e revocare altri computer.",
       devAddBtn: "Autorizza questo computer",
+      recPick: "Inserisci la chiavetta USB e, nella finestra che si apre, scegli la chiavetta (per esempio «Disco rimovibile E:»).",
+      recCheckNote: "Inserisci la chiavetta USB, scrivi la password di recupero e premi «Controlla»: nella finestra che si apre scegli la chiavetta.",
+      recFileAlt: "La chiavetta non compare? Scegli il file",
+      recPickCancelled: "Scelta della chiavetta annullata.",
+      recPickFailed: "❌ Non riesco a usare la cartella scelta: scegli la chiavetta USB (non una cartella del computer).",
+      recNoFile: "❌ Su questa chiavetta non c'è una chiave di recupero ChainIntegrate. È la chiavetta giusta?",
+      recWriteFailed: "❌ Non sono riuscito a scrivere sulla chiavetta (piena, protetta da scrittura o tolta?): il tuo account non è cambiato.",
+      recMadeStick: (v) => `✅ Chiavetta di recupero pronta: il file «${v.file}» è sulla chiavetta ed è stato riletto e verificato. Togli la chiavetta e conservala in un posto sicuro, lontano dalla password di recupero.`,
       recTitle: "Chiavetta di recupero",
       recHtml: "Una chiavetta USB con una <b>chiave di recupero</b> del tuo account, protetta da una password di recupero. Se perdi tutti i computer, su un computer nuovo la chiavetta autorizza il nuovo accesso. La chiave di recupero non resta su nessun computer: sta solo sulla chiavetta. Tieni la chiavetta in un posto sicuro e la password di recupero su un foglio, da un'altra parte.",
       recMakeTitle: "Crea la chiavetta di recupero",
-      recMakeNote: "Prepara una chiavetta USB. Il file che si scarica va copiato sulla chiavetta e poi cancellato dal computer (anche dai Download e dal cestino). La password di recupero deve essere diversa da quella del computer.",
+      recMakeNote: "Inserisci una chiavetta USB. Premendo il pulsante si apre una finestra: scegli la chiavetta, e l'estensione ci scrive la chiave di recupero e la ricontrolla. La password di recupero deve essere diversa da quella del computer.",
       recPwLabel: "Password di recupero (scrivila su un foglio da tenere lontano dalla chiavetta)",
       recPw2Label: "Ripeti la password di recupero",
       recMakeBtn: "Crea la chiavetta di recupero",
@@ -289,10 +297,18 @@
       devUpdated: (v) => `✅ The computer ${v.name} is up to date: it can use every service.`,
       devRoleAdmin: "<b>Administrator</b>: can do everything, like this computer, including authorizing and revoking other computers.",
       devAddBtn: "Authorize this computer",
+      recPick: "Insert the USB stick and, in the window that opens, choose the stick (for example \"Removable disk E:\").",
+      recCheckNote: "Insert the USB stick, type the recovery password and press \"Check\": in the window that opens choose the stick.",
+      recFileAlt: "The stick does not show? Choose the file",
+      recPickCancelled: "Choosing the stick cancelled.",
+      recPickFailed: "❌ The folder chosen cannot be used: choose the USB stick (not a folder of the computer).",
+      recNoFile: "❌ There is no ChainIntegrate recovery key on this stick. Is it the right stick?",
+      recWriteFailed: "❌ The stick could not be written (full, write-protected or removed?): your account did not change.",
+      recMadeStick: (v) => `✅ Recovery stick ready: the file "${v.file}" is on the stick and was read back and checked. Remove the stick and keep it in a safe place, away from the recovery password.`,
       recTitle: "Recovery stick",
       recHtml: "A USB stick with a <b>recovery key</b> of your account, protected by a recovery password. If you lose every computer, on a new computer the stick authorizes the new access. The recovery key stays on no computer: only on the stick. Keep the stick in a safe place, and the recovery password on paper, somewhere else.",
       recMakeTitle: "Create the recovery stick",
-      recMakeNote: "Have a USB stick ready. The file downloaded goes onto the stick and is then deleted from the computer (from Downloads and the bin too). The recovery password must differ from the computer's.",
+      recMakeNote: "Insert a USB stick. Pressing the button opens a window: choose the stick, and the extension writes the recovery key on it and checks it again. The recovery password must differ from the computer's.",
       recPwLabel: "Recovery password (write it on paper kept away from the stick)",
       recPw2Label: "Repeat the recovery password",
       recMakeBtn: "Create the recovery stick",
@@ -689,39 +705,83 @@
     $("recState").textContent = t("recState", { created: fmt(r.created), checked: r.checkedAt ? fmt(r.checkedAt) : t("recNever") }) + (old ? " " + t("recOld") : "");
     $("recState").className = "lead" + (old ? " line-warn" : "");
   }
+  // The USB stick, chosen by the client in the system's window (the File System Access API: the browser sees no device
+  // by itself). The key goes there as ChainIntegrate-recupero-<profile>-<date>.json, with a LEGGIMI.txt; read back
+  // and checked before the account changes. Where the window is not available: the file is downloaded (and chosen).
+  const STICK_FILE = /^ChainIntegrate-recupero[\w.-]*\.json$/i;
+  const shown = (key, v) => Object.assign(new Error(t(key, v)), { shown: true });
+  async function pickStick(write) {
+    if (typeof window.showDirectoryPicker !== "function") return null;
+    try { return await window.showDirectoryPicker({ id: "ci-recovery", mode: write ? "readwrite" : "read" }); }
+    catch (e) { throw shown(e && e.name === "AbortError" ? "recPickCancelled" : "recPickFailed"); }
+  }
+  // The recovery file: the file chosen by hand when there is one, else the newest on the stick chosen.
+  async function stickFile(input) {
+    if (input.files && input.files[0]) return readJsonFile(input);
+    const dir = await pickStick(false);
+    if (!dir) throw shown("recNoFile");
+    const names = [];
+    for await (const [name, h] of dir.entries()) if (h.kind === "file" && STICK_FILE.test(name)) names.push(name);
+    if (!names.length) throw shown("recNoFile");
+    names.sort();
+    try { return JSON.parse(await (await (await dir.getFileHandle(names[names.length - 1])).getFile()).text()); } catch (e) { throw shown("recNoFile"); }
+  }
+  const readme = (name) => `ChainIntegrate Account\r\n\r\nIT - Questa chiavetta contiene la chiave di recupero dell'account ChainIntegrate "${name}". Serve a rientrare nell'account da un computer nuovo, insieme alla password di recupero, che NON e' su questa chiavetta. Non cancellare e non modificare il file ChainIntegrate-recupero-....json. Conserva la chiavetta in un posto sicuro. Guida: https://account.chainintegrate.it/guida.html#chiavetta\r\n\r\nEN - This stick holds the recovery key of the ChainIntegrate account "${name}". It brings you back into the account from a new computer, with the recovery password, which is NOT on this stick. Do not delete or change the file ChainIntegrate-recupero-....json. Keep the stick in a safe place. Guide: https://account.chainintegrate.it/guida.html?lang=en#chiavetta\r\n`;
   $("recMakeBtn").addEventListener("click", async () => {
-    if (!(await guard("recMsg"))) return;
     const bad = newPassword("recPw", "recPw2");
     if (bad) { say("recMsg", bad, "line-err"); return; }
+    let dir = null;
+    say("recMsg", t("recPick"), "line-dim");
+    try { dir = await pickStick(true); } catch (e) { say("recMsg", explain(e), "line-err"); return; }
+    if (!(await guard("recMsg"))) return;
     busy(true, "recMsg");
-    let secret = null; const gen = K.generate();
+    let secret = null, written = null; const gen = K.generate();
     try {
       const record = await K.sealWithPassword(gen.privateKey, $("recPw").value);
+      const profile = (account.profileName || "account").replace(/[^a-z0-9-]/gi, "");
+      const name = `ChainIntegrate-recupero-${profile}-${new Date().toISOString().slice(0, 10)}.json`;
+      const json = JSON.stringify(K.backupFile(record, { name: t("recName"), account: { address: account.up, network: account.network || "lukso" }, purpose: "recovery" }), null, 1);
+      if (dir) {
+        // Written, then read back and opened: only a stick that holds a working key changes the account.
+        try {
+          for (const [n, text] of [[name, json], ["LEGGIMI.txt", readme(account.profileName || "")]]) {
+            const w = await (await dir.getFileHandle(n, { create: true })).createWritable(); await w.write(text); await w.close();
+          }
+          written = name;
+          const back = await (await (await dir.getFileHandle(name)).getFile()).text();
+          if (back !== json) throw new Error("read back");
+          K.wipe(await K.open(K.readBackupInfo(JSON.parse(back)).record, { password: $("recPw").value }));
+        } catch (e) { if (e && e.shown) throw e; throw shown("recWriteFailed"); }
+      }
       const unlock = account.record.method === "secret" ? { secret: (secret = await Passkey.secret(account.record.meta)) } : { password: $("recKeyPw").value };
       await K.withKey(account.record, unlock, async (sk) => {
         say("recMsg", t("updating"), "line-dim"); writing(true);
         try { const now = await readDevices(); await relaySend(sk, (chainId) => UPRelay.addDevice({ length: now.keys.length, address: gen.address, role: "admin", name: t("recName"), chainId })); }
         finally { writing(false); }
       });
-      const file = K.backupFile(record, { name: t("recName"), account: { address: account.up, network: account.network || "lukso" }, purpose: "recovery" });
-      download(JSON.stringify(file, null, 1), `chainintegrate-recovery-${(account.profileName || "account").replace(/[^a-z0-9-]/gi, "")}.json`);
-      await save({ ...account, recovery: { address: gen.address, created: new Date().toISOString(), checkedAt: null } });
+      written = null;
+      if (!dir) download(json, name);
+      await save({ ...account, recovery: { address: gen.address, created: new Date().toISOString(), checkedAt: dir ? new Date().toISOString() : null } });
       ["recPw", "recPw2", "recKeyPw"].forEach((id) => { $(id).value = ""; });
       $("recMakeBox").open = false;
       await refreshDevices(); await rememberDevices(); $("devChanges").hidden = true;
-      say("recMsg", t("recMade"), "line-ok");
-    } catch (e) { say("recMsg", explain(e), "line-err"); }
+      say("recMsg", dir ? t("recMadeStick", { file: name }) : t("recMade"), "line-ok");
+    } catch (e) {
+      // The account did not change: a file left on the stick would open no key of it.
+      if (dir && written) { try { await dir.removeEntry(written); } catch (x) { /* the stick was removed */ } }
+      say("recMsg", explain(e), "line-err");
+    }
     finally { K.wipe(gen.privateKey); if (secret) K.wipe(secret); busy(false); showRecovery(); }
   });
   $("recCheckBtn").addEventListener("click", async () => {
     busy(true, "recMsg");
     try {
-      const info = K.readBackupInfo(await readJsonFile($("recCheckFile")));
-      if (info.purpose !== "recovery") throw Object.assign(new Error(t("recNotRecovery")), { shown: true });
+      const info = K.readBackupInfo(await stickFile($("recCheckFile")));
+      if (info.purpose !== "recovery") throw shown("recNotRecovery");
       K.wipe(await K.open(info.record, { password: $("recCheckPw").value }));
       const address = ethers.getAddress(info.record.address);
       const now = await readDevices();
-      if (!now.keys.includes(address)) throw Object.assign(new Error(t("recNotOurs")), { shown: true });
+      if (!now.keys.includes(address)) throw shown("recNotOurs");
       // A stick made from another computer of the account: remembered here from now (its date: the file's).
       const r = account.recovery && account.recovery.address === address ? account.recovery : { address, created: info.created || new Date().toISOString() };
       await save({ ...account, recovery: { ...r, checkedAt: new Date().toISOString() } });
@@ -735,8 +795,8 @@
     busy(true, "joinRecMsg");
     let raw = null;
     try {
-      const info = K.readBackupInfo(await readJsonFile($("joinRecFile")));
-      if (info.purpose !== "recovery") throw Object.assign(new Error(t("recNotRecovery")), { shown: true });
+      const info = K.readBackupInfo(await stickFile($("joinRecFile")));
+      if (info.purpose !== "recovery") throw shown("recNotRecovery");
       raw = await K.open(info.record, { password: $("joinRecPw").value });
       const sk = new ethers.SigningKey(ethers.hexlify(raw)), signer = ethers.getAddress(info.record.address);
       const res = await fetch(CONFIG.lookup, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: signer }) }).catch(() => null);

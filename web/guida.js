@@ -165,14 +165,14 @@
           <ol>
             <li>Nella pagina dell'estensione, in <b>Chiavetta di recupero</b>, apri ${B("Crea la chiavetta di recupero")}.</li>
             <li>Scegli una <b>password di recupero</b>, diversa da quella del computer, e scrivila su un foglio da tenere <b>lontano dalla chiavetta</b>.</li>
-            <li>Premi ${B("Crea la chiavetta di recupero")}: l'account aggiunge la chiave di recupero tra i suoi dispositivi (ci vuole circa mezzo minuto) e si scarica un file.</li>
-            <li>Copia il file sulla chiavetta, poi cancellalo dal computer (anche dai Download e dal cestino).</li>
+            <li>Inserisci la chiavetta USB e premi ${B("Crea la chiavetta di recupero")}: nella finestra che si apre scegli la chiavetta (per esempio «Disco rimovibile E:»).</li>
+            <li>L'estensione scrive la chiave di recupero sulla chiavetta (con un file LEGGIMI), la rilegge e la controlla; poi l'account aggiunge la chiave di recupero tra i suoi dispositivi (circa mezzo minuto). Se la scrittura non riesce, l'account non cambia.</li>
           </ol>
-          <p><b>Controllarla</b>: ogni 6 mesi l'estensione ti ricorda di controllare la chiavetta (una chiavetta può guastarsi o perdersi). In ${B("Controlla la chiavetta di recupero")} scegli il file sulla chiavetta e scrivi la password di recupero.</p>
+          <p><b>Controllarla</b>: ogni 6 mesi l'estensione ti ricorda di controllare la chiavetta (una chiavetta può guastarsi o perdersi). In ${B("Controlla la chiavetta di recupero")} inserisci la chiavetta, scrivi la password di recupero, premi ${B("Controlla")} e scegli la chiavetta.</p>
           <p><b>Usarla</b>, quando non hai più un computer con l'account:</p>
           <ol>
             <li>Sul computer nuovo installa l'estensione e scegli ${B("Aggiungi questo computer a un account esistente")}: crea l'accesso e la copia di backup di questo computer (sezioni 3 e 7).</li>
-            <li>Nella schermata con il codice del computer apri <b>Hai la chiavetta di recupero?</b>, scegli il file sulla chiavetta, scrivi la password di recupero e premi ${B("Autorizza con la chiavetta di recupero")}.</li>
+            <li>Nella schermata con il codice del computer apri <b>Hai la chiavetta di recupero?</b>, inserisci la chiavetta, scrivi la password di recupero, premi ${B("Autorizza con la chiavetta di recupero")} e scegli la chiavetta.</li>
             <li>Il computer viene autorizzato come <b>amministratore</b> e l'account compare. Rimetti la chiavetta al suo posto e, in <b>I computer del tuo account</b>, revoca i computer persi.</li>
           </ol>
           <div class="warn">Chi ha la chiavetta <b>e</b> la password di recupero può entrare nel tuo account: tienile separate. Se perdi la chiavetta, revocala da un computer amministratore (in <b>I computer del tuo account</b> si chiama «Chiavetta di recupero») e creane una nuova.</div>` },
@@ -335,14 +335,14 @@
           <ol>
             <li>In the extension's page, in <b>Recovery stick</b>, open ${B("Create the recovery stick")}.</li>
             <li>Choose a <b>recovery password</b>, different from the computer's, and write it on paper kept <b>away from the stick</b>.</li>
-            <li>Press ${B("Create the recovery stick")}: the account adds the recovery key among its devices (about half a minute) and a file is downloaded.</li>
-            <li>Copy the file onto the stick, then delete it from the computer (from Downloads and the bin too).</li>
+            <li>Insert the USB stick and press ${B("Create the recovery stick")}: in the window that opens choose the stick (for example "Removable disk E:").</li>
+            <li>The extension writes the recovery key on the stick (with a LEGGIMI file), reads it back and checks it; then the account adds the recovery key among its devices (about half a minute). If writing fails, the account does not change.</li>
           </ol>
-          <p><b>Checking it</b>: every 6 months the extension reminds you to check the stick (a stick can fail or get lost). In ${B("Check the recovery stick")} choose the file on the stick and type the recovery password.</p>
+          <p><b>Checking it</b>: every 6 months the extension reminds you to check the stick (a stick can fail or get lost). In ${B("Check the recovery stick")} insert the stick, type the recovery password, press ${B("Check")} and choose the stick.</p>
           <p><b>Using it</b>, when you no longer have a computer with the account:</p>
           <ol>
             <li>On the new computer install the extension and choose ${B("Add this computer to an existing account")}: create this computer's access and backup copy (sections 3 and 7).</li>
-            <li>On the screen with the computer's code open <b>Do you have the recovery stick?</b>, choose the file on the stick, type the recovery password and press ${B("Authorize with the recovery stick")}.</li>
+            <li>On the screen with the computer's code open <b>Do you have the recovery stick?</b>, insert the stick, type the recovery password, press ${B("Authorize with the recovery stick")} and choose the stick.</li>
             <li>The computer is authorized as <b>administrator</b> and the account appears. Put the stick back in its place and, in <b>Your account's computers</b>, revoke the lost computers.</li>
           </ol>
           <div class="warn">Whoever has the stick <b>and</b> the recovery password can enter your account: keep them apart. If you lose the stick, revoke it from an administrator computer (in <b>Your account's computers</b> it is called "Recovery stick") and create a new one.</div>` },

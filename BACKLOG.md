@@ -86,6 +86,15 @@ and conversations that cite them stay readable.
 
 ## Release history
 
+### 0.6.8 (not yet released)
+
+The recovery stick written by the extension itself (asked 2026-12-20): "Create the recovery stick" opens the system's
+window to choose the USB stick (the File System Access API: the browser sees no device by itself), writes the key
+(`ChainIntegrate-recupero-<profile>-<date>.json`) and a `LEGGIMI.txt`, reads it back and opens it with the recovery
+password; only then the account changes (a failure removes the file and changes nothing). Checking and restoring
+choose the stick the same way and find the newest key on it; a file chosen by hand remains for when the stick does
+not show. 0.6.7 downloaded the file for the client to copy.
+
 ### 0.6.7 (released 2026-12-20)
 
 The recovery stick (asked 2026-12-20: a physical object to restore the account, a plain USB stick to keep the cost low;
