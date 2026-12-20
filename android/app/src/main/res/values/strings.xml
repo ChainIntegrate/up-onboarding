@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ChainIntegrate Account</string>
+    <string name="download_started">Scarico %1$s nella cartella Download / Downloading %1$s into Download</string>
+    <string name="download_saved">%1$s salvato nella cartella Download / %1$s saved in Download</string>
+    <string name="download_failed">Il file non è stato salvato / The file was not saved</string>
 </resources>

@@ -38,6 +38,12 @@ class SiteActivity : AppCompatActivity() {
     private val queued = mutableListOf<() -> Unit>()
     private var seq = 0
     private val pending = HashMap<Int, Pair<JavaScriptReplyProxy, Int>>() // engine's id -> (the site's channel, the site's id)
+    // A site's "choose a file": Android's file chooser, its answer back to the page.
+    private var chooserCallback: android.webkit.ValueCallback<Array<Uri>>? = null
+    private val chooser = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r ->
+        chooserCallback?.onReceiveValue(android.webkit.WebChromeClient.FileChooserParams.parseResult(r.resultCode, r.data))
+        chooserCallback = null
+    }
     // The signing window: one at a time; its answer goes back to the engine's "sign" call.
     private var signing: Pair<JavaScriptReplyProxy, Int>? = null
     private val signer = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r ->
@@ -110,6 +116,21 @@ class SiteActivity : AppCompatActivity() {
         }
         // EIP-6963's announcement, given to the provider at injection (one id per opening of the site).
         val info = JSONObject().put("uuid", UUID.randomUUID().toString()).put("name", "ChainIntegrate Account").put("rdns", "it.chainintegrate.account").put("icon", ICON)
+        site.webChromeClient = siteChrome()
+        // A file the site offers by a link (Content-Disposition, or a download link): Android's download manager, into
+        // Download, with the site's cookies. Files the page makes itself (blob: or data:) come through the provider.
+        site.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+            val u = Uri.parse(url)
+            if (u.scheme != "https" || originOf(u) !in origins) return@setDownloadListener
+            val name = safeName(android.webkit.URLUtil.guessFileName(url, contentDisposition, mimeType))
+            val req = android.app.DownloadManager.Request(u).setMimeType(mimeType).setTitle(name)
+                .addRequestHeader("User-Agent", userAgent)
+                .setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, name)
+            android.webkit.CookieManager.getInstance().getCookie(url)?.let { req.addRequestHeader("Cookie", it) }
+            (getSystemService(DOWNLOAD_SERVICE) as android.app.DownloadManager).enqueue(req)
+            toast(getString(R.string.download_started, name))
+        }
         val provider = assets.open("www/site-provider.js").bufferedReader().use { it.readText() }.replace("/*INFO*/null", info.toString())
         WebViewCompat.addDocumentStartJavaScript(site, provider, origins)
         WebViewCompat.addWebMessageListener(site, "ChainIntegrateAccountApp", origins) { _, message, sourceOrigin, isMainFrame, proxy ->
@@ -117,6 +138,7 @@ class SiteActivity : AppCompatActivity() {
             if (!isMainFrame || origin !in origins) return@addWebMessageListener
             val m = try { JSONObject(message.data ?: "") } catch (e: Exception) { return@addWebMessageListener }
             when (m.optString("kind")) {
+                "download" -> saveDownload(m.optString("name"), m.optString("type"), m.optString("data"))
                 "request" -> withEngine {
                     val n = ++seq
                     pending[n] = proxy to m.optInt("id")
@@ -141,6 +163,50 @@ class SiteActivity : AppCompatActivity() {
         private val ICON = "data:image/svg+xml;base64," + android.util.Base64.encodeToString(
             "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\"><rect width=\"48\" height=\"48\" rx=\"10\" fill=\"#0b5cad\"/><text x=\"24\" y=\"32\" font-family=\"sans-serif\" font-size=\"22\" font-weight=\"700\" fill=\"#fff\" text-anchor=\"middle\">CI</text></svg>".toByteArray(), android.util.Base64.NO_WRAP)
     }
+
+    // The site's own dialogs (alert, confirm, prompt, leaving the page), as the phone's, named by the site's host.
+    private fun siteChrome() = object : android.webkit.WebChromeClient() {
+        private fun dialog(view: WebView) = androidx.appcompat.app.AlertDialog.Builder(this@SiteActivity).setTitle(Uri.parse(view.url ?: "").host ?: "")
+        override fun onJsAlert(view: WebView, url: String?, message: String?, result: android.webkit.JsResult): Boolean {
+            dialog(view).setMessage(message ?: "").setPositiveButton(android.R.string.ok) { _, _ -> result.confirm() }.setOnCancelListener { result.confirm() }.show(); return true
+        }
+        override fun onJsConfirm(view: WebView, url: String?, message: String?, result: android.webkit.JsResult): Boolean {
+            dialog(view).setMessage(message ?: "").setPositiveButton(android.R.string.ok) { _, _ -> result.confirm() }
+                .setNegativeButton(android.R.string.cancel) { _, _ -> result.cancel() }.setOnCancelListener { result.cancel() }.show(); return true
+        }
+        override fun onJsPrompt(view: WebView, url: String?, message: String?, defaultValue: String?, result: android.webkit.JsPromptResult): Boolean {
+            val input = android.widget.EditText(this@SiteActivity).apply { setText(defaultValue ?: "") }
+            dialog(view).setMessage(message ?: "").setView(input).setPositiveButton(android.R.string.ok) { _, _ -> result.confirm(input.text.toString()) }
+                .setNegativeButton(android.R.string.cancel) { _, _ -> result.cancel() }.setOnCancelListener { result.cancel() }.show(); return true
+        }
+        override fun onJsBeforeUnload(view: WebView, url: String?, message: String?, result: android.webkit.JsResult): Boolean = onJsConfirm(view, url, message, result)
+        override fun onShowFileChooser(view: WebView, callback: android.webkit.ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
+            chooserCallback?.onReceiveValue(null)
+            chooserCallback = callback
+            return try { chooser.launch(params.createIntent()); true } catch (e: Exception) { chooserCallback = null; callback.onReceiveValue(null); false }
+        }
+    }
+
+    // A file the page made itself (a CSV, a PDF: a blob: or data: link with a download name), sent by the provider as
+    // base64: saved into Download (MediaStore, no permission), at most 20 MB.
+    private fun saveDownload(name: String, type: String, data: String) {
+        val bytes = try { android.util.Base64.decode(data, android.util.Base64.DEFAULT) } catch (e: Exception) { return }
+        if (bytes.isEmpty() || bytes.size > 20 * 1024 * 1024) return
+        val file = safeName(name)
+        bridge.io.execute {
+            try {
+                val values = android.content.ContentValues().apply {
+                    put(android.provider.MediaStore.Downloads.DISPLAY_NAME, file)
+                    put(android.provider.MediaStore.Downloads.MIME_TYPE, if (Regex("^[a-z]+/[\\w.+-]+$").matches(type)) type else "application/octet-stream")
+                }
+                val uri = contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: throw IllegalStateException()
+                contentResolver.openOutputStream(uri)!!.use { it.write(bytes) }
+                runOnUiThread { toast(getString(R.string.download_saved, file)) }
+            } catch (e: Exception) { runOnUiThread { toast(getString(R.string.download_failed)) } }
+        }
+    }
+    private fun safeName(n: String) = n.replace(Regex("[^\\w. ()-]"), "_").trim().take(100).ifEmpty { "download" }
+    private fun toast(s: String) = android.widget.Toast.makeText(this, s, android.widget.Toast.LENGTH_LONG).show()
 
     private fun withEngine(f: () -> Unit) { if (engineReady) f() else queued.add(f) }
     private fun originOf(u: Uri) = "${u.scheme}://${u.host}" + (if (u.port != -1) ":${u.port}" else "")

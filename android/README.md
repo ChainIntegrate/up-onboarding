@@ -165,6 +165,11 @@ Android's "unknown sources" permission for the browser is asked once; the guide 
   (`assets/www/engine.html`, `engine.js`: `shared/catalog.js`, the extension's rules), an invisible page of the
   app's own origin. Connecting a site asks the owner natively. Signatures and operations: checked against the
   catalog, then the signing window.
+- In a project's site (0.1.7): the site's dialogs (`alert`, `confirm`, `prompt`, leaving the page) as the phone's,
+  named by the site's host; "choose a file" opens Android's file chooser; downloads go into the phone's Download
+  folder: a file the site offers by a link through Android's download manager (with the site's cookies), a file the
+  page makes itself (a `blob:` or `data:` link with a download name, such as GasTrace's CSV) sent by the provider to
+  the app and saved with MediaStore (no permission; at most 20 MB).
 - `app/src/main/java/.../SignerActivity.kt` and `assets/www/signer.html`, `signer.js` (0.1.4): the signing window, as the
   extension's confirmation window (`confirm.js`) and UP Wallet's `SignerActivity`: a screen of its own over the site,
   only the app's page; the request described again from the catalog with the extension's words, checked on the

@@ -255,6 +255,14 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
     check(found && found.ms < 100 && found.name === "ChainIntegrate Account", "site: the provider is announced at once, as the projects' pages look for it (" + (found && found.ms) + " ms)");
     const cid = await g.evaluate(() => new Promise((res) => { window.addEventListener("eip6963:announceProvider", (ev) => ev.detail.provider.request({ method: "eth_chainId" }).then(res)); window.dispatchEvent(new Event("eip6963:requestProvider")); }));
     check(cid === "0x2a" && !(await g.evaluate(() => "ethereum" in window || "lukso" in window)), "site: its requests go through the app's channel; nothing set as window.ethereum or window.lukso");
+    // a file the page makes itself (GasTrace's "Download data": a CSV from a blob: link): sent to the app to save
+    await g.evaluate(() => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["id;nome\n1;Rossi"], { type: "text/csv" })); a.download = "clienti.csv"; a.click(); });
+    await g.waitForFunction(() => window.ChainIntegrateAccountApp.sent.some((m) => m.kind === "download"));
+    const dl = await g.evaluate(() => window.ChainIntegrateAccountApp.sent.find((m) => m.kind === "download"));
+    check(dl.name === "clienti.csv" && dl.type === "text/csv" && Buffer.from(dl.data, "base64").toString() === "id;nome\n1;Rossi", "site: a file the page makes (blob: link with a download name) goes to the app, to be saved in Download");
+    const before = await g.evaluate(() => window.ChainIntegrateAccountApp.sent.length);
+    await g.evaluate(() => { const a = document.createElement("a"); a.href = "#sezione"; a.click(); });
+    check((await g.evaluate(() => window.ChainIntegrateAccountApp.sent.length)) === before, "site: an ordinary link is left to the page");
     await pctx.close();
   }
 

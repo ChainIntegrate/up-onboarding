@@ -46,4 +46,23 @@
   };
   window.addEventListener("eip6963:requestProvider", announce);
   announce();
+
+  // Files the page makes itself (a CSV, a PDF: a link to a blob: or data: URL with a download name): a WebView cannot
+  // save them, so they go to the app, which saves them into the phone's Download folder (SiteActivity.saveDownload).
+  function saveLink(a) {
+    const href = a && a.href, name = a && a.getAttribute && a.getAttribute("download");
+    if (name === null || name === undefined || typeof href !== "string" || !/^(blob|data):/.test(href)) return false;
+    fetch(href).then((r) => r.blob()).then((b) => new Promise((resolve) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve({ type: b.type || "application/octet-stream", data: String(fr.result).split(",")[1] || "" });
+      fr.readAsDataURL(b);
+    })).then((f) => port.postMessage(JSON.stringify({ kind: "download", name: name || "download", type: f.type, data: f.data }))).catch(() => {});
+    return true;
+  }
+  const click = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () { if (!saveLink(this)) return click.call(this); };
+  document.addEventListener("click", (ev) => {
+    const a = ev.target && ev.target.closest ? ev.target.closest("a[download]") : null;
+    if (a && saveLink(a)) ev.preventDefault();
+  }, true);
 })();
