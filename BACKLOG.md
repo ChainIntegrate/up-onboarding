@@ -65,6 +65,13 @@ and conversations that cite them stay readable.
     F01's rating (maintainer's view, 2026-11-20): it needs a compromised or faulty admin page plus a real
     administrator confirmation; such a page already holds the data password (X-03), and every change stays in the
     register's history and can be corrected. The fix is the same small one as N-01.
+20. **The first external tester's suggestions** (from 2026-12-20; noted only, each to be decided and made with the
+    maintainer's consent):
+    - **T-01** (guide, install page): the install steps name a folder (`%LOCALAPPDATA%\ChainIntegrate` on Windows,
+      `Library / Application Support / ChainIntegrate` on a Mac), but where it ends up depends on how the computer is
+      set up. Give no path we cannot be sure of; keep only the rule (a folder that stays and is not synced with
+      OneDrive, iCloud or Dropbox). The same text is in `web/guida.js` (sections in Italian and English),
+      `web/account.js` (`installHow`, both languages) and `extension/README.md`.
 
 ## Decisions after 0.6.2
 
