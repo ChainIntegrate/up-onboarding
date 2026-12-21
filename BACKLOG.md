@@ -104,7 +104,7 @@ and conversations that cite them stay readable.
 - After the approval: moving the clients' copies to the store (remove, install, restore from the backup), the guide
   and the install page pointing to the store.
 
-Android app 0.1.9 (not yet released): Google Play.
+Android app 0.1.9 (released 2026-12-21): Google Play.
 - The release has the App Bundle too (`chainintegrate-account-<v>.aab`, `bundleRelease`), signed with the release key
   (Play's upload key; Play App Signing with the same key through PEPK, so Play's updates install over the APK from
   the site); the workflow checks the bundle's certificate is the APK's; both in SHA256SUMS.
