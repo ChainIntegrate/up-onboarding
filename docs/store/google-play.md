@@ -77,12 +77,15 @@ the extension to link the phone the first time.
 
 - **Informativa privacy**: l'URL sopra.
 - **Annunci**: No.
-- **Accesso all'app**: "Tutte le funzionalità o alcune sono limitate", con queste istruzioni:
+- **Dettagli di accesso** ("Accesso all'app"): **Sì** (QR, biometria, un altro dispositivo). Istruzioni (in inglese,
+  meno di 500 caratteri), senza nome utente né password:
 
   ```
-  The app is the phone companion of a ChainIntegrate account: it is linked to an account by scanning a QR code shown by the ChainIntegrate Account browser extension on a computer where the account is open. Without an account, the first screens can be tried (creating the phone's key, protected by the screen lock, and the linking screen). ChainIntegrate can link a test account to a reviewer's device on request: write to info@chainintegrate.it.
+  No login needed. On a computer, open https://account.chainintegrate.it/demo.html : it shows a QR code for a demo account. In the app, press "Create this phone's key" (confirm with the screen lock), then "Scan the QR" and scan that code. After about a minute the app opens the demo account: its home, the projects' sites and the confirmation window. The code renews itself; the page can be opened any time.
   ```
 
+  La pagina e la conferma automatica: `tools/creator/README.md`, "The demo account". L'account dimostrativo non
+  contiene nulla di valore; i telefoni collegati sono accessi, tolti dopo 30 giorni.
 - **Classificazione dei contenuti**: questionario; categoria "Utilità, produttività, comunicazione o altro"; tutte le
   risposte No (nessuna violenza, contenuto per adulti, gioco d'azzardo, acquisti digitali, contenuti degli utenti
   condivisi tra utenti).

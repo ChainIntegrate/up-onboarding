@@ -97,6 +97,12 @@ function loadConfig() {
     siteUrl: String(c.siteUrl || "https://account.chainintegrate.it/").replace(/\/*$/, "/"),
     warmGateways: Array.isArray(c.warmGateways) ? c.warmGateways.map(String) : ["https://api.universalprofile.cloud/ipfs/"],
     backupDir: abs(c.backupDir || "/var/backups/up-onboarding"), backupKeep: Number(c.backupKeep ?? 30),
+    // The demo account for Google's reviewers (docs/store/google-play.md, "Dettagli di accesso"): web/demo.html shows
+    // a pairing QR for it, and the service itself confirms the phone that answers, with that account's own
+    // administrator key (keyFile, on the server only), as an access, never an administrator; at most maxPhones,
+    // each removed after `days`; opsPerDay operations a day on that account. Absent: the page is off.
+    demo: c.demo && ethers.isAddress(c.demo.account) && c.demo.keyFile ? { account: ethers.getAddress(c.demo.account), keyFile: abs(c.demo.keyFile),
+      maxPhones: Number(c.demo.maxPhones ?? 10), days: Number(c.demo.days ?? 30), opsPerDay: Number(c.demo.opsPerDay ?? 30) } : null,
     explorerApi: String(c.explorerApi || (c.network === "lukso" ? "https://explorer.execution.mainnet.lukso.network/api/v2" : "https://explorer.execution.testnet.lukso.network/api/v2")).replace(/\/+$/, ""),
   };
 }
@@ -442,7 +448,8 @@ function makeService(cfg) {
   const inFlight = new Map();
   function reserve(account, kind) {
     const t = store.relayTodayFor(account), f = inFlight.get(account) || { relayed: 0, pins: 0 };
-    if (t.relayed + f.relayed >= cfg.maxRelayPerAccountPerDay) throw new HttpError(429, "daily_limit", { reason: "account" });
+    const max = cfg.demo && account === cfg.demo.account ? Math.min(cfg.demo.opsPerDay, cfg.maxRelayPerAccountPerDay) : cfg.maxRelayPerAccountPerDay;
+    if (t.relayed + f.relayed >= max) throw new HttpError(429, "daily_limit", { reason: "account" });
     if (kind === "pin" && t.pins + f.pins >= cfg.maxPinsPerAccountPerDay) throw new HttpError(429, "daily_limit", { reason: "account_pins" });
     f.relayed++; if (kind === "pin") f.pins++;
     inFlight.set(account, f);
@@ -869,8 +876,66 @@ function makeService(cfg) {
     list.push(now); map.set(ip, list);
   };
   const sha = (s) => crypto.createHash("sha256").update(String(s)).digest();
+
+  // ---- the demo account (cfg.demo): its phones authorized and removed by the service with the account's own
+  // administrator key, through this service's relay (the same checks as a client's operation). One at a time.
+  const demoWallet = cfg.demo ? new ethers.Wallet(secret(cfg.demo.keyFile)) : null;
+  const recentDemo = new Map();
+  let demoChain = Promise.resolve();
+  const demoFile = () => path.join(cfg.dataDir, "demo-phones.json");
+  const demoPhones = () => { try { return JSON.parse(fs.readFileSync(demoFile(), "utf8")); } catch (e) { return []; } };
+  const saveDemoPhones = (list) => fs.writeFileSync(demoFile(), JSON.stringify(list, null, 1), { mode: 0o600 });
+  async function demoRelay(payload) {
+    const n = await handleRelayNonce({ account: cfg.demo.account, signer: demoWallet.address }, "demo");
+    const validity = UPRelay.validity(0, n.time + 600);
+    const digest = UPRelay.digest({ chainId: cfg.chainId, keyManager: n.keyManager, nonce: BigInt(n.nonce), validity, payload });
+    return handleRelay({ account: cfg.demo.account, nonce: n.nonce, validity: validity.toString(), payload, signature: demoWallet.signingKey.sign(digest).serialized }, "demo");
+  }
+  // The demo's phones past `days`, and the oldest beyond maxPhones (room kept for `adding` more), removed.
+  async function demoPrune(adding) {
+    let phones = demoPhones();
+    const now = Date.now();
+    for (;;) {
+      const list = await readControllers(cfg.demo.account);
+      const on = phones.filter((x) => list.some((c) => c.address === x.address && roleOf(c.perms) === "access"));
+      if (on.length !== phones.length) { phones = on; saveDemoPhones(phones); }
+      const old = phones.slice().sort((a, b) => a.at.localeCompare(b.at));
+      const drop = old.find((x) => now - Date.parse(x.at) > cfg.demo.days * 86400000) || (old.length + adding > cfg.demo.maxPhones ? old[0] : null);
+      if (!drop) return list;
+      await demoRelay(UPRelay.removeDevice({ list: list.map((c) => c.address), address: drop.address }));
+      phones = phones.filter((x) => x.address !== drop.address); saveDemoPhones(phones);
+      console.log(`demo: phone ${drop.address} removed`);
+    }
+  }
+  function demoLink(p) {
+    demoChain = demoChain.then(async () => {
+      try {
+        const list = await demoPrune(1);
+        if (!list.some((c) => c.address === p.address)) {
+          const name = "Reviewer phone " + new Date().toISOString().slice(0, 10);
+          await demoRelay(UPRelay.addDevice({ length: list.length, address: p.address, role: "access", name, chainId: cfg.chainId }));
+          saveDemoPhones([...demoPhones().filter((x) => x.address !== p.address), { address: p.address, at: new Date().toISOString() }]);
+        }
+        p.state = "linked";
+        console.log(`demo: phone ${p.address} linked`);
+      } catch (e) { p.state = "failed"; console.error("demo: linking failed:", e.code || e.message); }
+    });
+  }
+  if (cfg.demo) setInterval(() => { demoChain = demoChain.then(() => demoPrune(0)).catch((e) => console.error("demo: prune:", e.code || e.message)); }, 6 * 3600000).unref();
+
   async function handlePair(body, ip) {
     const op = body && body.op;
+    // The demo account's pairing (web/demo.html): anyone with the page's link may open one; the phone that answers
+    // it is confirmed by the service (demoLink), not by an extension.
+    if (op === "demo") {
+      if (!cfg.demo || !demoWallet) throw new HttpError(404, "demo_off");
+      limitIn(recentDemo, ip, 6);
+      const now = Date.now(), live = [...pairs.values()].filter((p) => p.expires > now);
+      if (live.length >= 500 || live.filter((p) => p.demo).length >= 20) throw new HttpError(503, "unavailable");
+      const id = "0x" + crypto.randomBytes(32).toString("hex"), token = crypto.randomBytes(32).toString("hex");
+      pairs.set(id, { account: cfg.demo.account, token: sha(token), expires: now + UPPair.TTL_MS, address: null, demo: true, state: "waiting" });
+      return { id, token, account: cfg.demo.account, link: UPPair.link({ base: cfg.siteUrl, id, account: cfg.demo.account }), expires: new Date(now + UPPair.TTL_MS).toISOString() };
+    }
     if (op === "open") {
       limitIn(recentPairs, ip, 10);
       const { account } = await knownAccount(body);
@@ -893,11 +958,13 @@ function makeService(cfg) {
       if (signer !== address) throw new HttpError(400, "bad_signature");
       if (p.address) throw new HttpError(409, "pair_used");
       p.address = address;
+      if (p.demo) { p.state = "linking"; p.expires = Math.max(p.expires, Date.now() + 10 * 60000); demoLink(p); }
       return { account: p.account, expires: new Date(p.expires).toISOString() };
     }
     if (op === "wait") {
       limitIn(recentPairWaits, ip, 60);
       if (typeof body.token !== "string" || !/^[0-9a-f]{64}$/.test(body.token) || !crypto.timingSafeEqual(sha(body.token), p.token)) throw new HttpError(404, "pair_unknown");
+      if (p.demo) return { state: p.state, expires: new Date(p.expires).toISOString() };
       return p.address ? { state: "answered", address: p.address } : { state: "waiting", expires: new Date(p.expires).toISOString() };
     }
     throw new HttpError(400, "bad_request", { problems: ["op"] });
@@ -1015,6 +1082,17 @@ async function main() {
   const cfg = loadConfig();
   const store = new Store(cfg.dataDir);
   if (cmd === "serve") return serve(cfg);
+  if (cmd === "demo-key") {
+    // The demo account's administrator key for the service (cfg.demo.keyFile): made here, never shown; its address
+    // is added to the demo account as an administrator computer from the extension ("Add a computer", its code).
+    const out = opt("out", null);
+    if (!out) { console.error("--out <file>"); process.exit(2); }
+    if (fs.existsSync(out)) { console.error(`${out} exists: not overwritten`); process.exit(1); }
+    const w = ethers.Wallet.createRandom();
+    fs.writeFileSync(out, w.privateKey + "\n", { mode: 0o600 });
+    console.log(w.address);
+    return;
+  }
   if (cmd === "invite") {
     // --projects cartrace,gas-cylinders: the projects the account will see (all of them when left out).
     const ids = UPCatalog.PROJECTS.map((p) => p.id), wanted = opt("projects", null);

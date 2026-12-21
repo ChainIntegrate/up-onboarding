@@ -13,7 +13,7 @@ ChainIntegrate have **no key and no permission** on the accounts: they belong to
 | | |
 |---|---|
 | `GET /api/health` | `{ ok, network, extension: { version, download }, android: { version, download, sha256 } \| null }`: the network, the latest released extension and Android app (`web/android/latest.txt` and `web/android/<version>/SHA256SUMS`, null before the first release) |
-| `POST /api/pair { op, … }` | adding a phone with a QR (`shared/pair.js`, [android/README.md](../../android/README.md)): `open { account }` (an account of this service) → `{ id, token, expires }`; `answer { id, address, signature }` (the phone, signing `UPPair.answerMessage` with its key; once) → `{ account }`; `wait { id, token }` → `{ state: "waiting" }` or `{ state: "answered", address }`. Valid 5 minutes, at most 3 open per account; in memory only, nothing written or logged; 10 opens/answers and 60 waits per minute per address |
+| `POST /api/pair { op, … }` | adding a phone with a QR (`shared/pair.js`, [android/README.md](../../android/README.md)): `open { account }` (an account of this service) → `{ id, token, expires }`; `answer { id, address, signature }` (the phone, signing `UPPair.answerMessage` with its key; once) → `{ account }`; `wait { id, token }` → `{ state: "waiting" }` or `{ state: "answered", address }`. Valid 5 minutes, at most 3 open per account; in memory only, nothing written or logged; 10 opens/answers and 60 waits per minute per address. `demo {}` (with `demo` configured, else 404 `demo_off`; 6 a minute per address, 20 open at once) → `{ id, token, account, link }` for the demo account: the phone that answers it is authorized by the service (see "The demo account"), and `wait` answers `{ state: "waiting" | "linking" | "linked" | "failed" }` |
 | `POST /api/create` | a new account (below) |
 | `POST /api/lookup { address }` | the account a key controls today, among the accounts this service created, read on the network (a key authorized later is found, a revoked one is not); 10 per minute per address |
 | `POST /api/account/check { address }` | for a project's server only (`Authorization: Bearer <key>`, one key per server in `projectKeysFile`, compared in constant time): `{ account, network }`, whether this service created that account (the account's address, not a key's), and for one of its accounts `projects`, the projects ChainIntegrate assigned to it (null: all), for a project's server to refuse an account that does not have it. CarTrace's `/api/` serves ChainIntegrate Accounts only through it. Without a valid key 401; with no keys configured 404; nothing logged |
@@ -122,10 +122,29 @@ their owner: `sudo -u up-onboarding CREATOR_CONFIG=/etc/up-onboarding/config.jso
 | `operators`, `maxInvitesPerDay` | the addresses (ChainIntegrate's accounts or keys) that may use the invitations page, and how many codes it may make a day (none: the page is off; 20) |
 | `warmGateways` | public IPFS gateways asked for a new profile and picture before the value is written on the account, so LUKSO's indexer (Universal Everything) finds them at once (`["https://api.universalprofile.cloud/ipfs/"]`) |
 | `backupDir`, `backupKeep` | where `creator.js backup` keeps its dated copies of the data folder, and how many (`/var/backups/up-onboarding`, 30) |
+| `demo` | optional, the demo account for Google's reviewers: `{ "account": "0x…", "keyFile": "/var/lib/up-onboarding/demo-key", "maxPhones": 10, "days": 30, "opsPerDay": 30 }`. `web/demo.html` shows a pairing QR for it (`/api/pair`, op `demo`); the phone that answers is authorized by the service itself with the demo account's own administrator key (`keyFile`, made by `creator.js demo-key --out <file>`, mode 600; that key is an administrator of the demo account only), as an access, never an administrator; at most `maxPhones` (the oldest removed), each removed after `days`; `opsPerDay` operations a day on that account. Absent: the page answers "not available" |
 | `explorerApi` | LUKSO's explorer (Blockscout API v2), read only by `creator.js rebuild` (the mainnet or testnet explorer by `network`) |
 
 A creation costs about 0.01 LYX with the profile on IPFS. Installation: [../../DEPLOY.md](../../DEPLOY.md).
 Tests: `npm run test:creator` (a local chain with LUKSO's contracts, the IPFS API answered locally).
+
+## The demo account (Google's reviewers)
+
+Google Play's reviewers must reach every part of the app without contacting us; the app links to an account with a
+QR shown by the extension. The demo account is a client's account like any other (made with an invitation, projects:
+one with test data), holding nothing of value; `https://account.chainintegrate.it/demo.html` shows a pairing QR for
+it, and the service confirms the phone itself. To set it up:
+
+1. Make the demo account: an invitation (one project), created in an extension of its own (a separate Chrome
+   profile), with its backup copy kept like a client's.
+2. On the server, the demo account's administrator key for the service, written in the data folder (kept by the
+   nightly backup, readable by the service only):
+   `sudo -u up-onboarding CREATOR_CONFIG=/etc/up-onboarding/config.json node creator.js demo-key --out /var/lib/up-onboarding/demo-key`
+   prints its address.
+3. In the demo account's extension, "Add a computer": that address as the code, role **administrator**, name
+   "Service (demo)".
+4. In the configuration, `"demo": { "account": "<the demo account's address>", "keyFile": "/var/lib/up-onboarding/demo-key" }`,
+   then `sudo systemctl restart up-onboarding-creator`. Removing `demo` (and restarting) switches the page off.
 
 ## Backup and recovery
 

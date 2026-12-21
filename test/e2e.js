@@ -175,6 +175,32 @@ const idle = (page, timeout = 60000) => page.waitForFunction(() => !document.get
     }
 
     // ---- the invitations page (ChainIntegrate only): sign in with a wallet, make an invitation and its message,
+    // ---- the demo account's page for Google's reviewers (web/demo.html); the service answered here (test/creator.js)
+    {
+      const dg = await browser.newPage();
+      dg.on("pageerror", (e) => check(false, "demo page error: " + e.message));
+      const DEMO = "0xC335aFd1d95fA790DE419e9BCe482d9B8BC1D773", DID = "0x" + "5a".repeat(32);
+      let waits = 0, off = false;
+      await dg.route(`http://127.0.0.1:${PORT}/api/pair`, (r) => {
+        const b = JSON.parse(r.request().postData());
+        const ok = (x) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(x) });
+        if (b.op === "demo") return off ? r.fulfill({ status: 404, contentType: "application/json", body: '{"error":"demo_off"}' })
+          : ok({ id: DID, token: "ab".repeat(32), account: DEMO, link: `https://account.chainintegrate.it/telefono#pair=${DID}&account=${DEMO}`, expires: new Date(Date.now() + 300000).toISOString() });
+        if (b.op === "wait") { waits++; return ok({ state: waits < 2 ? "waiting" : waits < 3 ? "linking" : "linked" }); }
+      });
+      await dg.goto(`http://127.0.0.1:${PORT}/demo.html`);
+      await dg.waitForSelector("#qr:not([hidden])");
+      check(/demo account/.test(await dg.textContent("h1")) && (await dg.locator("#steps li").count()) === 4 && (await dg.getAttribute("#qr", "src")).startsWith("data:image/gif") && /telefono#pair=/.test(await dg.getAttribute("#qr", "alt")),
+        "demo page: in English, the steps and a fresh pairing QR of the demo account");
+      await dg.waitForFunction(() => /Done: the phone is in the demo account/.test(document.querySelector("#state").textContent), null, { timeout: 20000 });
+      check(await dg.isHidden("#qr") && await dg.isVisible("#again"), "demo page: the phone linked by the service is shown, the code gone");
+      await dg.click("#langToggle");
+      check(/account dimostrativo/.test(await dg.textContent("h1")) && /Fatto/.test(await dg.textContent("#state")), "demo page: in Italian too");
+      off = true; await dg.click("#again");
+      await dg.waitForFunction(() => /non è disponibile/.test(document.querySelector("#state").textContent));
+      check(await dg.isHidden("#qr"), "demo page: switched off in the service, it says so");
+      await dg.close();
+    }
     // list and revoke; the account service answered here (its own checks: test/creator.js)
     {
       const opw = ethers.Wallet.createRandom();

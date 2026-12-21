@@ -619,6 +619,48 @@ async function waitFor(url, body) {
         check(acs.status === 200 && acs.body.operator === created && /"key":"/.test(fs.readFileSync(path.join(dir, "data", "admin.jsonl"), "utf8").split("\n").filter(Boolean).pop()),
           "invitations: any key the operator's account accepts (SIGN) signs in, recorded with the key that signed");
       } finally { svc2.kill(); }
+      // ---- the demo account for Google's reviewers (web/demo.html): a pairing anyone may open, the phone that
+      // answers confirmed by the service with the account's own administrator key, as an access; at most maxPhones.
+      const today = new Date().toISOString().slice(0, 10);
+      const doneToday = (fs.existsSync(path.join(dir, "data", "relay.jsonl")) ? fs.readFileSync(path.join(dir, "data", "relay.jsonl"), "utf8") : "").split("\n").filter((l) => l.includes(`"at":"${today}`) && l.includes(`"account":"${created}"`)).length;
+      fs.writeFileSync(path.join(dir, "demo-key"), admin.privateKey + "\n", { mode: 0o600 });
+      check(/demo-key exists: not overwritten/.test((() => { try { cli("demo-key", "--out", path.join(dir, "demo-key")); return ""; } catch (e) { return String(e.stderr); } })()), "demo: the key command never overwrites a key");
+      const made = cli("demo-key", "--out", path.join(dir, "demo-key-new"));
+      check(ethers.isAddress(made) && new ethers.Wallet(fs.readFileSync(path.join(dir, "demo-key-new"), "utf8").trim()).address === made && (fs.statSync(path.join(dir, "demo-key-new")).mode & 0o077) === 0,
+        "demo: the key command makes a key readable by the service only and prints its address (for \"Add a computer\")");
+      const DP = PORT + 6;
+      fs.writeFileSync(path.join(dir, "config-demo.json"), JSON.stringify({ ...config, port: DP, maxRelayPerDay: 500, demo: { account: created, keyFile: "demo-key", maxPhones: 2, opsPerDay: doneToday + 4 } }));
+      const svc3 = spawn(process.execPath, [CREATOR, "serve"], { env: { ...env, CREATOR_CONFIG: path.join(dir, "config-demo.json") }, stdio: "ignore" });
+      try {
+        await waitFor(`http://127.0.0.1:${DP}/api/health`);
+        const dpair = async (body, ip = "10.8.8.8") => { const x = await fetch(`http://127.0.0.1:${DP}/api/pair`, { method: "POST", headers: { "content-type": "application/json", "x-real-ip": ip }, body: JSON.stringify(body) }); return { status: x.status, body: await x.json() }; };
+        check((await pairApi({ op: "demo" })).status === 404, "demo: off without its configuration");
+        const keysOf = async () => (await readP(admin.address)).keys;
+        const linkPhone = async (ip) => {
+          const ph = ethers.Wallet.createRandom();
+          const o = await dpair({ op: "demo" }, ip);
+          const parsed = UPPair.parse(o.body.link || "");
+          const a = await dpair({ op: "answer", id: o.body.id, address: ph.address, signature: await ph.signMessage(UPPair.answerMessage(o.body.id, ph.address)) }, ip);
+          let w = { body: {} };
+          for (let i = 0; i < 120 && !["linked", "failed"].includes(w.body.state); i++) { await sleep(250); w = await dpair({ op: "wait", id: o.body.id, token: o.body.token }, ip); }
+          return { ph, o, parsed, a, state: w.body.state };
+        };
+        const p1 = await linkPhone("10.8.8.1");
+        const list1 = await keysOf();
+        check(p1.o.status === 200 && p1.parsed && p1.parsed.account === created && p1.a.status === 200 && p1.state === "linked" && list1.includes(p1.ph.address),
+          "demo: a phone that answers the demo's pairing is authorized on the demo account by the service itself" + ` [${p1.state}]`);
+        const dev1 = (await readP(admin.address)).devices.find((d) => d.address === p1.ph.address);
+        check(dev1 && dev1.role === "access" && /^Reviewer phone /.test(dev1.name) && (await lookDev(p1.ph.address)).body.up === created, "demo: … as an access (never an administrator), named, and the app finds the account");
+        const p2 = await linkPhone("10.8.8.2");
+        const p3 = await linkPhone("10.8.8.3");
+        const list3 = await keysOf();
+        check(p2.state === "linked" && p3.state === "linked" && !list3.includes(p1.ph.address) && list3.includes(p2.ph.address) && list3.includes(p3.ph.address) && list3.includes(admin.address),
+          "demo: at most maxPhones: the oldest demo phone is removed for a new one, the account's own keys stay");
+        const p4 = await linkPhone("10.8.8.4");
+        check(p4.state === "failed" && !(await keysOf()).includes(p4.ph.address), "demo: the demo account's daily limit of operations stops new phones" + ` [${p4.state}]`);
+        const w0 = await dpair({ op: "wait", id: p2.o.body.id, token: "00".repeat(32) });
+        check(w0.status === 404, "demo: a pairing's state only with its token");
+      } finally { svc3.kill(); }
     }
   } finally {
     if (svc) svc.kill();

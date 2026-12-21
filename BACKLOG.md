@@ -80,10 +80,11 @@ and conversations that cite them stay readable.
     key (exported by the "Play signing key" workflow: the key's own file was not found, the release secrets hold it);
     the internal test's version installed over the APK from the site (checked by the maintainer: "Update", the phone
     stayed linked). To do, each with the maintainer's consent:
-    - **Access for Google's reviewers** (needed before the closed test and production): a page `/demo` with a fresh
-      pairing QR for a demo account, confirmed by the service with that account's own administrator key on the server
-      (access role only, at most 10 phones, removed after 30 days, a daily limit of operations, switched off from the
-      configuration); then the "Dettagli di accesso" declaration with that URL. Proposed 2026-12-21, on hold.
+    - **Access for Google's reviewers**: made 2026-12-21 (`web/demo.html`, `/api/pair` op `demo`, `creator.js demo-key`,
+      config `demo`; tools/creator/README.md, "The demo account"): a fresh pairing QR for a demo account, the phone
+      confirmed by the service with that account's own administrator key on the server (access only, at most 10
+      phones, removed after 30 days, a daily limit of operations, off when not configured). To set up on the server
+      (the demo account, its key, the configuration), then the "Dettagli di accesso" declaration with the page's URL.
     - The closed test with 12 testers for 14 days, then production; "Pubblico di destinazione" (18+) after the access.
     - A safe copy of the release key (it now exists only in the GitHub secrets and with Google): e.g. a workflow
       encrypting it with a password the maintainer chooses.

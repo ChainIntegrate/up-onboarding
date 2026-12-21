@@ -19,6 +19,8 @@ const COPIES = [
   ["web/lib/ui.js", "extension/lib/ui.js"],
   ["web/lib/theme.js", "extension/lib/theme.js"],
   ["web/logo.png", "extension/img/logo.png"],
+  ["extension/vendor/qrcode-generator-1.4.4.js", "web/lib/vendor/qrcode-generator-1.4.4.js"],
+  ["extension/vendor/qrcode-generator-1.4.4.LICENSE.txt", "web/lib/vendor/qrcode-generator-1.4.4.LICENSE.txt"],
 ];
 // Folders that hold only copies: a file there with no source is removed (or reported).
 const COPY_DIRS = ["web/lib/shared", "extension/shared", "android/app/src/main/assets/www/shared", "android/app/src/main/assets/www/vendor"];
