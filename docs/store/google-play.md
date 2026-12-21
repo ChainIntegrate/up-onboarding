@@ -20,16 +20,15 @@ reinstallarla (e senza perdere la chiave del telefono), Google deve firmare con 
 
 1. Test interno → **Crea nuova release** → nella sezione **Firma dell'app** scegli di usare una chiave tua:
    **"Esporta e carica una chiave da un archivio Java"** (non lasciare che Google ne generi una nuova).
-2. Scarica dalla pagina lo strumento **PEPK** (`pepk.jar`) e la **chiave di crittografia** di Google
-   (`encryption_public_key.pem`).
-3. Sul tuo computer, dove hai il keystore di rilascio (serve Java):
-
-   ```
-   java -jar pepk.jar --keystore=<il tuo keystore .jks> --alias=<alias della chiave> --output=output.zip --include-cert --rsa-aes-encryption --encryption-key-path=encryption_public_key.pem
-   ```
-
-   Ti chiede le password del keystore e della chiave. Carica `output.zip` nella pagina. La chiave resta solo nelle tue
-   mani e in quelle di Google (cifrata per Google): non va nel repository né in chat.
+2. Scarica dalla pagina la **chiave di crittografia** di Google (`encryption_public_key.pem`) e aprila con il
+   Blocco note: è una chiave pubblica, si può copiare.
+3. La chiave di rilascio è nei segreti di GitHub (ambiente `release`): l'esportazione la fa il workflow
+   **Play signing key** (`.github/workflows/play-signing-key.yml`). In GitHub: Actions → "Play signing key" →
+   "Run workflow" su `main`, incolla il contenuto di `encryption_public_key.pem` e avvia; approva il deploy come per
+   le release. Il workflow controlla che sia la chiave delle release (certificato `d0cd2540…`), la esporta con lo
+   strumento PEPK di Google cifrata per Google e pubblica `output.zip` tra gli artifact del run (per un giorno).
+   Scaricalo (è uno zip che contiene `output.zip`), caricalo nella pagina della Play Console, poi cancellalo.
+   Solo Google può aprirlo.
 4. Il file da caricare come release è **`chainintegrate-account-<versione>.aab`** della release GitHub
    `android-v<versione>`: è firmato con la stessa chiave, che per Google diventa la "chiave di caricamento".
 

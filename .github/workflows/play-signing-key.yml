@@ -1,0 +1,84 @@
+# The release key for Google Play App Signing (docs/store/google-play.md, "La firma"): Google's PEPK tool exports the
+# app's release key encrypted with Google's public key (the encryption_public_key.pem the Play Console offers), so
+# Google signs the Play version with the same key as the APKs on the site and Play's updates install over them.
+# The key comes from the release environment's secrets (the same as the releases'); output.zip can be opened only by
+# Google. Run by hand ("Run workflow"), approved as a release; the artifact lasts one day.
+name: Play signing key
+on:
+  workflow_dispatch:
+    inputs:
+      encryption_key:
+        description: "The content of encryption_public_key.pem from the Play Console (paste it whole; line breaks may be lost)"
+        required: true
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    environment: release
+    steps:
+      - name: Releases are made from main only
+        run: test "$GITHUB_REF" = refs/heads/main || { echo "run it on main"; exit 1; }
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Google's public key, as given
+        env:
+          KEY_TEXT: ${{ inputs.encryption_key }}
+        run: |
+          # The PEM pasted in a one-line field: its base64 body rebuilt into lines of 64.
+          body=$(printf '%s' "$KEY_TEXT" | sed -e 's/-----BEGIN [A-Z ]*-----//' -e 's/-----END [A-Z ]*-----//' | tr -d ' \r\n\t')
+          printf '%s' "$body" | grep -Eq '^[A-Za-z0-9+/]+={0,2}$' || { echo "the key is not a PEM's base64"; exit 1; }
+          { echo "-----BEGIN PUBLIC KEY-----"; printf '%s' "$body" | fold -w 64; echo; echo "-----END PUBLIC KEY-----"; } > "$RUNNER_TEMP/encryption_public_key.pem"
+          openssl pkey -pubin -in "$RUNNER_TEMP/encryption_public_key.pem" -noout -text | head -1
+          echo "SHA-256 of the key (DER): $(openssl pkey -pubin -in "$RUNNER_TEMP/encryption_public_key.pem" -outform DER | sha256sum | cut -d' ' -f1)"
+      - name: Google's PEPK tool
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/pepk.jar" https://www.gstatic.com/play-apps-publisher-rapid/signing-tool/prod/pepk.jar
+          echo "SHA-256 of pepk.jar: $(sha256sum "$RUNNER_TEMP/pepk.jar" | cut -d' ' -f1)"
+          java -jar "$RUNNER_TEMP/pepk.jar" --help 2>&1 | head -40 || true
+          python3 -m pip install --quiet pexpect==4.9.0
+      - name: The release key, encrypted for Google
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_B64" || { echo "no release key in the release environment"; exit 1; }
+          KS="$RUNNER_TEMP/release.jks"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$KS"
+          # The same key as the releases': its certificate is the one in every release's notes.
+          CERT=$(keytool -list -v -keystore "$KS" -alias "$ANDROID_KEY_ALIAS" -storepass:env ANDROID_KEYSTORE_PASSWORD | grep -m1 "SHA256:" | sed 's/.*SHA256: //' | tr -d ':' | tr 'A-F' 'a-f')
+          test "$CERT" = d0cd2540399e5e9924520f7aa7e9ec092cd4055c903a91706b682c658703c4a0 || { rm -f "$KS"; echo "not the release key ($CERT)"; exit 1; }
+          mkdir -p out
+          # PEPK asks for the two passwords at its prompt: answered as typed at a terminal.
+          KS="$KS" PEM="$RUNNER_TEMP/encryption_public_key.pem" JAR="$RUNNER_TEMP/pepk.jar" python3 - <<'PY'
+          import os, sys, pexpect
+          args = ["-jar", os.environ["JAR"], "--keystore=" + os.environ["KS"], "--alias=" + os.environ["ANDROID_KEY_ALIAS"],
+                  "--output=out/output.zip", "--include-cert", "--rsa-aes-encryption", "--encryption-key-path=" + os.environ["PEM"]]
+          child = pexpect.spawn("java", args, encoding="utf-8", timeout=120)
+          answers = [os.environ["ANDROID_KEYSTORE_PASSWORD"], os.environ["ANDROID_KEY_PASSWORD"]]
+          asked = 0
+          while True:
+              i = child.expect([r"(?i)password[^\n]*:", pexpect.EOF])
+              if i == 1:
+                  break
+              if asked >= len(answers):
+                  sys.exit("PEPK asked for more passwords than expected")
+              child.sendline(answers[asked]); asked += 1
+          child.close()
+          print("PEPK asked for", asked, "password(s); exit", child.exitstatus)
+          sys.exit(child.exitstatus or 0)
+          PY
+          rm -f "$KS"
+          test -s out/output.zip || { echo "no output.zip"; exit 1; }
+          unzip -l out/output.zip
+          echo "SHA-256 of output.zip: $(sha256sum out/output.zip | cut -d' ' -f1)"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: play-signing-key
+          path: out/output.zip
+          retention-days: 1
+          if-no-files-found: error
