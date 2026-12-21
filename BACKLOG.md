@@ -98,9 +98,9 @@ and conversations that cite them stay readable.
   site: the extension no longer uses LUKSO's gateway after a restore); kept on the device and read again in the
   background, never waited for. The name as text only, at most 24 characters. Without the service: the kept card,
   or the name this device knows and "#abcd" with the address.
-- To decide before the release: the privacy notice (point 7) still says the profile's picture is downloaded from
-  api.universalprofile.cloud; with the card it comes from ChainIntegrate's service and node. Text proposed to the
-  maintainer, not changed yet.
+- The privacy notice (point 7, approved by the maintainer 2026-12-21): the profile's name and picture through the
+  service and ChainIntegrate's IPFS node, no other site; `UPRequest.TERMS` 2026-12-21, so the extension says it
+  changed. Published on the site with the release (the VPS pulled when 0.6.9 is announced).
 
 ## Release history
 

@@ -38,7 +38,8 @@
   // accepts in the extension before the creation: the date of the latest change to either; sent with the request
   // (optional: 0.5.x sent none) and kept by the service (audit U-13). A new date makes the extension say they changed.
   // 2026-12-17: the privacy notice covers the Android app (the terms unchanged); the extension says it changed.
-  const TERMS = "2026-12-17";
+  // 2026-12-21: the privacy notice: the profile's name and picture through the service, no other site (point 7).
+  const TERMS = "2026-12-21";
 
   // One line: no control, zero-width or bidi characters, spaces collapsed, at most `max` characters.
   const BAD = "[\\u0000-\\u0008\\u000b-\\u001f\\u007f-\\u009f\\u200b-\\u200f\\u2028-\\u202e\\u2060-\\u206f\\ufeff]";

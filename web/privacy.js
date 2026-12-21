@@ -12,7 +12,7 @@
     it: {
       pageTitle: "Informativa sulla privacy — ChainIntegrate Account",
       h1: "Informativa sulla privacy",
-      subtitle: "Ultimo aggiornamento: 17 dicembre 2026 (estensione 0.6.5, app per Android 0.1.3). Riguarda l'estensione ChainIntegrate Account, l'app ChainIntegrate Account per Android e il servizio degli account su account.chainintegrate.it. Le condizioni d'uso sono nei <a href=\"termini.html\">termini di servizio</a>.",
+      subtitle: "Ultimo aggiornamento: 21 dicembre 2026 (estensione 0.6.9, app per Android 0.1.8). Riguarda l'estensione ChainIntegrate Account, l'app ChainIntegrate Account per Android e il servizio degli account su account.chainintegrate.it. Le condizioni d'uso sono nei <a href=\"termini.html\">termini di servizio</a>.",
       langToggleBtn: "English",
       s1t: "1 · In breve",
       s1: `<ul>
@@ -58,7 +58,7 @@
       s7t: "7 · Con chi parlano l'estensione e il servizio",
       s7: `<ul>
         <li><b>L'estensione</b> si collega ad account.chainintegrate.it. Sulle pagine dei progetti ChainIntegrate (per esempio gastrace.chainintegrate.it) si fa trovare dalla pagina; il sito vede l'indirizzo del tuo account solo dopo che lo hai collegato, e riceve solo ciò che confermi tu nella finestra dell'estensione. Per quelle pagine legge la rete pubblica tramite il servizio, dal nodo di ChainIntegrate (queste letture non vengono registrate); solo se non risponde, dal nodo pubblico di LUKSO (rpc.mainnet.lukso.network), che in quel caso vede l'indirizzo IP. Su ogni altro sito l'estensione non fa nulla.</li>
-        <li><b>L'immagine del profilo</b> viene mostrata dall'estensione scaricandola da api.universalprofile.cloud, il punto di accesso a IPFS usato da Universal Everything: vede l'indirizzo IP. Il link "Vedi il tuo profilo pubblico" apre Universal Everything nel browser, solo se lo premi.</li>
+        <li><b>Il nome e l'immagine del profilo</b> che l'estensione e l'app mostrano li legge il servizio dal registro pubblico e dal nodo IPFS di ChainIntegrate, e restano salvati sul dispositivo: nessun altro sito vede il tuo indirizzo IP per mostrarli. Il link "Vedi il tuo profilo pubblico" apre Universal Everything nel browser, solo se lo premi.</li>
         <li><b>GitHub</b> (GitHub, Inc., USA), da cui scarichi l'estensione: vede l'indirizzo IP di chi scarica, secondo la sua informativa.</li>
         <li><b>Telegram</b> (Telegram Messenger Inc.), solo se scrivi all'assistenza su Telegram: vede quello che scrivi e il tuo profilo Telegram, secondo la sua informativa. Puoi sempre usare l'e-mail.</li>
         <li><b>Il servizio</b> gira su un server in affitto presso un fornitore di hosting, che lo custodisce per conto di ChainIntegrate senza accedere ai dati. Usa il nodo LUKSO e il nodo IPFS di ChainIntegrate, e il punto di accesso IPFS di LUKSO per rendere visibile subito un nuovo profilo: questi vedono l'indirizzo IP del server, non il tuo.</li>
@@ -84,7 +84,7 @@
     en: {
       pageTitle: "Privacy policy — ChainIntegrate Account",
       h1: "Privacy policy",
-      subtitle: "Last updated: 17 December 2026 (extension 0.6.5, Android app 0.1.3). Covers the ChainIntegrate Account extension, the ChainIntegrate Account app for Android and the account service at account.chainintegrate.it. The conditions of use are in the <a href=\"termini.html\">terms of service</a>.",
+      subtitle: "Last updated: 21 December 2026 (extension 0.6.9, Android app 0.1.8). Covers the ChainIntegrate Account extension, the ChainIntegrate Account app for Android and the account service at account.chainintegrate.it. The conditions of use are in the <a href=\"termini.html\">terms of service</a>.",
       langToggleBtn: "Italiano",
       s1t: "1 · In short",
       s1: `<ul>
@@ -130,7 +130,7 @@
       s7t: "7 · Who the extension and the service talk to",
       s7: `<ul>
         <li><b>The extension</b> connects to account.chainintegrate.it. On ChainIntegrate's project pages (for example gastrace.chainintegrate.it) it lets the page find it; the site sees your account's address only after you connect it, and receives only what you confirm in the extension's window. For those pages it reads the public network through the service, from ChainIntegrate's node (these readings are not logged); only when that does not answer, from LUKSO's public node (rpc.mainnet.lukso.network), which then sees the IP address. On any other site the extension does nothing.</li>
-        <li><b>The profile's picture</b> is shown by the extension by downloading it from api.universalprofile.cloud, the IPFS access point Universal Everything uses: it sees the IP address. The "See your public profile" link opens Universal Everything in the browser, only if you press it.</li>
+        <li><b>The profile's name and picture</b> that the extension and the app show are read by the service from the public register and from ChainIntegrate's IPFS node, and are kept on the device: no other site sees your IP address to show them. The "See your public profile" link opens Universal Everything in the browser, only if you press it.</li>
         <li><b>GitHub</b> (GitHub, Inc., USA), where you download the extension: it sees the IP address of whoever downloads, under its own policy.</li>
         <li><b>Telegram</b> (Telegram Messenger Inc.), only if you write to support on Telegram: it sees what you write and your Telegram profile, under its own policy. You can always use e-mail.</li>
         <li><b>The service</b> runs on a server rented from a hosting provider, which keeps it on ChainIntegrate's behalf without accessing the data. It uses ChainIntegrate's LUKSO node and IPFS node, and LUKSO's IPFS access point to make a new profile visible at once: these see the server's IP address, not yours.</li>
