@@ -94,7 +94,13 @@ the extension to link the phone the first time.
   - **ID dispositivo o altri ID**: l'indirizzo della chiave del telefono e quello dell'account (per collegarlo e
     confermare le operazioni). Raccolti, non condivisi, obbligatori; scopo: funzionalità dell'app, gestione
     dell'account.
-  - Nient'altro (la chiave non lascia il telefono; nessuna posizione, contatto, foto, file).
+  - **Dati diagnostici** (dal lettore di QR di Google, ML Kit: modello, versione di Android, codici di errore):
+    raccolti, non condivisi, obbligatori; scopo: analisi.
+  - **File e documenti** e **Altri contenuti generati dagli utenti** (dai siti dei progetti aperti nell'app: i
+    documenti vanno sul nodo IPFS di ChainIntegrate): raccolti, non condivisi, facoltativi; scopo: funzionalità.
+  - Account: "La mia app non consente agli utenti di creare un account", accesso con account creati fuori dall'app
+    ("Altro": nell'estensione, con un codice di invito).
+  - Nient'altro (la chiave non lascia il telefono; nessuna posizione, contatto, arresti anomali).
   - Crittografati in transito: **Sì** (HTTPS).
   - Eliminazione: **Sì**, su richiesta a `info@chainintegrate.it` (quello che è già nel registro pubblico non si
     cancella, come dice l'informativa).

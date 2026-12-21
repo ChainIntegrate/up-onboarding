@@ -75,6 +75,25 @@ and conversations that cite them stay readable.
       **Done 2026-12-21** (pages only, no new extension version): the rule kept, with "a folder made for it, not
       the Desktop or Documents, which are often synced"; no path.
 
+21. **Google Play and the Chrome Web Store, what remains** (2026-12-21). Done: the extension 0.7.0 in the Chrome Web
+    Store's review (ID `djmmcc…` kept); the app 0.1.9 in Google Play's internal test, Play App Signing with the release
+    key (exported by the "Play signing key" workflow: the key's own file was not found, the release secrets hold it);
+    the internal test's version installed over the APK from the site (checked by the maintainer: "Update", the phone
+    stayed linked). To do, each with the maintainer's consent:
+    - **Access for Google's reviewers** (needed before the closed test and production): a page `/demo` with a fresh
+      pairing QR for a demo account, confirmed by the service with that account's own administrator key on the server
+      (access role only, at most 10 phones, removed after 30 days, a daily limit of operations, switched off from the
+      configuration); then the "Dettagli di accesso" declaration with that URL. Proposed 2026-12-21, on hold.
+    - The closed test with 12 testers for 14 days, then production; "Pubblico di destinazione" (18+) after the access.
+    - A safe copy of the release key (it now exists only in the GitHub secrets and with Google): e.g. a workflow
+      encrypting it with a password the maintainer chooses.
+    - Releases sent to the stores by the workflows (Google Play's API with a service account, the Chrome Web Store's
+      API), the maintainer only approving the deploy.
+    - R8 (code shrinking) for the app, tested with BouncyCastle and the WebView channel.
+    - After the Chrome Web Store's approval: moving the clients' copies (remove, install, restore from the backup), the
+      guide and the install page pointing to the store, then the VPS pull (it also announces the extension 0.7.0 and
+      the app 0.1.9).
+
 ## Decisions after 0.6.2
 
 - **The invitations page: any key the operator's account accepts to sign** (maintainer's decision, 2026-12-14, as
