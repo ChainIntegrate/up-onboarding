@@ -101,15 +101,17 @@ jobs:
           Provenance: gh attestation verify chainintegrate-account.zip --repo $GITHUB_REPOSITORY
           Rebuild: git checkout extension-v$V && node tools/pack-extension.js --check
 
-          Install: unzip into a folder that is not synced (Windows: %LOCALAPPDATA%\ChainIntegrate, Mac:
-          ~/Library/Application Support/ChainIntegrate), then chrome://extensions, Developer mode,
-          "Load unpacked", the chainintegrate-account folder. Update: unzip over the same folder, then "Reload".
+          Install: unzip into a folder where it stays and that is not synced (OneDrive, iCloud, Dropbox), then
+          chrome://extensions, Developer mode, "Load unpacked", the chainintegrate-account folder. Update: unzip over
+          the same folder, then "Reload".
+          Chrome Web Store: chainintegrate-account-store.zip, the same files at the root and the manifest without
+          "key" (SHA-256 in SHA256SUMS); on the first upload only, key.pem is added at its root by hand.
           NOTES
           sed -i 's/^          //' notes.txt
           if [ -n "$existing" ]; then
             gh release edit "extension-v$V" --repo "$GITHUB_REPOSITORY" --title "ChainIntegrate Account $V" --notes-file notes.txt
-            gh release upload "extension-v$V" --repo "$GITHUB_REPOSITORY" dist/chainintegrate-account.zip "dist/chainintegrate-account-$V.zip" dist/SHA256SUMS
+            gh release upload "extension-v$V" --repo "$GITHUB_REPOSITORY" dist/chainintegrate-account.zip "dist/chainintegrate-account-$V.zip" dist/chainintegrate-account-store.zip dist/SHA256SUMS
           else
             gh release create "extension-v$V" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "ChainIntegrate Account $V" --notes-file notes.txt \
-              dist/chainintegrate-account.zip "dist/chainintegrate-account-$V.zip" dist/SHA256SUMS
+              dist/chainintegrate-account.zip "dist/chainintegrate-account-$V.zip" dist/chainintegrate-account-store.zip dist/SHA256SUMS
           fi

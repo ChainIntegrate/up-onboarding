@@ -1469,10 +1469,11 @@
 
   // ---- updates: the service announces the latest version (the one in its clone of the repository)
   const newer = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
-  let latest = null;
+  let latest = null, fromStore = false;
   function showUpdate() {
     const mine = chrome.runtime.getManifest().version;
-    const show = !!latest && newer(latest.version, mine) && /^https:\/\/github\.com\/ChainIntegrate\//.test(latest.download);
+    // From the Chrome Web Store the extension is updated by Chrome: no notice.
+    const show = !!latest && !fromStore && newer(latest.version, mine) && /^https:\/\/github\.com\/ChainIntegrate\//.test(latest.download);
     $("updateBox").hidden = !show;
     if (show) { $("updateText").textContent = t("updateText", { mine, latest: latest.version }); $("updateLink").href = latest.download; }
   }
@@ -1484,6 +1485,7 @@
     if (androidApp) $("phoneGet").innerHTML = t("phoneGet", { url: androidApp.download, version: androidApp.version });
   }
   async function checkUpdate() {
+    fromStore = await Integrity.fromStore();
     let b = null;
     try { b = await (await fetch(CONFIG.health)).json(); latest = b.extension && /^\d+\.\d+\.\d+$/.test(b.extension.version) ? b.extension : null; } catch (e) { latest = null; }
     const a = b && b.android;

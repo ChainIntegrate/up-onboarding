@@ -8,6 +8,9 @@
 //   dist/chainintegrate-account.zip        the release asset (a stable name: releases/download/extension-v<v>/…), with one
 //                                          folder, chainintegrate-account/, to unzip and load in Chrome
 //   dist/chainintegrate-account-<v>.zip    the same, named with the version
+//   dist/chainintegrate-account-store.zip  for the Chrome Web Store: the same files at the zip's root, the manifest
+//                                          without "key" (the store refuses it; on the first upload key.pem is added
+//                                          at the root by hand, so the store keeps the extension's ID)
 //   dist/SHA256SUMS                        SHA-256 of the zip and of every file in it (sha256sum format)
 // web/extension/<version>/SHA256SUMS is the same file, committed and served by account.chainintegrate.it: a second
 // channel, independent of GitHub, against which the release, an installed copy (tools/verify-extension.js) and the
@@ -62,11 +65,20 @@ const zipPath = path.join(ROOT, "dist", `${NAME}.zip`);
 if (fs.existsSync(zipPath)) fs.unlinkSync(zipPath);
 const entries = [NAME + "/", ...dirs.map((d) => `${NAME}/${d}/`), ...files.map(([, rel]) => `${NAME}/${rel}`)].sort();
 execFileSync("zip", ["-X", "-q", "-D", zipPath, "-@"], { cwd: stage, input: entries.filter((e) => !e.endsWith("/")).join("\n"), env: { ...process.env, TZ: "UTC" }, stdio: ["pipe", "inherit", "inherit"] });
+// The store's package: the same folder's files at the root, the manifest without "key" (same date and permissions).
+const manifestPath = path.join(folder, "manifest.json");
+const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+delete manifest.key;
+fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+fs.chmodSync(manifestPath, 0o644); fs.utimesSync(manifestPath, FIXED, FIXED);
+const storePath = path.join(ROOT, "dist", `${NAME}-store.zip`);
+if (fs.existsSync(storePath)) fs.unlinkSync(storePath);
+execFileSync("zip", ["-X", "-q", "-D", storePath, "-@"], { cwd: folder, input: files.map(([, rel]) => rel).join("\n"), env: { ...process.env, TZ: "UTC" }, stdio: ["pipe", "inherit", "inherit"] });
 fs.rmSync(stage, { recursive: true, force: true });
 fs.copyFileSync(zipPath, path.join(ROOT, "dist", `${NAME}-${version}.zip`));
 
 const sha = (buf) => crypto.createHash("sha256").update(buf).digest("hex");
-const lines = [`${sha(fs.readFileSync(zipPath))}  ${NAME}.zip`, ...files.map(([src, rel]) => `${sha(fs.readFileSync(src))}  ${NAME}/${rel}`)];
+const lines = [`${sha(fs.readFileSync(zipPath))}  ${NAME}.zip`, `${sha(fs.readFileSync(storePath))}  ${NAME}-store.zip`, ...files.map(([src, rel]) => `${sha(fs.readFileSync(src))}  ${NAME}/${rel}`)];
 const sums = lines.join("\n") + "\n";
 fs.writeFileSync(path.join(ROOT, "dist", "SHA256SUMS"), sums);
 

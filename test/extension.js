@@ -101,6 +101,16 @@ async function verify(page, file, pw) {
     await r.page.waitForTimeout(800);
     await r.page.click("#startNew");
     check(await r.page.isVisible("#sProtect") && !(await r.page.isVisible("#integrityBox")), "integrity: the published files let the extension work");
+    check((await r.page.evaluate(() => Integrity.fromStore())) === false, "loaded from a folder: not the Chrome Web Store's copy, its files are checked");
+    // As Chrome shows a copy installed from the Chrome Web Store: installType "normal", update_url in the manifest.
+    await r.page.addInitScript(() => {
+      const m = chrome.runtime.getManifest();
+      chrome.runtime.getManifest = () => ({ ...m, update_url: "https://clients2.google.com/service/update2/crx" });
+      chrome.management = { getSelf: async () => ({ installType: "normal" }) };
+    });
+    await r.page.reload();
+    const storeSt = await r.page.evaluate(() => Integrity.check());
+    check(storeSt.state === "store" && (await r.page.evaluate(() => Integrity.fromStore())) === true, "from the Chrome Web Store: Chrome checks the files, the extension's own check is not made");
     await r.ctx.close();
     for (const [label, list] of [["an empty list", "\n"], ["a page that is not the list", "<html>not found</html>"], ["a list without manifest.json", good.split("\n").filter((l) => !/\/manifest\.json$/.test(l)).join("\n")]]) {
       r = await launch(null, EXT, null, list);
@@ -811,6 +821,18 @@ async function verify(page, file, pw) {
   ({ ctx, page } = await launch({ ok: true, network: "lukso", extension: { version: "9.9.9", download: "https://github.com/ChainIntegrate/up-onboarding/releases/latest" } }));
   await visible(page, "updateBox");
   check(/9\.9\.9/.test(await page.textContent("#updateText")) && (await page.getAttribute("#updateLink", "href")).startsWith("https://github.com/ChainIntegrate/"), "a newer version is announced, with the download link");
+  {
+    const sp = await ctx.newPage();
+    await sp.addInitScript(() => {
+      const m = chrome.runtime.getManifest();
+      chrome.runtime.getManifest = () => ({ ...m, update_url: "https://clients2.google.com/service/update2/crx" });
+      chrome.management = { getSelf: async () => ({ installType: "normal" }) };
+    });
+    await sp.goto(page.url());
+    await sp.waitForTimeout(1500);
+    check(!(await sp.isVisible("#updateBox")), "installed from the Chrome Web Store: no update notice (Chrome updates it)");
+    await sp.close();
+  }
   const FOUND = ethers.Wallet.createRandom().address;
   let asked = null;
   await ctx.route("https://account.chainintegrate.it/api/lookup", async (r) => { asked = JSON.parse(r.request().postData()).address; await r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ up: FOUND, network: "lukso" }) }); });

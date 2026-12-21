@@ -91,7 +91,18 @@ and conversations that cite them stay readable.
 
 ## Next extension version
 
-- Nothing yet.
+0.7.0 (not yet released): the Chrome Web Store (item 18), decided 2026-12-21.
+- `tools/pack-extension.js` makes `chainintegrate-account-store.zip` too: the same files at the zip's root and the
+  manifest without `key` (the store refuses it); its SHA-256 in SHA256SUMS; attached to the release. On the first
+  upload `key.pem` is added at its root by hand, so the store keeps the ID `djmmcc…` the service knows.
+- Installed from the store (Chrome says `installType` "normal", and the store adds `update_url` to the manifest),
+  the extension does not make its own file check (Chrome verifies the files and disables a changed copy; the store's
+  manifest would differ from the published one) and shows no update notice (Chrome updates it).
+- The listing: `docs/store/chrome-web-store.md` (texts in Italian and English, privacy practices, permissions),
+  images from the guide's screenshots (`tools/store-images.js`, `docs/store/chrome/`); the guide's screenshots made
+  again with the account's card.
+- After the approval: moving the clients' copies to the store (remove, install, restore from the backup), the guide
+  and the install page pointing to the store.
 
 ## Release history
 
