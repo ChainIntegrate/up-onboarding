@@ -91,7 +91,7 @@ and conversations that cite them stay readable.
 
 ## Next extension version
 
-0.7.0 (not yet released): the Chrome Web Store (item 18), decided 2026-12-21.
+0.7.0 (released 2026-12-21; on the Chrome Web Store after its review): the Chrome Web Store (item 18), decided 2026-12-21.
 - `tools/pack-extension.js` makes `chainintegrate-account-store.zip` too: the same files at the zip's root and the
   manifest without `key` (the store refuses it); its SHA-256 in SHA256SUMS; attached to the release. On the first
   upload `key.pem` is added at its root by hand, so the store keeps the ID `djmmcc…` the service knows.
