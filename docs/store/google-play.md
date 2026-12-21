@@ -88,7 +88,7 @@ the extension to link the phone the first time.
   condivisi tra utenti).
 - **Pubblico di destinazione**: 18 anni e oltre; non attrae i bambini.
 - **App di notizie / governativa / salute / COVID**: No.
-- **Funzioni finanziarie**: da decidere (vedi sotto).
+- **Funzioni finanziarie**: portafoglio di criptovalute (non custodial), vedi sotto.
 - **Sicurezza dei dati**:
   - Raccoglie o condivide dati: **Sì** (raccolti, non condivisi).
   - **ID dispositivo o altri ID**: l'indirizzo della chiave del telefono e quello dell'account (per collegarlo e
@@ -107,8 +107,10 @@ the extension to link the phone the first time.
 
 ### Funzioni finanziarie: la scelta
 
-L'app non mostra saldi, non invia né scambia criptovalute e non tiene le chiavi dei clienti (la chiave è nel
-telefono; ChainIntegrate non ha chiavi di recupero): firma solo le operazioni dei progetti ChainIntegrate previste
-dal catalogo. La risposta più aderente è **"La mia app non offre funzionalità finanziarie"**. Se Google la considera
-un portafoglio, la categoria giusta è quella dei portafogli **non custodial**, che le regole sulle licenze crypto
-escludono.
+Dichiarato il 21 dicembre 2026: **"Portafoglio di criptovalute"** (in "Trading e fondi"), nient'altro. L'app tiene la
+chiave privata di un account LUKSO e firma con quella: è un portafoglio **non custodial** (la chiave resta nel
+telefono; ChainIntegrate non ha chiavi di recupero), anche se non mostra saldi né invia o scambia criptovalute (firma
+solo le operazioni dei progetti previste dal catalogo). La Console non ha chiesto documentazione ("al momento non devi
+inviare ulteriore documentazione"): le regole di Google sulle licenze (MiCA in Europa) riguardano exchange e
+portafogli custodial. Non dichiarati: exchange, NFT (le auto di CarTrace sono registri, non si vendono né si
+guadagnano nell'app), pagamenti. Se un progetto vendesse un giorno asset tokenizzati, la dichiarazione va rivista.
