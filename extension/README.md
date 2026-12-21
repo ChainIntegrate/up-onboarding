@@ -130,8 +130,9 @@ program on the computer, or a sync client, could change its files; and a release
   half-updated or crudely changed copies; against a targeted change the protections are the next two.
 - **Checked from outside**: `node tools/verify-extension.js <folder>` compares every file of an installed copy,
   and lists extra ones, with the site's SHA256SUMS (or `--sums` a file from the release).
-- **Installed outside synced folders**: the install steps say `%LOCALAPPDATA%\ChainIntegrate` on Windows and
-  `~/Library/Application Support/ChainIntegrate` on a Mac, not Documents (often synced by OneDrive or iCloud).
+- **Installed outside synced folders**: the install steps ask for a folder where the extension stays and that is not
+  synced with OneDrive, iCloud or Dropbox, made for it (not the Desktop or Documents, often synced). They name no
+  path: where a folder ends up depends on how the computer is set up (the first external tester's T-01).
 - **The complete protection is the Chrome Web Store** (even unlisted): Chrome then verifies the files itself,
   disables a modified extension and updates it. The extension's ID is already fixed for it.
 

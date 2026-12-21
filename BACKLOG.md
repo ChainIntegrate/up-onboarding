@@ -72,6 +72,8 @@ and conversations that cite them stay readable.
       set up. Give no path we cannot be sure of; keep only the rule (a folder that stays and is not synced with
       OneDrive, iCloud or Dropbox). The same text is in `web/guida.js` (sections in Italian and English),
       `web/account.js` (`installHow`, both languages) and `extension/README.md`.
+      **Done 2026-12-21** (pages only, no new extension version): the rule kept, with "a folder made for it, not
+      the Desktop or Documents, which are often synced"; no path.
 
 ## Decisions after 0.6.2
 

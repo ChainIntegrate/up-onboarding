@@ -32,7 +32,7 @@
         { id: "installa", title: "2. Installare l'estensione", html: `
           <ol>
             <li>Dalla pagina <a href="./">Crea il tuo account ChainIntegrate</a> premi ${B("Installa l'estensione")}: si scarica un file .zip.</li>
-            <li>Scompattalo in una cartella dove resterà e che <b>non</b> viene sincronizzata con OneDrive, iCloud o Dropbox: su Windows <b>%LOCALAPPDATA%\\ChainIntegrate</b> (scrivilo nella barra degli indirizzi di Esplora file), su Mac <b>Libreria / Application Support / ChainIntegrate</b>. Ne esce la cartella <b>chainintegrate-account</b>.</li>
+            <li>Scompattalo in una cartella dove resterà e che <b>non</b> viene sincronizzata con OneDrive, iCloud o Dropbox. Meglio una cartella creata apposta, non il Desktop né Documenti, che spesso vengono sincronizzati. Ne esce la cartella <b>chainintegrate-account</b>.</li>
             <li>Nel browser apri <b>chrome://extensions</b> (in Edge: edge://extensions) e attiva <b>Modalità sviluppatore</b>.</li>
             <li>Premi ${B("Carica estensione non pacchettizzata")} e scegli la cartella chainintegrate-account.</li>
             <li>Si apre la pagina dell'estensione. Per riaprirla in seguito, premi la sua icona nella barra del browser (se non la vedi, è nel menu a forma di puzzle: puoi fissarla).</li>
@@ -202,7 +202,7 @@
         { id: "installa", title: "2. Installing the extension", html: `
           <ol>
             <li>On the page <a href="./">Create your ChainIntegrate account</a> press ${B("Install the extension")}: a .zip file is downloaded.</li>
-            <li>Unzip it into a folder where it will stay and that is <b>not</b> synced with OneDrive, iCloud or Dropbox: on Windows <b>%LOCALAPPDATA%\\ChainIntegrate</b> (type it in File Explorer's address bar), on Mac <b>Library / Application Support / ChainIntegrate</b>. It gives the <b>chainintegrate-account</b> folder.</li>
+            <li>Unzip it into a folder where it will stay and that is <b>not</b> synced with OneDrive, iCloud or Dropbox. Best a folder made for it, not the Desktop or Documents, which are often synced. It gives the <b>chainintegrate-account</b> folder.</li>
             <li>In the browser open <b>chrome://extensions</b> (in Edge: edge://extensions) and turn on <b>Developer mode</b>.</li>
             <li>Press ${B("Load unpacked")} and choose the chainintegrate-account folder.</li>
             <li>The extension's page opens. To open it again later, press its icon in the browser's bar (if you do not see it, it is in the puzzle-shaped menu: you can pin it).</li>
