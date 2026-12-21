@@ -89,7 +89,12 @@ and conversations that cite them stay readable.
 
 ## Next extension version
 
-0.6.9 with the Android app 0.1.8 (not yet released; collected with the next changes):
+- Nothing yet.
+
+## Release history
+
+### 0.6.9 and Android app 0.1.8 (released 2026-12-21)
+
 - The account's card (`shared/card.js`), as LUKSO and CarTrace show an account: in the confirmation window (and the
   app's signing window) "@name#abcd" with the profile's picture, small and round (a neutral placeholder without one),
   and the full address in small type with "Copy"; also on the account's page of the extension and of the app. Name
@@ -100,9 +105,7 @@ and conversations that cite them stay readable.
   or the name this device knows and "#abcd" with the address.
 - The privacy notice (point 7, approved by the maintainer 2026-12-21): the profile's name and picture through the
   service and ChainIntegrate's IPFS node, no other site; `UPRequest.TERMS` 2026-12-21, so the extension says it
-  changed. Published on the site with the release (the VPS pulled when 0.6.9 is announced).
-
-## Release history
+  changed.
 
 ### Android app 0.1.7 (released 2026-12-20)
 
