@@ -17,16 +17,28 @@ l'app "ChainIntegrate Account" nel test interno di Google Play. Quello che vale 
 1. **Crea app**: nome, **nome del pacchetto** (definitivo: se l'app è già distribuita come APK, deve essere lo stesso
    `applicationId`), lingua predefinita italiano, App, Gratis.
 2. **La firma (prima di caricare qualunque file)**: Test e rilascio → Integrità dell'app → Firma dell'app.
-   - Se l'app degli autisti è **già installata dagli autisti con un APK firmato da una chiave vostra**: va fornita a
-     Google **la stessa chiave** ("Fornisci una copia della chiave di firma dell'app", con lo strumento PEPK e la
-     chiave di crittografia di Google), altrimenti l'app del Play Store non si installa sopra quella esistente e gli
-     autisti devono disinstallare. Se la chiave è solo nei segreti di GitHub, l'esportazione si può fare con un
-     workflow: in up-onboarding c'è `.github/workflows/play-signing-key.yml` (controlla il certificato, esegue PEPK,
-     l'output è cifrato per Google: solo Google può aprirlo). Dopo il caricamento, la SHA-256 della "chiave classica"
-     nella pagina della firma deve essere quella del vostro certificato.
-   - Se l'app è **nuova** (nessun autista la ha ancora): si può lasciare che Google generi la chiave.
-   - Attenzione: la Console può assegnare una chiave Google già alla creazione; si cambia con "Cambia chiave" finché le
-     installazioni sono 0%.
+   - La chiave di firma dell'app degli autisti è il file **`.p12`** (PKCS12) che il maintainer ha sul suo computer,
+     con la sua password (verificato il 21 dicembre 2026: è l'unica chiave e la password funziona). Va fornita a
+     Google **la stessa chiave**, così l'app del Play Store si installa sopra l'APK che gli autisti hanno già, senza
+     disinstallare.
+   - Nella Console: "Cambia chiave" (finché le installazioni sono 0%; la Console può aver già assegnato una chiave
+     Google alla creazione) → **"Fornisci una copia della chiave di firma dell'app"** → scarica la chiave di
+     crittografia di Google (`encryption_public_key.pem`) e lo strumento **PEPK** (`pepk.jar`) nella cartella del
+     `.p12`.
+   - L'alias della chiave: `keytool -list -v -keystore <file>.p12 -storetype PKCS12` ("Alias name"; la riga SHA256 è
+     l'impronta del certificato).
+   - L'esportazione, sul computer del maintainer (Java installato):
+     `java -jar pepk.jar --keystore=<file>.p12 --alias=<alias> --output=output.zip --include-cert --rsa-aes-encryption --encryption-key-path=encryption_public_key.pem`
+     (chiede la password dell'archivio e quella della chiave: in un `.p12` di solito sono la stessa). Se PEPK non
+     legge il formato: `keytool -importkeystore -srckeystore <file>.p12 -srcstoretype PKCS12 -destkeystore tmp.jks -deststoretype JKS`,
+     PEPK su `tmp.jks`, poi `tmp.jks` cancellato.
+   - Carica `output.zip` al punto 4 della pagina e **Salva** solo dopo che il file risulta caricato (nel nostro caso il
+     primo salvataggio non era andato: la Console mostrava ancora la chiave di Google). Poi la SHA-256 della **"chiave
+     classica"** nella pagina della firma deve essere quella del `.p12`; `output.zip` va cancellato.
+   - Il `.aab` va firmato con la stessa chiave (o con una chiave di caricamento separata registrata nella Console): se
+     lo firma un workflow di GitHub, nei suoi segreti deve esserci la chiave del `.p12`.
+   - Una copia di sicurezza del `.p12` e della sua password, in un posto separato (per ChainIntegrate Account il file
+     originale della chiave non è stato ritrovato: esiste solo nei segreti di GitHub e presso Google).
 3. **Il file**: Google Play vuole l'**App Bundle (.aab)**, non l'APK (`bundleRelease`, firmato con la chiave di
    caricamento: la stessa delle release va bene). Requisiti verificati sul nostro:
    - **targetSdk 36** (Android 16: obbligatorio per nuove app e aggiornamenti dal 31 agosto 2026; con l'Android Gradle
