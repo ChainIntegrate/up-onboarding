@@ -83,10 +83,12 @@ jobs:
           test -n "$KEYSTORE_B64" || { echo "no release key in the release environment"; exit 1; }
           export ANDROID_KEYSTORE="$RUNNER_TEMP/release.jks"
           printf '%s' "$KEYSTORE_B64" | base64 -d > "$ANDROID_KEYSTORE"
-          gradle --no-daemon -p android testReleaseUnitTest assembleRelease
+          gradle --no-daemon -p android testReleaseUnitTest assembleRelease bundleRelease
           rm -f "$ANDROID_KEYSTORE"
           V=${{ needs.build.outputs.version }}
           mkdir dist && cp android/app/build/outputs/apk/release/app-release.apk "dist/chainintegrate-account-$V.apk"
+          # The App Bundle for Google Play, signed with the same key (Play's upload key).
+          cp android/app/build/outputs/bundle/release/app-release.aab "dist/chainintegrate-account-$V.aab"
       - name: Its signature, its SHA-256
         id: sums
         run: |
@@ -100,10 +102,17 @@ jobs:
           echo "$CERT" | grep -Eq "^[0-9a-f]{64}$"
           echo "cert=$CERT" >> "$GITHUB_OUTPUT"
           echo "sha=$(sha256sum "dist/chainintegrate-account-$V.apk" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-          (cd dist && sha256sum "chainintegrate-account-$V.apk" > SHA256SUMS)
+          # The bundle: signed (jar signature) with the same certificate as the APK.
+          keytool -printcert -jarfile "dist/chainintegrate-account-$V.aab" > bundle.txt || { cat bundle.txt; exit 1; }
+          cat bundle.txt
+          BCERT=$(grep -m1 -E "SHA256: " bundle.txt | sed 's/.*SHA256: //' | tr -d ':' | tr 'A-F' 'a-f')
+          test "$BCERT" = "$CERT" || { echo "the bundle's certificate ($BCERT) is not the APK's ($CERT)"; exit 1; }
+          (cd dist && sha256sum "chainintegrate-account-$V.apk" "chainintegrate-account-$V.aab" > SHA256SUMS)
       - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
         with:
-          subject-path: dist/chainintegrate-account-*.apk
+          subject-path: |
+            dist/chainintegrate-account-*.apk
+            dist/chainintegrate-account-*.aab
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -130,12 +139,13 @@ jobs:
           Install: open the APK on the phone; the first time Android asks to allow installing from that app (for
           example Chrome). Update: install the new APK over the old one: the phone's key stays. Never uninstall the
           app to update it: its key would be lost.
+          Google Play: chainintegrate-account-$V.aab, the App Bundle signed with the same key (Play's upload key).
           NOTES
           sed -i 's/^          //' notes.txt
           if [ -n "$existing" ]; then
             gh release edit "android-v$V" --repo "$GITHUB_REPOSITORY" --title "ChainIntegrate Account for Android $V" --notes-file notes.txt
-            gh release upload "android-v$V" --repo "$GITHUB_REPOSITORY" "dist/chainintegrate-account-$V.apk" dist/SHA256SUMS
+            gh release upload "android-v$V" --repo "$GITHUB_REPOSITORY" "dist/chainintegrate-account-$V.apk" "dist/chainintegrate-account-$V.aab" dist/SHA256SUMS
           else
             gh release create "android-v$V" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "ChainIntegrate Account for Android $V" --notes-file notes.txt \
-              "dist/chainintegrate-account-$V.apk" dist/SHA256SUMS
+              "dist/chainintegrate-account-$V.apk" "dist/chainintegrate-account-$V.aab" dist/SHA256SUMS
           fi

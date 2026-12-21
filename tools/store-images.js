@@ -1,7 +1,9 @@
 #!/usr/bin/env node
-// The Chrome Web Store's images for the extension's listing, made from the guide's screenshots (web/guide/<lang>/,
-// tools/guide-screenshots.js): screenshots of 1280x800 and the small promotional tile of 440x280, in
-// docs/store/chrome/<lang>/. The store wants PNG or JPEG without transparency.
+// The stores' images, made from the guide's screenshots (web/guide/<lang>/, tools/guide-screenshots.js), PNG
+// without transparency:
+//   docs/store/chrome/<lang>/  the Chrome Web Store: screenshots of 1280x800, the small promotional tile of 440x280
+//   docs/store/play/           Google Play: the icon of 512x512 (drawn again from web/icon-192.png's shapes)
+//   docs/store/play/<lang>/    the feature graphic of 1024x500 and the phone screenshots (the app's screens)
 //   node tools/store-images.js
 "use strict";
 const fs = require("fs");
@@ -56,5 +58,32 @@ const CSS = `*{box-sizing:border-box;margin:0}body{font-family:"Segoe UI",Roboto
     console.log(path.relative(ROOT, tile));
     await page.close();
   }
+  // Google Play
+  const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="512" height="512">
+<rect width="192" height="192" fill="#f7f7f7"/><g fill="#6a8fa0">
+<path d="M17 33 h110 l-12 20 h-98 a3 3 0 0 1 -3 -3 v-14 a3 3 0 0 1 3 -3z"/><path d="M17 74 h88 l-12 20 h-76 a3 3 0 0 1 -3 -3 v-14 a3 3 0 0 1 3 -3z"/>
+<path d="M155 74 h20 a3 3 0 0 1 3 3 v14 a3 3 0 0 1 -3 3 h-32z"/><path d="M17 116 h64 l-12 20 h-52 a3 3 0 0 1 -3 -3 v-14 a3 3 0 0 1 3 -3z"/>
+<path d="M131 116 h44 a3 3 0 0 1 3 3 v14 a3 3 0 0 1 -3 3 h-56z"/></g><path d="M150 16 h17 l-95 163 h-17z" fill="#22b8c9"/></svg>`;
+  const PLAY = path.join(ROOT, "docs", "store", "play");
+  fs.mkdirSync(PLAY, { recursive: true });
+  const pg = await browser.newPage({ viewport: { width: 512, height: 512 } });
+  await pg.setContent(`<!doctype html><body style="margin:0">${ICON}</body>`);
+  await pg.screenshot({ path: path.join(PLAY, "icon-512.png"), clip: { x: 0, y: 0, width: 512, height: 512 } });
+  console.log("docs/store/play/icon-512.png");
+  const FEATURE = { it: ["ChainIntegrate Account", "Il tuo accesso ai progetti ChainIntegrate, sul telefono"], en: ["ChainIntegrate Account", "Your access to ChainIntegrate's projects, on your phone"] };
+  for (const [lang, [title, text]] of Object.entries(FEATURE)) {
+    fs.mkdirSync(path.join(PLAY, lang), { recursive: true });
+    await pg.setViewportSize({ width: 1024, height: 500 });
+    await pg.setContent(`<!doctype html><style>*{margin:0;box-sizing:border-box}body{font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.g{width:1024px;height:500px;display:flex;align-items:center;gap:56px;padding:0 80px;background:linear-gradient(135deg,#ffffff 0%,#dff2f5 100%)}
+.g svg{width:220px;height:220px;flex:none;border-radius:44px;box-shadow:0 12px 40px rgba(14,60,70,.18)}b{display:block;font-size:52px;color:#1b1e21}
+i{display:block;width:80px;height:6px;background:#22b8c9;border-radius:3px;margin:22px 0}span{font-size:28px;color:#5b6b74;line-height:1.4}</style>
+<div class="g">${ICON}<div><b></b><i></i><span></span></div></div>`);
+    await pg.evaluate(([a, b]) => { document.querySelector("b").textContent = a; document.querySelector("span").textContent = b; }, [title, text]);
+    await pg.locator(".g").screenshot({ path: path.join(PLAY, lang, "feature-1024x500.png") });
+    console.log(`docs/store/play/${lang}/feature-1024x500.png`);
+    ["app-home", "app-confirm", "app-start", "app-pair"].forEach((n, i) => fs.copyFileSync(path.join(ROOT, "web", "guide", lang, n + ".png"), path.join(PLAY, lang, `phone-${i + 1}.png`)));
+  }
+  await pg.close();
   await browser.close();
 })();

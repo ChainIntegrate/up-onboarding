@@ -104,6 +104,15 @@ and conversations that cite them stay readable.
 - After the approval: moving the clients' copies to the store (remove, install, restore from the backup), the guide
   and the install page pointing to the store.
 
+Android app 0.1.9 (not yet released): Google Play.
+- The release has the App Bundle too (`chainintegrate-account-<v>.aab`, `bundleRelease`), signed with the release key
+  (Play's upload key; Play App Signing with the same key through PEPK, so Play's updates install over the APK from
+  the site); the workflow checks the bundle's certificate is the APK's; both in SHA256SUMS.
+- Installed by Google Play (`getInstallSourceInfo`: `com.android.vending`), the app shows no notice of the APK: the
+  Play Store updates it (Play's policy allows no other way).
+- Targets Android 16 (API 36, Google Play's requirement since 2026-08-31); Android Gradle Plugin 8.9.1.
+- The listing: `docs/store/google-play.md` (texts, declarations, data safety, signing), images in `docs/store/play/`.
+
 ## Release history
 
 ### 0.6.9 and Android app 0.1.8 (released 2026-12-21)

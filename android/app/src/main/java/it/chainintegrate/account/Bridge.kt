@@ -62,7 +62,8 @@ class Bridge(private val activity: androidx.appcompat.app.AppCompatActivity, pri
                     .setOnDismissListener { if (!answered) answer(proxy, id, false, null) }
                     .show()
             }
-            "info" -> answer(proxy, id, JSONObject().put("version", BuildConfig.VERSION_NAME), null)
+            // store: installed by Google Play, which updates the app itself (the page shows no update notice then).
+            "info" -> answer(proxy, id, JSONObject().put("version", BuildConfig.VERSION_NAME).put("store", fromPlay()), null)
             "openUrl" -> {
                 val u = Uri.parse(args.optString("url"))
                 if (u.scheme == "https") activity.startActivity(Intent(Intent.ACTION_VIEW, u))
@@ -74,6 +75,10 @@ class Bridge(private val activity: androidx.appcompat.app.AppCompatActivity, pri
     }
 
     private fun store() = activity.getSharedPreferences("store", Context.MODE_PRIVATE)
+    // Installed by Google Play: the Play Store updates the app (its policy allows no other way for an app it installed).
+    private fun fromPlay(): Boolean = try {
+        activity.packageManager.getInstallSourceInfo(activity.packageName).installingPackageName == "com.android.vending"
+    } catch (e: Exception) { false }
 
     // The system prompt (fingerprint, face or the screen lock's PIN), bound to the cipher: the Keystore releases the
     // AES key for this one operation only after it succeeds. One prompt at a time.

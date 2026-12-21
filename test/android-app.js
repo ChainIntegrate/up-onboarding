@@ -43,7 +43,7 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
       if (!/^0x[0-9a-f]{64}$/.test(args.id) || !ethers.isAddress(args.account)) return { ok: false, error: "bad_request" };
       return { ok: true, result: await native.key.signMessage(UPPair.answerMessage(args.id, native.key.address)) }; // PhoneKey.pairMessage
     }
-    if (method === "info") return { ok: true, result: { version: "0.1.0" } };
+    if (method === "info") return { ok: true, result: { version: "0.1.0", store: !!native.fromPlay } };
     if (method === "health") return { ok: true, result: native.health };
     if (method === "scan") return native.scan ? { ok: true, result: native.scan } : { ok: false, error: "cancelled" };
     if (method === "get") return { ok: true, result: native.store[args.key] ?? null };
@@ -180,6 +180,11 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
   await page.waitForFunction(() => /scarica l'aggiornamento/.test(document.querySelector("#msg").textContent));
   check(/0\.2\.0/.test(await page.textContent("#updateBox")) && native.opened === native.health.android.download,
     "a newer version is announced; \"Update\" opens its APK (this repository's releases) in the phone's browser, to install over the app");
+  native.fromPlay = true;
+  await page.reload(); await page.waitForFunction(() => /0\.1\.0/.test(document.querySelector("#appVersion").textContent));
+  await page.waitForTimeout(500);
+  check(await page.isHidden("#updateBox"), "installed from Google Play: no notice of the APK (the Play Store updates the app)");
+  native.fromPlay = false;
 
   // ---- the engine of a project's site in the app (SiteActivity: engine.html), as the extension's background.js
   {

@@ -5,13 +5,13 @@ plugins {
 
 android {
     namespace = "it.chainintegrate.account"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "it.chainintegrate.account"
         // Android 11: the Keystore key unlocked by fingerprint, face or the phone's PIN (README.md, "The phone's key").
         minSdk = 30
-        targetSdk = 35
-        versionName = "0.1.8"
+        targetSdk = 36
+        versionName = "0.1.9"
         // From versionName (major * 10000 + minor * 100 + patch): it always goes up with the version, so Android
         // installs each release over the previous one (keeping the phone's key).
         versionCode = versionName!!.split(".").map { it.toInt() }.let { (a, b, c) -> a * 10000 + b * 100 + c }

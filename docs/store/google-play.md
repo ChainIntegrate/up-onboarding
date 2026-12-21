@@ -1,0 +1,109 @@
+# Google Play: ChainIntegrate Account per Android
+
+Cosa serve per mettere l'app sul Play Store (dalla 0.1.9), da copiare nella Play Console. Le immagini sono in
+`docs/store/play/` (rifatte con `node tools/store-images.js`).
+
+## La strada più veloce
+
+1. **Test interno** (subito): fino a 100 tester indicati per e-mail; la build è disponibile in pochi minuti, senza
+   la revisione completa, anche prima di aver finito la configurazione dell'app. I tester la scaricano dal Play
+   Store con il link di adesione. È la "beta" più rapida.
+2. **Test chiuso** (in parallelo): per un account personale nuovo Google chiede almeno 12 tester iscritti per 14
+   giorni di fila prima di poter chiedere la produzione. Il test aperto si sblocca con la produzione.
+3. **Produzione**: la domanda dopo i 14 giorni, poi la revisione.
+
+## 1. La firma (al primo caricamento)
+
+L'app installata dal sito è firmata con la chiave di rilascio (certificato SHA-256
+`d0cd2540399e5e9924520f7aa7e9ec092cd4055c903a91706b682c658703c4a0`). Perché il Play Store la aggiorni senza
+reinstallarla (e senza perdere la chiave del telefono), Google deve firmare con **la stessa chiave**:
+
+1. Test interno → **Crea nuova release** → nella sezione **Firma dell'app** scegli di usare una chiave tua:
+   **"Esporta e carica una chiave da un archivio Java"** (non lasciare che Google ne generi una nuova).
+2. Scarica dalla pagina lo strumento **PEPK** (`pepk.jar`) e la **chiave di crittografia** di Google
+   (`encryption_public_key.pem`).
+3. Sul tuo computer, dove hai il keystore di rilascio (serve Java):
+
+   ```
+   java -jar pepk.jar --keystore=<il tuo keystore .jks> --alias=<alias della chiave> --output=output.zip --include-cert --rsa-aes-encryption --encryption-key-path=encryption_public_key.pem
+   ```
+
+   Ti chiede le password del keystore e della chiave. Carica `output.zip` nella pagina. La chiave resta solo nelle tue
+   mani e in quelle di Google (cifrata per Google): non va nel repository né in chat.
+4. Il file da caricare come release è **`chainintegrate-account-<versione>.aab`** della release GitHub
+   `android-v<versione>`: è firmato con la stessa chiave, che per Google diventa la "chiave di caricamento".
+
+## 2. Scheda dello store
+
+- **Nome**: ChainIntegrate Account
+- **Descrizione breve** (max 80): `Il tuo accesso all'account ChainIntegrate e ai suoi progetti, sul telefono.`
+  / EN: `Your access to your ChainIntegrate account and its projects, on your phone.`
+- **Icona**: `docs/store/play/icon-512.png` · **Grafica in primo piano**: `docs/store/play/<lingua>/feature-1024x500.png`
+- **Screenshot del telefono**: `docs/store/play/<lingua>/phone-1…4.png`
+- **Categoria**: Produttività · **E-mail**: `info@chainintegrate.it` · **Sito**: `https://account.chainintegrate.it`
+- **Informativa privacy**: `https://account.chainintegrate.it/privacy.html`
+
+### Descrizione completa (italiano)
+
+ChainIntegrate Account è l'app del tuo account ChainIntegrate: apri i progetti ChainIntegrate (GasTrace, CarTrace,
+TraceabilityRegistry, Supplier Trust) e confermi le loro richieste dal telefono, con un solo account e senza parole
+tecniche.
+
+• Colleghi il telefono al tuo account inquadrando il codice QR che mostra l'estensione ChainIntegrate Account sul
+  computer.
+• La chiave del telefono resta nel telefono, protetta dal suo blocco schermo (impronta, volto o PIN).
+• Apri i siti dei progetti dall'app; ogni richiesta si apre in una finestra che la spiega in parole semplici:
+  confermi tu, ogni volta.
+• Le operazioni le invia ChainIntegrate: non paghi nulla.
+
+Serve un account ChainIntegrate (si crea con il codice di invito ricevuto da ChainIntegrate) e il computer con
+l'estensione per collegare il telefono la prima volta.
+
+### Full description (English)
+
+ChainIntegrate Account is the app of your ChainIntegrate account: open ChainIntegrate's projects (GasTrace, CarTrace,
+TraceabilityRegistry, Supplier Trust) and confirm their requests from your phone, with one account and no technical
+words.
+
+• Link the phone to your account by scanning the QR code the ChainIntegrate Account extension shows on your computer.
+• The phone's key stays on the phone, protected by its screen lock (fingerprint, face or PIN).
+• Open the projects' sites from the app; each request opens a window that explains it in plain words: you confirm,
+  every time.
+• ChainIntegrate sends the operations: you pay nothing.
+
+You need a ChainIntegrate account (created with the invitation code ChainIntegrate gives you) and the computer with
+the extension to link the phone the first time.
+
+## 3. Contenuti dell'app (dichiarazioni)
+
+- **Informativa privacy**: l'URL sopra.
+- **Annunci**: No.
+- **Accesso all'app**: "Tutte le funzionalità o alcune sono limitate", con queste istruzioni:
+
+  ```
+  The app is the phone companion of a ChainIntegrate account: it is linked to an account by scanning a QR code shown by the ChainIntegrate Account browser extension on a computer where the account is open. Without an account, the first screens can be tried (creating the phone's key, protected by the screen lock, and the linking screen). ChainIntegrate can link a test account to a reviewer's device on request: write to info@chainintegrate.it.
+  ```
+
+- **Classificazione dei contenuti**: questionario; categoria "Utilità, produttività, comunicazione o altro"; tutte le
+  risposte No (nessuna violenza, contenuto per adulti, gioco d'azzardo, acquisti digitali, contenuti degli utenti
+  condivisi tra utenti).
+- **Pubblico di destinazione**: 18 anni e oltre; non attrae i bambini.
+- **App di notizie / governativa / salute / COVID**: No.
+- **Funzioni finanziarie**: da decidere (vedi sotto).
+- **Sicurezza dei dati**:
+  - Raccoglie o condivide dati: **Sì** (raccolti, non condivisi).
+  - **ID dispositivo o altri ID**: l'indirizzo della chiave del telefono e quello dell'account (per collegarlo e
+    confermare le operazioni). Raccolti, non condivisi, obbligatori; scopo: funzionalità dell'app, gestione
+    dell'account.
+  - Nient'altro (la chiave non lascia il telefono; nessuna posizione, contatto, foto, file).
+  - Crittografati in transito: **Sì** (HTTPS).
+  - Eliminazione: **Sì**, su richiesta a `info@chainintegrate.it` (quello che è già nel registro pubblico non si
+    cancella, come dice l'informativa).
+
+### Funzioni finanziarie: la scelta
+
+L'app non mostra saldi, non invia né scambia criptovalute e non tiene le chiavi dei clienti (la chiave è nel
+telefono; ChainIntegrate non ha chiavi di recupero): firma solo le operazioni dei progetti ChainIntegrate previste
+dal catalogo. La risposta più aderente è **"La mia app non offre funzionalità finanziarie"**. Se Google la considera
+un portafoglio, la categoria giusta è quella dei portafogli **non custodial**, che le regole sulle licenze crypto
+escludono.

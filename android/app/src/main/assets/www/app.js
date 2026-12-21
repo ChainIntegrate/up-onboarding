@@ -258,7 +258,10 @@
   // file of this repository's own releases is offered)
   const newer = (a, b) => { const x = a.split(".").map(Number), y = b.split(".").map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
   async function checkVersion() {
-    try { version = (await App.call("info")).version; } catch (e) { version = null; }
+    let fromPlay = false;
+    try { const i = await App.call("info"); version = i.version; fromPlay = i.store === true; } catch (e) { version = null; }
+    // Installed from Google Play: the Play Store updates the app, no notice of the APK here.
+    if (fromPlay) { latest = null; $("updateBox").hidden = true; applyI18n(); return; }
     try {
       const h = await App.call("health");
       const a = h && h.android;
