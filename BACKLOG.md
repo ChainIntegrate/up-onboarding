@@ -101,6 +101,12 @@ and conversations that cite them stay readable.
       third parties, the testers' list, the QR scanner's diagnostics, files only chosen by the user, Play's updates);
       its date for the extension (`UPRequest.TERMS`) with the next extension version.
 
+22. **Onboarding from the phone** (2026-12-22): creating an account entirely in the Android app, for clients with
+    only a phone (CarTrace's private owners first, then the services to come). Design proposed in
+    [docs/mobile-onboarding.md](docs/mobile-onboarding.md): the recovery file (the recovery stick's format) required,
+    the phone an administrator, Google Play's account deletion, the phone authorizing a computer, App Links for the
+    invitation, invitations for many clients. Waiting for the maintainer's decisions (its section 10).
+
 ## Decisions after 0.6.2
 
 - **The invitations page: any key the operator's account accepts to sign** (maintainer's decision, 2026-12-14, as
