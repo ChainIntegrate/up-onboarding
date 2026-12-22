@@ -95,7 +95,9 @@ and conversations that cite them stay readable.
       11, 12) and the install page point to the store; section 11 tells a folder install how to move (remove, install
       from the store, restore from the backup copy; or join from another administrator, or the recovery stick); the
       zip stays linked for browsers without the store. To do: the move tried with the demo account before telling the
-      clients; the privacy notice's third parties (Chrome Web Store and Google Play besides GitHub), with consent.
+      clients; the privacy notice updated 2026-12-22 (approved by the maintainer: the stores as
+      third parties, the testers' list, the QR scanner's diagnostics, files only chosen by the user, Play's updates);
+      its date for the extension (`UPRequest.TERMS`) with the next extension version.
 
 ## Decisions after 0.6.2
 
@@ -113,7 +115,14 @@ and conversations that cite them stay readable.
 
 ## Next extension version
 
-0.7.0 (released 2026-12-21; on the Chrome Web Store after its review): the Chrome Web Store (item 18), decided 2026-12-21.
+- `UPRequest.TERMS` 2026-12-22 (the privacy notice of that day: the Chrome Web Store and Google Play as third parties),
+  so the extension says it changed.
+
+## Release history
+
+### 0.7.0 (released 2026-12-21; on the Chrome Web Store, public, the same day)
+
+The Chrome Web Store (item 18), decided 2026-12-21.
 - `tools/pack-extension.js` makes `chainintegrate-account-store.zip` too: the same files at the zip's root and the
   manifest without `key` (the store refuses it); its SHA-256 in SHA256SUMS; attached to the release. On the first
   upload `key.pem` is added at its root by hand, so the store keeps the ID `djmmcc…` the service knows.
@@ -123,10 +132,11 @@ and conversations that cite them stay readable.
 - The listing: `docs/store/chrome-web-store.md` (texts in Italian and English, privacy practices, permissions),
   images from the guide's screenshots (`tools/store-images.js`, `docs/store/chrome/`); the guide's screenshots made
   again with the account's card.
-- After the approval: moving the clients' copies to the store (remove, install, restore from the backup), the guide
-  and the install page pointing to the store.
+- The guide and the install page point to the store (2026-12-22); the move from a folder install in the guide's
+  section 11.
 
-Android app 0.1.9 (released 2026-12-21): Google Play.
+### Android app 0.1.9 (released 2026-12-21): Google Play
+
 - The release has the App Bundle too (`chainintegrate-account-<v>.aab`, `bundleRelease`), signed with the release key
   (Play's upload key; Play App Signing with the same key through PEPK, so Play's updates install over the APK from
   the site); the workflow checks the bundle's certificate is the APK's; both in SHA256SUMS.
@@ -134,8 +144,6 @@ Android app 0.1.9 (released 2026-12-21): Google Play.
   Play Store updates it (Play's policy allows no other way).
 - Targets Android 16 (API 36, Google Play's requirement since 2026-08-31); Android Gradle Plugin 8.9.1.
 - The listing: `docs/store/google-play.md` (texts, declarations, data safety, signing), images in `docs/store/play/`.
-
-## Release history
 
 ### 0.6.9 and Android app 0.1.8 (released 2026-12-21)
 
