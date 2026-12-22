@@ -145,6 +145,8 @@ it, and the service confirms the phone itself. To set it up:
    "Service (demo)".
 4. In the configuration, `"demo": { "account": "<the demo account's address>", "keyFile": "/var/lib/up-onboarding/demo-key" }`,
    then `sudo systemctl restart up-onboarding-creator`. Removing `demo` (and restarting) switches the page off.
+5. nginx: the site file's `location = /demo.html` lets that page call the service (`connect-src 'self'`, as the
+   invitations page; the client's pages connect to nothing). Copy the site file again and reload nginx (DEPLOY.md, 6).
 
 ## Backup and recovery
 
