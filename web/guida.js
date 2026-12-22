@@ -37,8 +37,8 @@
           </ol>
           <div class="tip"><b>Con Microsoft Edge</b> si usa lo stesso link del Chrome Web Store:
             <ol>
-              <li>la prima volta, in alto compare la barra «Ora puoi aggiungere estensioni dal Chrome Web Store»: premi ${B("Consenti estensioni da altri store")} e poi ${B("Consenti")};</li>
-              <li>premi ${B("Scarica")} e conferma con ${B("Aggiungi estensione")};</li>
+              <li>premi il pulsante dell'estensione (${B("Scarica")} o ${B("Installa estensione")}) e conferma con ${B("Aggiungi estensione")};</li>
+              <li>solo se in alto compare la barra «Ora puoi aggiungere estensioni dal Chrome Web Store»: premi prima ${B("Consenti estensioni da altri store")} e poi ${B("Consenti")};</li>
               <li>l'icona è nel menu delle estensioni (il pezzo di puzzle): puoi fissarla nella barra.</li>
             </ol>
             Gli aggiornamenti arrivano dal Chrome Web Store anche in Edge.</div>
@@ -217,8 +217,8 @@
           </ol>
           <div class="tip"><b>With Microsoft Edge</b> use the same Chrome Web Store link:
             <ol>
-              <li>the first time, a bar at the top says “You can now add extensions from the Chrome Web Store”: press ${B("Allow extensions from other stores")}, then ${B("Allow")};</li>
-              <li>press ${B("Get")} and confirm with ${B("Add extension")};</li>
+              <li>press the extension's button (${B("Get")} or ${B("Install extension")}) and confirm with ${B("Add extension")};</li>
+              <li>only if a bar at the top says “You can now add extensions from the Chrome Web Store”: first press ${B("Allow extensions from other stores")}, then ${B("Allow")};</li>
               <li>the icon is in the extensions menu (the puzzle piece): you can pin it to the bar.</li>
             </ol>
             Updates come from the Chrome Web Store in Edge too.</div>
