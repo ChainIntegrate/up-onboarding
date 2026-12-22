@@ -32,10 +32,17 @@
         { id: "installa", title: "2. Installare l'estensione", html: `
           <ol>
             <li>Dalla pagina <a href="./">Crea il tuo account ChainIntegrate</a> premi ${B("Installa l'estensione")}: si apre la sua pagina sul <b>Chrome Web Store</b> (<a href="https://chromewebstore.google.com/detail/djmmccacningahefoaepjgefdojohmbj" target="_blank" rel="noopener">link diretto</a>).</li>
-            <li>Premi ${B("Aggiungi a Chrome")} e conferma con ${B("Aggiungi estensione")}. In Edge: alla prima volta consenti le estensioni da altri store, poi ${B("Scarica")}.</li>
+            <li>Premi ${B("Aggiungi a Chrome")} e conferma con ${B("Aggiungi estensione")}. Vale anche per Brave e per gli altri browser basati su Chrome.</li>
             <li>Si apre la pagina dell'estensione. Per riaprirla in seguito, premi la sua icona nella barra del browser (se non la vedi, è nel menu a forma di puzzle: puoi fissarla).</li>
           </ol>
-          <p>Chrome controlla i file dell'estensione e la aggiorna da solo. Se hai ancora l'estensione installata da una cartella (le versioni prima dello store), passa a quella dello store come spiega la sezione 11.</p>` },
+          <div class="tip"><b>Con Microsoft Edge</b> si usa lo stesso link del Chrome Web Store:
+            <ol>
+              <li>la prima volta, in alto compare la barra «Ora puoi aggiungere estensioni dal Chrome Web Store»: premi ${B("Consenti estensioni da altri store")} e poi ${B("Consenti")};</li>
+              <li>premi ${B("Scarica")} e conferma con ${B("Aggiungi estensione")};</li>
+              <li>l'icona è nel menu delle estensioni (il pezzo di puzzle): puoi fissarla nella barra.</li>
+            </ol>
+            Gli aggiornamenti arrivano dal Chrome Web Store anche in Edge.</div>
+          <p>Il browser controlla i file dell'estensione e la aggiorna da solo. Se hai ancora l'estensione installata da una cartella (le versioni prima dello store), toglila prima e passa a quella dello store come spiega la sezione 11.</p>` },
         { id: "accesso", title: "3. Creare l'accesso e la copia di backup", html: `
           <ol>
             <li>Nella pagina dell'estensione premi ${B("Inizia: crea il tuo accesso")}.</li>
@@ -205,10 +212,17 @@
         { id: "installa", title: "2. Installing the extension", html: `
           <ol>
             <li>On the page <a href="./">Create your ChainIntegrate account</a> press ${B("Install the extension")}: its page on the <b>Chrome Web Store</b> opens (<a href="https://chromewebstore.google.com/detail/djmmccacningahefoaepjgefdojohmbj" target="_blank" rel="noopener">direct link</a>).</li>
-            <li>Press ${B("Add to Chrome")} and confirm with ${B("Add extension")}. In Edge: the first time, allow extensions from other stores, then ${B("Get")}.</li>
+            <li>Press ${B("Add to Chrome")} and confirm with ${B("Add extension")}. The same in Brave and the other browsers built on Chrome.</li>
             <li>The extension's page opens. To open it again later, press its icon in the browser's bar (if you do not see it, it is in the puzzle-shaped menu: you can pin it).</li>
           </ol>
-          <p>Chrome checks the extension's files and updates it by itself. If you still have the extension installed from a folder (the versions before the store), move to the store's as section 11 explains.</p>` },
+          <div class="tip"><b>With Microsoft Edge</b> use the same Chrome Web Store link:
+            <ol>
+              <li>the first time, a bar at the top says “You can now add extensions from the Chrome Web Store”: press ${B("Allow extensions from other stores")}, then ${B("Allow")};</li>
+              <li>press ${B("Get")} and confirm with ${B("Add extension")};</li>
+              <li>the icon is in the extensions menu (the puzzle piece): you can pin it to the bar.</li>
+            </ol>
+            Updates come from the Chrome Web Store in Edge too.</div>
+          <p>The browser checks the extension's files and updates it by itself. If you still have the extension installed from a folder (the versions before the store), remove it first and move to the store's as section 11 explains.</p>` },
         { id: "accesso", title: "3. Creating the access and the backup copy", html: `
           <ol>
             <li>On the extension's page press ${B("Start: create your access")}.</li>
