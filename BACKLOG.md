@@ -105,8 +105,10 @@ and conversations that cite them stay readable.
     only a phone (CarTrace's private owners first, then the services to come). Design proposed in
     [docs/mobile-onboarding.md](docs/mobile-onboarding.md): the recovery file (the recovery stick's format) required,
     the phone an administrator, Google Play's account deletion, the phone authorizing a computer, App Links for the
-    invitation, invitations for many clients. Decided 2026-12-22: invitations requested by the project's own service
-    with its project key, a daily cap per project (option A). The other decisions of its section 10 are open.
+    invitation, invitations for many clients. Decided 2026-12-22 (its section 10): the recovery file required, the
+    phone an administrator, account deletion as proposed, Android only, the stages in that order; invitations for many
+    clients: the direction is the project's own service asking (option A), to be defined later; for now invitations
+    stay made one by one by the maintainer. Next: stage 1, the app 0.2.0 (creation from the phone), with consent.
 
 ## Decisions after 0.6.2
 

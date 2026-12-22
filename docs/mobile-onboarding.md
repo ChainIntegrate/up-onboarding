@@ -95,7 +95,7 @@ servizio, presente e futuro; primo caso reale: i privati di CarTrace.
 Oggi ogni codice lo crei tu, uno per uno. Per un'adozione larga (i privati di CarTrace, i servizi futuri) due strade,
 da scegliere:
 
-- **A. Inviti chiesti dal servizio del progetto** (scelta dal maintainer il 22 dicembre 2026): il server di CarTrace, con la sua chiave di progetto
+- **A. Inviti chiesti dal servizio del progetto** (la direzione scelta dal maintainer, da definire più avanti): il server di CarTrace, con la sua chiave di progetto
   (già usata per `/api/account/check`), chiede al servizio un codice monouso per il suo progetto, per un utente che
   si è registrato da lui; il servizio applica un tetto al giorno per progetto. Il progetto decide chi invitare; il gas
   resta pagato da ChainIntegrate, ma sotto controllo.
@@ -128,15 +128,18 @@ In tutti e due i casi l'account ha solo il progetto dell'invito; la pagina degli
 2. **App 0.2.x + estensione 0.7.x**: telefono nuovo dal file di recupero; il telefono amministratore autorizza un
    computer o un altro telefono (QR); revoca dall'app.
 3. **App Links**: `/invito`, `assetlinks.json`, la pagina per chi non ha l'app.
-4. **Inviti dei progetti** (punto 7, A o B), con CarTrace come primo progetto.
+4. **Inviti dei progetti** (punto 7): sospesa, da definire (decisione 4).
 
-## 10. Decisioni chieste al maintainer
+## 10. Decisioni del maintainer (22 dicembre 2026)
 
-1. File di recupero **obbligatorio** alla creazione dal telefono (sì / no).
-2. Telefono **amministratore** alla creazione (sì / no).
-3. Che cosa vuol dire **eliminare l'account** (punto 8): d'accordo con la proposta?
-4. Inviti per molti privati: **A** (chiesti dal servizio del progetto) o **B** (link riutilizzabile)?
-   **Deciso il 22 dicembre 2026: A**, gli inviti chiesti dal servizio del progetto con la sua chiave, con un tetto
-   giornaliero per progetto.
-5. L'ordine delle tappe: d'accordo, o prima gli App Links?
-6. Solo Android: iPhone resta fuori (servirebbe un'app iOS a parte, oggi non prevista).
+1. File di recupero **obbligatorio** alla creazione dal telefono: **sì**.
+2. Telefono **amministratore** alla creazione: **sì**.
+3. **Eliminare l'account** (punto 8): **come proposto**: tutte le chiavi tolte dall'account, i dati del servizio
+   cancellati, profilo e immagine tolti dal nodo IPFS; ciò che è nel registro pubblico resta, ma nessuno può più
+   usarlo, e l'informativa lo dice.
+4. Inviti per molti privati: la direzione è **A** (chiesti dal servizio del progetto, con un tetto per progetto), ma
+   **da definire più avanti**: per ora gli inviti restano come oggi, creati dal maintainer uno per uno dalla pagina
+   degli inviti, così il progetto resta sotto il suo controllo. La tappa 4 non è in programma.
+5. **Ordine delle tappe**: come al punto 9 (creazione dal telefono, poi recupero e autorizzazione di un computer,
+   poi App Links); la tappa 4 sospesa.
+6. **Solo Android**: iPhone resta fuori.
