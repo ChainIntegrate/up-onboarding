@@ -91,9 +91,11 @@ and conversations that cite them stay readable.
     - Releases sent to the stores by the workflows (Google Play's API with a service account, the Chrome Web Store's
       API), the maintainer only approving the deploy.
     - R8 (code shrinking) for the app, tested with BouncyCastle and the WebView channel.
-    - After the Chrome Web Store's approval: moving the clients' copies (remove, install, restore from the backup), the
-      guide and the install page pointing to the store, then the VPS pull (it also announces the extension 0.7.0 and
-      the app 0.1.9).
+    - The Chrome Web Store approved and published 0.7.0 (public, 2026-12-21; ID `djmmcc…` kept). The guide (sections 2,
+      11, 12) and the install page point to the store; section 11 tells a folder install how to move (remove, install
+      from the store, restore from the backup copy; or join from another administrator, or the recovery stick); the
+      zip stays linked for browsers without the store. To do: the move tried with the demo account before telling the
+      clients; the privacy notice's third parties (Chrome Web Store and Google Play besides GitHub), with consent.
 
 ## Decisions after 0.6.2
 

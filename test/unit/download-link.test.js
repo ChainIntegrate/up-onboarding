@@ -9,9 +9,10 @@ const path = require("path");
 const ROOT = path.join(__dirname, "..", "..");
 const latest = fs.readFileSync(path.join(ROOT, "web", "extension", "latest.txt"), "utf8").trim();
 
-test("download links: the client page's Install names the latest released extension", () => {
+test("download links: the client page's Install is the Chrome Web Store's page, its zip the latest released extension", () => {
   const src = fs.readFileSync(path.join(ROOT, "web", "account.js"), "utf8");
-  assert.ok(src.includes(`"https://github.com/ChainIntegrate/up-onboarding/releases/download/extension-v${latest}/chainintegrate-account.zip"`), "web/account.js INSTALL_URL: extension-v" + latest);
+  assert.ok(src.includes(`const INSTALL_URL = "https://chromewebstore.google.com/detail/djmmccacningahefoaepjgefdojohmbj";`), "web/account.js INSTALL_URL: the store's page (the extension's ID)");
+  assert.ok(src.includes(`"https://github.com/ChainIntegrate/up-onboarding/releases/download/extension-v${latest}/chainintegrate-account.zip"`), "web/account.js ZIP_URL: extension-v" + latest);
   assert.ok(!/releases\/latest/.test(src.replace(/\/\/.*$/gm, "")), "no releases/latest");
 });
 

@@ -6,10 +6,11 @@
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  // The latest release's zip on GitHub; the extension's page on the Chrome Web Store once it is published there.
-  // The extension's download: the zip of its latest released version (web/extension/latest.txt; test/unit checks they
-  // agree, so each release changes both). Not releases/latest: that is the Android app's once it has releases too.
-  const INSTALL_URL = "https://github.com/ChainIntegrate/up-onboarding/releases/download/extension-v0.7.0/chainintegrate-account.zip";
+  // "Install": the extension's page on the Chrome Web Store (from 0.7.0; Chrome checks and updates it). For a browser
+  // without the store, the zip of the latest released version (web/extension/latest.txt; test/unit checks they agree,
+  // so each release changes both). Not releases/latest: that is the Android app's.
+  const INSTALL_URL = "https://chromewebstore.google.com/detail/djmmccacningahefoaepjgefdojohmbj";
+  const ZIP_URL = "https://github.com/ChainIntegrate/up-onboarding/releases/download/extension-v0.7.0/chainintegrate-account.zip";
 
   let LANG = SiteUI.initialLang();
   const I18N = {
@@ -27,7 +28,7 @@
       s3p: "Con il codice che ti ha dato ChainIntegrate, il nome e, se vuoi, una descrizione e un'immagine. L'account è pronto in circa un minuto.",
       installBtn: "Installa l'estensione",
       installSoon: "Il link per installare l'estensione te lo manda ChainIntegrate, insieme al codice di invito.",
-      installHow: "<ol class=\"steps\"><li>Scarica il file e scompattalo in una cartella dove resterà e che <b>non</b> viene sincronizzata con OneDrive, iCloud o Dropbox. Meglio una cartella creata apposta, non il Desktop né Documenti, che spesso vengono sincronizzati. Ne esce la cartella <b>chainintegrate-account</b>.</li><li>In Chrome apri <b>chrome://extensions</b> e attiva <b>Modalità sviluppatore</b> (in alto a destra).</li><li>Premi <b>Carica estensione non pacchettizzata</b> e scegli la cartella chainintegrate-account.</li></ol>Gli aggiornamenti te li segnala l'estensione stessa, che controlla anche, ogni volta che si apre, che i suoi file siano quelli pubblicati da ChainIntegrate.",
+      installHow: "<ol class=\"steps\"><li>Si apre la pagina dell'estensione sul <b>Chrome Web Store</b>: premi <b>Aggiungi a Chrome</b> e poi <b>Aggiungi estensione</b>.</li><li>Si apre la pagina dell'estensione: segui i passi qui sopra.</li></ol>Chrome controlla i file dell'estensione e la aggiorna da solo. Hai ancora l'estensione installata da una cartella? Passa a quella dello store con la copia di backup: <a href=\"guida.html#aggiorna\">guida, sezione 11</a>. Senza Chrome Web Store, <a href=\"{zip}\">la versione da cartella</a> (per i browser che non lo usano).",
       faqTitle: "Da sapere",
       q1: "Il profilo è pubblico?",
       a1: "Sì: nome, descrizione e immagine sono visibili a chiunque. Non inserire dati che vuoi tenere riservati (indirizzo di casa, telefono personale, documenti). Potrai modificarli in seguito, ma le versioni precedenti restano consultabili.",
@@ -58,7 +59,7 @@
       s3p: "With the code ChainIntegrate gave you, the name and, if you like, a description and a picture. The account is ready in about a minute.",
       installBtn: "Install the extension",
       installSoon: "ChainIntegrate sends you the link to install the extension, together with the invitation code.",
-      installHow: "<ol class=\"steps\"><li>Download the file and unzip it into a folder where it will stay and that is <b>not</b> synced with OneDrive, iCloud or Dropbox. Best a folder made for it, not the Desktop or Documents, which are often synced. It gives the <b>chainintegrate-account</b> folder.</li><li>In Chrome open <b>chrome://extensions</b> and turn on <b>Developer mode</b> (top right).</li><li>Press <b>Load unpacked</b> and choose the chainintegrate-account folder.</li></ol>The extension itself tells you about updates, and each time it opens it checks that its files are the ones ChainIntegrate published.",
+      installHow: "<ol class=\"steps\"><li>The extension's page on the <b>Chrome Web Store</b> opens: press <b>Add to Chrome</b>, then <b>Add extension</b>.</li><li>The extension's page opens: follow the steps above.</li></ol>Chrome checks the extension's files and updates it by itself. Still have the extension installed from a folder? Move to the store's with the backup copy: <a href=\"guida.html#aggiorna\">guide, section 11</a>. Without the Chrome Web Store, <a href=\"{zip}\">the folder version</a>.",
       faqTitle: "Good to know",
       q1: "Is the profile public?",
       a1: "Yes: name, description and picture can be seen by anyone. Do not enter anything you want to keep private (home address, personal phone, documents). You can change them later, but earlier versions remain viewable.",
@@ -76,7 +77,7 @@
       footerHtml: `ChainIntegrate · Data integration services for companies · Support: <a href="mailto:info@chainintegrate.it">info@chainintegrate.it</a> or <a href="https://t.me/Simone_1977_2" target="_blank" rel="noopener">Telegram</a> · <a href="guida.html">Guide</a> · <a href="termini.html">Terms</a> · <a href="privacy.html">Privacy</a> · <a href="https://github.com/ChainIntegrate/up-onboarding" target="_blank" rel="noopener">Source code</a>`,
     },
   };
-  const t = (k) => I18N[LANG][k] ?? I18N.it[k];
+  const t = (k) => String(I18N[LANG][k] ?? I18N.it[k]).replace("{zip}", ZIP_URL);
 
   function applyI18n() {
     document.documentElement.lang = LANG;

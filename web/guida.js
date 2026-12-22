@@ -31,12 +31,11 @@
             </ul></div>` },
         { id: "installa", title: "2. Installare l'estensione", html: `
           <ol>
-            <li>Dalla pagina <a href="./">Crea il tuo account ChainIntegrate</a> premi ${B("Installa l'estensione")}: si scarica un file .zip.</li>
-            <li>Scompattalo in una cartella dove resterà e che <b>non</b> viene sincronizzata con OneDrive, iCloud o Dropbox. Meglio una cartella creata apposta, non il Desktop né Documenti, che spesso vengono sincronizzati. Ne esce la cartella <b>chainintegrate-account</b>.</li>
-            <li>Nel browser apri <b>chrome://extensions</b> (in Edge: edge://extensions) e attiva <b>Modalità sviluppatore</b>.</li>
-            <li>Premi ${B("Carica estensione non pacchettizzata")} e scegli la cartella chainintegrate-account.</li>
+            <li>Dalla pagina <a href="./">Crea il tuo account ChainIntegrate</a> premi ${B("Installa l'estensione")}: si apre la sua pagina sul <b>Chrome Web Store</b> (<a href="https://chromewebstore.google.com/detail/djmmccacningahefoaepjgefdojohmbj" target="_blank" rel="noopener">link diretto</a>).</li>
+            <li>Premi ${B("Aggiungi a Chrome")} e conferma con ${B("Aggiungi estensione")}. In Edge: alla prima volta consenti le estensioni da altri store, poi ${B("Scarica")}.</li>
             <li>Si apre la pagina dell'estensione. Per riaprirla in seguito, premi la sua icona nella barra del browser (se non la vedi, è nel menu a forma di puzzle: puoi fissarla).</li>
-          </ol>` },
+          </ol>
+          <p>Chrome controlla i file dell'estensione e la aggiorna da solo. Se hai ancora l'estensione installata da una cartella (le versioni prima dello store), passa a quella dello store come spiega la sezione 11.</p>` },
         { id: "accesso", title: "3. Creare l'accesso e la copia di backup", html: `
           <ol>
             <li>Nella pagina dell'estensione premi ${B("Inizia: crea il tuo accesso")}.</li>
@@ -126,16 +125,20 @@
             <li><b>Non hai né un altro computer né la copia di backup</b>: l'account non si può più usare. Nessuno può recuperarlo al posto tuo, nemmeno ChainIntegrate. Puoi chiedere a ChainIntegrate un nuovo account.</li>
           </ul>` },
         { id: "aggiorna", title: "11. Aggiornare l'estensione", html: `
+          <p>L'estensione installata dal <b>Chrome Web Store</b> si aggiorna da sola: non devi fare nulla.</p>
+          <p><b>Se l'hai installata da una cartella</b> (con la "Modalità sviluppatore"), passa a quella dello store, una volta sola. Ti serve la <b>copia di backup</b> con la sua password (oppure un altro computer amministratore, o la chiavetta di recupero):</p>
           <ol>
-            <li>Quando esce una nuova versione, aprendo l'estensione compare «È disponibile una nuova versione»: premi ${B("Scarica la nuova versione")}.</li>
-            <li>Scompatta il file <b>nella stessa cartella di sempre</b>, sostituendo i file.</li>
-            <li>In <b>chrome://extensions</b> premi ${B("Ricarica")} su ChainIntegrate Account.</li>
+            <li>Tieni a portata di mano il file della copia di backup e la sua password. Se non sei sicuro che si apra, controllalo prima dalla pagina dell'estensione.</li>
+            <li>In <b>chrome://extensions</b> premi ${B("Rimuovi")} su ChainIntegrate Account (quella con la scritta "Estensione non pacchettizzata"). Il tuo account non cambia: è nel registro pubblico, e la copia di backup riporta il tuo accesso.</li>
+            <li>Installa l'estensione dal <a href="https://chromewebstore.google.com/detail/djmmccacningahefoaepjgefdojohmbj" target="_blank" rel="noopener">Chrome Web Store</a> (sezione 2).</li>
+            <li>Nella pagina dell'estensione premi ${B("Ho già un accesso: ripristina dalla copia di backup")}, scegli il file e scrivi la sua password (sezione 9). Ritrovi il tuo account, il nome del computer e i siti da ricollegare.</li>
+            <li>Puoi cancellare la vecchia cartella chainintegrate-account e, nel browser, spegnere la "Modalità sviluppatore".</li>
           </ol>
-          <p>Il tuo accesso, l'account e i siti collegati restano come sono. Non serve rifare ${B("Carica estensione non pacchettizzata")}.</p>` },
+          <div class="tip">Senza la copia di backup ma con un altro computer amministratore: installa dallo store, scegli ${B("Aggiungi questo computer a un account esistente")} e autorizzalo dall'altro computer (sezione 7); poi revoca il vecchio accesso di questo computer. Con la chiavetta di recupero: sezione 15.</div>` },
         { id: "sicurezza", title: "12. Sicurezza", html: `
           <ul>
-            <li>Ogni volta che si apre, l'estensione controlla che i suoi file siano quelli pubblicati da ChainIntegrate. Se compare <b>«Questa estensione è stata modificata»</b>, non scrivere nessuna password: togli l'estensione, scaricala di nuovo dalla pagina di ChainIntegrate e, se serve, ripristina dalla copia di backup. Avvisa ChainIntegrate.</li>
-            <li>Se il computer non è collegato a internet, l'estensione non può fare il controllo e funziona lo stesso. Per essere sicuri, usala con il computer collegato.</li>
+            <li>L'estensione del Chrome Web Store la controlla Chrome: se i suoi file venissero cambiati, Chrome la disattiva. Installala solo dal link della pagina di ChainIntegrate.</li>
+            <li>Un'estensione installata da una cartella controlla da sola, ogni volta che si apre, che i suoi file siano quelli pubblicati da ChainIntegrate. Se compare <b>«Questa estensione è stata modificata»</b>, non scrivere nessuna password: togli l'estensione, installala dal Chrome Web Store e ripristina dalla copia di backup. Avvisa ChainIntegrate.</li>
             <li>ChainIntegrate non ti chiederà mai le tue password, il file della copia di backup, di installare altro o di <b>autorizzare un computer</b>. Autorizza solo computer che hai davanti, tuoi o della tua azienda.</li>
             <li>Se nella pagina dell'estensione compare <b>«Dall'ultima volta, nel tuo account»</b> con un computer che non conosci, revocalo subito (sezione 10) e avvisa ChainIntegrate.</li>
             <li>Conferma nella finestra dell'estensione solo ciò che hai chiesto tu, su un sito <b>…chainintegrate.it</b> che conosci.</li>
@@ -201,12 +204,11 @@
             </ul></div>` },
         { id: "installa", title: "2. Installing the extension", html: `
           <ol>
-            <li>On the page <a href="./">Create your ChainIntegrate account</a> press ${B("Install the extension")}: a .zip file is downloaded.</li>
-            <li>Unzip it into a folder where it will stay and that is <b>not</b> synced with OneDrive, iCloud or Dropbox. Best a folder made for it, not the Desktop or Documents, which are often synced. It gives the <b>chainintegrate-account</b> folder.</li>
-            <li>In the browser open <b>chrome://extensions</b> (in Edge: edge://extensions) and turn on <b>Developer mode</b>.</li>
-            <li>Press ${B("Load unpacked")} and choose the chainintegrate-account folder.</li>
+            <li>On the page <a href="./">Create your ChainIntegrate account</a> press ${B("Install the extension")}: its page on the <b>Chrome Web Store</b> opens (<a href="https://chromewebstore.google.com/detail/djmmccacningahefoaepjgefdojohmbj" target="_blank" rel="noopener">direct link</a>).</li>
+            <li>Press ${B("Add to Chrome")} and confirm with ${B("Add extension")}. In Edge: the first time, allow extensions from other stores, then ${B("Get")}.</li>
             <li>The extension's page opens. To open it again later, press its icon in the browser's bar (if you do not see it, it is in the puzzle-shaped menu: you can pin it).</li>
-          </ol>` },
+          </ol>
+          <p>Chrome checks the extension's files and updates it by itself. If you still have the extension installed from a folder (the versions before the store), move to the store's as section 11 explains.</p>` },
         { id: "accesso", title: "3. Creating the access and the backup copy", html: `
           <ol>
             <li>On the extension's page press ${B("Start: create your access")}.</li>
@@ -296,16 +298,20 @@
             <li><b>You have neither another computer nor the backup copy</b>: the account can no longer be used. No one can recover it in your place, not even ChainIntegrate. You can ask ChainIntegrate for a new account.</li>
           </ul>` },
         { id: "aggiorna", title: "11. Updating the extension", html: `
+          <p>The extension installed from the <b>Chrome Web Store</b> updates itself: nothing to do.</p>
+          <p><b>If you installed it from a folder</b> (with "Developer mode"), move to the store's, once. You need the <b>backup copy</b> and its password (or another administrator computer, or the recovery stick):</p>
           <ol>
-            <li>When a new version is out, opening the extension shows “A new version is available”: press ${B("Download the new version")}.</li>
-            <li>Unzip the file <b>into the same folder as always</b>, replacing the files.</li>
-            <li>In <b>chrome://extensions</b> press ${B("Reload")} on ChainIntegrate Account.</li>
+            <li>Keep the backup copy's file and its password at hand. If you are not sure it opens, check it first from the extension's page.</li>
+            <li>In <b>chrome://extensions</b> press ${B("Remove")} on ChainIntegrate Account (the one marked "Unpacked extension"). Your account does not change: it is in the public register, and the backup copy brings your access back.</li>
+            <li>Install the extension from the <a href="https://chromewebstore.google.com/detail/djmmccacningahefoaepjgefdojohmbj" target="_blank" rel="noopener">Chrome Web Store</a> (section 2).</li>
+            <li>On the extension's page press ${B("I already have an access: restore from the backup copy")}, choose the file and type its password (section 9). You find your account, the computer's name and the sites to connect again.</li>
+            <li>You can delete the old chainintegrate-account folder and turn off the browser's "Developer mode".</li>
           </ol>
-          <p>Your access, the account and the connected sites stay as they are. No need to use ${B("Load unpacked")} again.</p>` },
+          <div class="tip">Without the backup copy but with another administrator computer: install from the store, choose ${B("Add this computer to an existing account")} and authorize it from the other computer (section 7); then revoke this computer's old access. With the recovery stick: section 15.</div>` },
         { id: "sicurezza", title: "12. Safety", html: `
           <ul>
-            <li>Each time it opens, the extension checks that its files are the ones ChainIntegrate published. If <b>“This extension has been modified”</b> appears, do not type any password: remove the extension, download it again from ChainIntegrate's page and, if needed, restore from the backup copy. Tell ChainIntegrate.</li>
-            <li>When the computer is offline, the extension cannot make that check and works all the same. To be sure, use it with the computer online.</li>
+            <li>Chrome checks the Chrome Web Store's extension: if its files were changed, Chrome turns it off. Install it only from the link on ChainIntegrate's page.</li>
+            <li>An extension installed from a folder checks by itself, each time it opens, that its files are the ones ChainIntegrate published. If <b>“This extension has been modified”</b> appears, do not type any password: remove the extension, install it from the Chrome Web Store and restore from the backup copy. Tell ChainIntegrate.</li>
             <li>ChainIntegrate will never ask for your passwords, the backup copy's file, to install anything else or to <b>authorize a computer</b>. Authorize only computers you have in front of you, yours or your company's.</li>
             <li>If the extension's page shows <b>“Since last time, on your account”</b> with a computer you do not know, revoke it at once (section 10) and tell ChainIntegrate.</li>
             <li>Confirm in the extension's window only what you asked for, on a <b>…chainintegrate.it</b> site you know.</li>
