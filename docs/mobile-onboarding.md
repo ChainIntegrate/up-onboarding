@@ -95,7 +95,7 @@ servizio, presente e futuro; primo caso reale: i privati di CarTrace.
 Oggi ogni codice lo crei tu, uno per uno. Per un'adozione larga (i privati di CarTrace, i servizi futuri) due strade,
 da scegliere:
 
-- **A. Inviti chiesti dal servizio del progetto** (consigliata): il server di CarTrace, con la sua chiave di progetto
+- **A. Inviti chiesti dal servizio del progetto** (scelta dal maintainer il 22 dicembre 2026): il server di CarTrace, con la sua chiave di progetto
   (già usata per `/api/account/check`), chiede al servizio un codice monouso per il suo progetto, per un utente che
   si è registrato da lui; il servizio applica un tetto al giorno per progetto. Il progetto decide chi invitare; il gas
   resta pagato da ChainIntegrate, ma sotto controllo.
@@ -136,5 +136,7 @@ In tutti e due i casi l'account ha solo il progetto dell'invito; la pagina degli
 2. Telefono **amministratore** alla creazione (sì / no).
 3. Che cosa vuol dire **eliminare l'account** (punto 8): d'accordo con la proposta?
 4. Inviti per molti privati: **A** (chiesti dal servizio del progetto) o **B** (link riutilizzabile)?
+   **Deciso il 22 dicembre 2026: A**, gli inviti chiesti dal servizio del progetto con la sua chiave, con un tetto
+   giornaliero per progetto.
 5. L'ordine delle tappe: d'accordo, o prima gli App Links?
 6. Solo Android: iPhone resta fuori (servirebbe un'app iOS a parte, oggi non prevista).
