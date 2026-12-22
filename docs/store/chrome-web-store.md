@@ -84,14 +84,14 @@ https://account.chainintegrate.it/privacy.html
 
 ## 4. Distribuzione
 
-- **Visibilità**: *Non in elenco* per partire (si installa solo dal link, che mettiamo nella guida e nella pagina
-  del sito); *Pubblico* quando vuoi.
+- **Visibilità**: *Pubblico* (scelto il 21 dicembre 2026: la descrizione dice che serve un codice di invito).
 - **Paesi**: tutti.
 
-## 5. Dopo l'approvazione
+## 5. Dopo l'approvazione (0.7.0 approvata e pubblicata il 21 dicembre 2026)
 
-- Chi ha l'estensione caricata da cartella passa a quella dello store: rimuove quella vecchia, installa dallo store e
-  ripristina dalla copia di backup (oppure entra come nuovo computer). Da provare prima con un account di prova; poi
-  la guida e la pagina di installazione puntano allo store.
+- La guida (sezioni 2, 11, 12) e la pagina di installazione puntano allo store (22 dicembre 2026). Chi ha l'estensione
+  caricata da cartella passa a quella dello store come dice la sezione 11 della guida: rimuove quella vecchia,
+  installa dallo store e ripristina dalla copia di backup (oppure entra come nuovo computer, o con la chiavetta).
+  Da provare con l'account dimostrativo prima di dirlo ai clienti.
 - Gli aggiornamenti: la stessa versione va sulla release di GitHub e sullo store (`chainintegrate-account-store.zip`,
   senza `key.pem`).

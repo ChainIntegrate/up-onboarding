@@ -27,13 +27,13 @@ and conversations that cite them stay readable.
     the extension showing a QR the phone scans (access by default, administrator by choice), no backup of the app (a new phone is authorized again).
     **Done, 0.1.3 (2026-12-17)**: the phone's key in native code, linking with the QR, the home with the projects'
     sites in the app (connecting, readings), signed releases and the update from the app; the app in the privacy notice
-    (2026-12-17). **0.1.4**: the signing window (sign-ins, signatures, operations through the relay). **Next**: the
+    (2026-12-17). **0.1.4**: the signing window (sign-ins, signatures, operations through the relay). **0.1.9**: on
+    Google Play (item 21). **Next**: the
     connected sites listed in the app, each disconnectable; the page `/telefono`; authorizing a new phone from an
     administrator phone; the release environment's protection rules on GitHub (deployment refs: `main` and tags
     `android-v*`; a required reviewer).
-18. **The Chrome Web Store** (even unlisted): Chrome then verifies the extension's files, updates it and syncs it
-    between the client's computers. The extension's ID is already fixed for it (`manifest.json` `key`). Also asked by
-    the review of 2026-11-20 before real data (X-04, accepted until the clients are many).
+18. **The Chrome Web Store**: **done**, 0.7.0 published (public) on 2026-12-21 with the same ID; the review of
+    2026-11-20's X-04 is closed by it. What remains (moving the clients' folder copies): item 21.
 19. **The review of 2026-11-20** (verification of GasTrace version 2 and extension 0.6.1, `e0f6fbe`): no High or
     Medium issue; R-01 (X-01 / A01) fixed by version 2, R-07 closed. To fix here, each with the maintainer's consent:
     - **N-01** (Low): the owner's `RecordDocument` is described with one fixed sentence, whatever it does (one
@@ -75,8 +75,10 @@ and conversations that cite them stay readable.
       **Done 2026-12-21** (pages only, no new extension version): the rule kept, with "a folder made for it, not
       the Desktop or Documents, which are often synced"; no path.
 
-21. **Google Play and the Chrome Web Store, what remains** (2026-12-21). Done: the extension 0.7.0 in the Chrome Web
-    Store's review (ID `djmmcc…` kept); the app 0.1.9 in Google Play's internal test, Play App Signing with the release
+21. **Google Play and the Chrome Web Store, what remains** (2026-12-21). Done: the extension 0.7.0 on the Chrome Web
+    Store (public; ID `djmmcc…` kept); the app 0.1.9 in Google Play's internal test and, from 2026-12-22, closed test
+    (Alpha, 178 countries: the 14 days start with 12 testers who joined through
+    `https://play.google.com/apps/testing/it.chainintegrate.account`), Play App Signing with the release
     key (exported by the "Play signing key" workflow: the key's own file was not found, the release secrets hold it);
     the internal test's version installed over the APK from the site (checked by the maintainer: "Update", the phone
     stayed linked). To do, each with the maintainer's consent:

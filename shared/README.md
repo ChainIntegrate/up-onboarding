@@ -1,10 +1,10 @@
 # Shared code
 
-What the extension, the account service, the web pages and (later) the Android app have in common, written and
-reviewed once. Plain JavaScript with no browser or Android code: it runs in the browser (globals `UPRequest`,
-`UPKeystore`, `UPDeploy`, `UPRelay`, `UPCatalog`, `UPIpfs`, after ethers 6) and in Node (`require`). The web pages
-load copies in `web/lib/shared/` and the extension in `extension/shared/`, kept identical by `npm run sync` and
-checked by the unit tests. Each file describes its own format at the top.
+What the extension, the account service, the web pages and the Android app have in common, written and reviewed
+once. Plain JavaScript with no browser or Android code: it runs in the browser (globals `UPRequest`, `UPKeystore`,
+`UPDeploy`, `UPRelay`, `UPCatalog`, `UPIpfs`, `UPPair`, `UPCard`, after ethers 6) and in Node (`require`). The web
+pages load copies in `web/lib/shared/`, the extension in `extension/shared/` and the app in
+`android/app/src/main/assets/www/shared/`, kept identical by `npm run sync` and checked by the unit tests. Each file describes its own format at the top.
 
 ## `request.js`: an account's creation request
 

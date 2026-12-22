@@ -1,8 +1,10 @@
 # Android app (0.1.9, 2026-12-21)
 
 "ChainIntegrate Account" on the phone: the phone counterpart of the [extension](../extension/), for the client who
-already has an account. Separate from UP Wallet for Android. Agreed with the maintainer on 2026-12-14; this file is
-the design to follow before writing code (BACKLOG item 16).
+already has an account. Separate from UP Wallet for Android. Agreed with the maintainer on 2026-12-14 (BACKLOG item
+16). Distributed on [Google Play](https://play.google.com/store/apps/details?id=it.chainintegrate.account) (closed test since 2026-12-22: testers join with
+`https://play.google.com/apps/testing/it.chainintegrate.account`) and as an APK on this repository's releases, both
+signed with the same key, so either installs over the other.
 
 ## The principle
 
@@ -59,11 +61,19 @@ As the extension's and UP Wallet for Android's (`.github/workflows/android.yml`)
 - `versionCode` comes from `versionName` (major × 10000 + minor × 100 + patch), so it always goes up.
 - The release key's certificate (SHA-256): `d0cd2540399e5e9924520f7aa7e9ec092cd4055c903a91706b682c658703c4a0`
   (`CN=ChainIntegrate Account, O=ChainIntegrate`), the same in every release.
-- The release key is ChainIntegrate's alone: made once, kept with its passwords outside GitHub too (a lost key means
-  no more updates: every phone would have to reinstall and link again).
+- The release key is ChainIntegrate's alone: made once; today it is in the release environment's secrets and, for
+  signing the Play version, with Google (its own file was not found on 2026-12-21: a safe copy outside GitHub is in
+  BACKLOG item 21). Lost everywhere, the APK on the site could get no more updates (Play's still would, signed by
+  Google).
 - A release is started as the extension's (since 0.6.4): a release made by hand on GitHub with its tag
   `android-v<versionName>` on main and no files; the workflow, started by the tag, builds, signs, checks and attaches
-  the APK (the workflow's token may not create a tag on a commit that changes the workflows).
+  the APK and the App Bundle (the workflow's token may not create a tag on a commit that changes the workflows).
+- **Google Play** (0.1.9): the App Bundle (`chainintegrate-account-<v>.aab`) is uploaded by hand to the Play Console's
+  track (internal or closed test, later production). Play App Signing uses the same release key (given to Google with
+  its PEPK tool by the "Play signing key" workflow, from the release secrets: the key's own file is not kept elsewhere),
+  so Play's updates install over the APK from the site. Installed by Google Play, the app shows no notice of the APK.
+  The listing and the declarations: `docs/store/google-play.md`; Google's reviewers use the demo account
+  (`https://account.chainintegrate.it/demo.html`, tools/creator/README.md, "The demo account").
 
 ## Authorizing the phone
 

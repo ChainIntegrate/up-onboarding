@@ -1,6 +1,6 @@
 # The extension as the access to ChainIntegrate's projects
 
-**State: extension 0.6.8, 2026-12-20.** On LUKSO mainnet. Served projects: GasTrace (the gas cylinder registry),
+**State: extension 0.7.0 (Chrome Web Store), Android app 0.1.9 (Google Play's closed test), 2026-12-22.** On LUKSO mainnet. Served projects: GasTrace (the gas cylinder registry),
 CarTrace (the car logbook), TraceabilityRegistry, Supplier Trust Registry. What is open: [../BACKLOG.md](../BACKLOG.md).
 
 Decisions of the maintainer: live tests on LUKSO mainnet with ChainIntegrate's own demo accounts (costs are
@@ -163,7 +163,7 @@ computers added or revoked since its last opening, and advises a second administ
 
 - **GasTrace `SetData`**: values are encrypted and signed as a hash; the window can say how many items change
   (counterparties and settings), not their content. The data key stays in the owner page, never in the extension.
-- **The phone**: the Android app (0.1.3, [../android/README.md](../android/README.md)) opens the catalog's sites in the
+- **The phone**: the Android app (0.1.9, [../android/README.md](../android/README.md)) opens the catalog's sites in the
   app and offers them the account as the extension does (EIP-6963, the same `rdns` `it.chainintegrate.account`, the
   same methods and catalog): a project needs nothing new. Connecting is asked natively; signatures and operations open
   the app's signing window (0.1.4: the extension's words and checks, the fingerprint, operations through the relay). A project's texts that name "the extension's window" are better neutral

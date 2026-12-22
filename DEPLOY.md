@@ -158,6 +158,11 @@ sudo cp /var/www/up-onboarding/tools/nginx/account.chainintegrate.it.conf /etc/n
 sudo systemctl restart up-onboarding-creator
 ```
 
+**The demo account for Google's reviewers** (`/demo.html`): set up as tools/creator/README.md, "The demo account",
+says (the demo account, its key made with `creator.js demo-key`, `"demo"` in the configuration, restart). The site
+file's `location = /demo.html` lets that page call the service (`connect-src 'self'`): copy the site file again and
+reload nginx, as above. Removing `"demo"` and restarting switches the page off ("not available").
+
 ## Logs kept at most 30 days
 
 The privacy notice (section 6) says the server's logs are kept at most 30 days. The service's own events go to
@@ -190,6 +195,7 @@ nginx on the machine itself with `--resolve`; from any other computer, drop `$R`
 R="--resolve account.chainintegrate.it:443:127.0.0.1 --resolve account.chainintegrate.it:80:127.0.0.1"
 curl -sI $R https://account.chainintegrate.it/ | grep -i -E "^HTTP|content-security-policy|strict-transport|x-frame"   # 200, connect-src 'none'
 curl -sI $R https://account.chainintegrate.it/operator.html | grep -i -E "^HTTP|connect-src|x-robots-tag"           # 200, LUKSO and the IPFS node only, noindex
+curl -sI $R https://account.chainintegrate.it/demo.html | grep -i -E "^HTTP|connect-src|x-robots-tag"               # 200, connect-src 'self', noindex
 for u in /.git/config /README.md; do curl -s $R -o /dev/null -w "$u %{http_code}\n" https://account.chainintegrate.it$u; done   # 404, 404
 curl -s $R -o /dev/null -w "%{http_code} %{redirect_url}\n" http://account.chainintegrate.it/                       # 301 to https
 sudo certbot renew --dry-run --cert-name account.chainintegrate.it
@@ -214,8 +220,9 @@ First deploy, 2026-11-12: every check as expected.
 - Content-Security-Policy: scripts only from the site and ethers 6.13.4 from cdnjs (the pages load it with its
   integrity hash). The client's pages connect to nothing (`connect-src 'none'`): they only explain the steps and
   link the extension, which creates the account; the invitation code from a link stays in the page. The operator's
-  page may connect only to LUKSO's two RPCs and to ChainIntegrate's IPFS node, the invitations page only to this
-  site; neither is indexed (`X-Robots-Tag: noindex`, and `robots.txt`).
+  page may connect only to LUKSO's two RPCs and to ChainIntegrate's IPFS node, the invitations page and the demo
+  page (`demo.html`, the demo account's pairing QR) only to this site; none of them is indexed (`X-Robots-Tag:
+  noindex`, and `robots.txt`).
 - The web root is `web/`: the rest of the repository (tests, tools, the extension, `.git`) is never served.
 
 Written for the server's nginx 1.18 (no directive newer than it) and tested on nginx 1.24 with a local

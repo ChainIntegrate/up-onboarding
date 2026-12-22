@@ -12,6 +12,12 @@ Cosa serve per mettere l'app sul Play Store (dalla 0.1.9), da copiare nella Play
    giorni di fila prima di poter chiedere la produzione. Il test aperto si sblocca con la produzione.
 3. **Produzione**: la domanda dopo i 14 giorni, poi la revisione.
 
+Stato (22 dicembre 2026): test interno attivo dal 21 dicembre; test chiuso "Alpha" attivo dal 22 dicembre (release
+109, 0.1.9, disponibile in 178 paesi). I tester del test chiuso sono un elenco separato da quello del test interno, e
+contano solo dopo aver aderito dal link `https://play.google.com/apps/testing/it.chainintegrate.account` ("Diventa un
+tester"); il link della pagina dell'app serve solo a installarla. GasTrace (`it.chainintegrate.gascylinders`) ha il
+suo test chiuso e i suoi tester.
+
 ## 1. La firma (al primo caricamento)
 
 L'app installata dal sito è firmata con la chiave di rilascio (certificato SHA-256

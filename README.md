@@ -13,7 +13,8 @@ The same browser extension is then the client's access to ChainIntegrate's proje
 TraceabilityRegistry, Supplier Trust Registry): each request of a project's page is confirmed in the extension's own window, in plain
 words, and ChainIntegrate's service sends the operations and pays for them.
 
-**Status: 0.6 on LUKSO mainnet**, used with ChainIntegrate's own demo accounts. An independent technical review of
+**Status (2026-12-22): on LUKSO mainnet; the extension 0.7.0 on the [Chrome Web Store](https://chromewebstore.google.com/detail/djmmccacningahefoaepjgefdojohmbj) (public), the Android
+app 0.1.9 in Google Play's closed test (and as an APK on this repository's releases).** An independent technical review of
 this project and GasTrace (November 2026, not a formal smart-contract audit): its findings for this repository are
 closed in 0.6.0 or decided by the maintainer, as [BACKLOG.md](BACKLOG.md) lists, with what is done and what is next.
 
@@ -27,7 +28,11 @@ closed in 0.6.0 or decided by the maintainer, as [BACKLOG.md](BACKLOG.md) lists,
 | The terms of service, accepted in the extension before the creation | https://account.chainintegrate.it/termini.html |
 | The invitations page (ChainIntegrate only): invitation codes and the message to send the client | https://account.chainintegrate.it/invites.html |
 | The operator's page (ChainIntegrate only) | https://account.chainintegrate.it/operator.html |
-| The extension's releases | [GitHub releases](https://github.com/ChainIntegrate/up-onboarding/releases), `extension-v<version>` |
+| The extension on the Chrome Web Store (what "Install" opens) | https://chromewebstore.google.com/detail/djmmccacningahefoaepjgefdojohmbj |
+| The Android app on Google Play (testers only, while in test: join with `https://play.google.com/apps/testing/it.chainintegrate.account`) | https://play.google.com/store/apps/details?id=it.chainintegrate.account |
+| The demo account's page for Google's reviewers | https://account.chainintegrate.it/demo.html |
+| Releases (the extension's zip and store package, the app's APK and App Bundle) | [GitHub releases](https://github.com/ChainIntegrate/up-onboarding/releases), `extension-v<version>`, `android-v<version>` |
+| The stores' listings (texts, declarations, images) | [`docs/store/`](docs/store/) |
 | How the site and the service are published | [DEPLOY.md](DEPLOY.md), nginx files in [`tools/nginx/`](tools/nginx/) |
 
 ## The parts
@@ -37,16 +42,17 @@ closed in 0.6.0 or decided by the maintainer, as [BACKLOG.md](BACKLOG.md) lists,
 | **Browser extension** "ChainIntegrate Account" | The client's access on a computer: its own key, protected by the computer's lock or a password, with a required backup copy; the account's creation with an invitation code; changes to the profile; the account's computers (add, authorize, revoke); the access to the projects' pages, each request confirmed in its own window | [`extension/`](extension/) |
 | **Account service** | Creates the accounts (invitation codes, daily and per-address limits) and sends the operations a key of the account signs (LSP25 relay), paying the gas with its own wallet; reads the network for the extension from ChainIntegrate's node; e-mail alerts, nightly backup | [`tools/creator/`](tools/creator/) |
 | **The projects' catalog** | What each project's pages may ask of an account and how to say it in plain words: read by the extension (to describe and allow) and by the service (to relay), one file | [`shared/catalog.js`](shared/catalog.js), [`docs/integration.md`](docs/integration.md) |
-| **Web pages** | `index.html`, for the client: the three steps, the extension's download, the invitation code from the link. `guida.html`, the guide. `invites.html` and `operator.html`, for ChainIntegrate only: invitations, and an account created by hand. `privacy.html`, `termini.html` | [`web/`](web/) |
+| **Web pages** | `index.html`, for the client: the three steps, the extension on the Chrome Web Store, the invitation code from the link. `demo.html`, the demo account for Google's reviewers. `guida.html`, the guide. `invites.html` and `operator.html`, for ChainIntegrate only: invitations, and an account created by hand. `privacy.html`, `termini.html` | [`web/`](web/) |
 | **Shared code** | The request and its signature, the key store, the creation call, the relay, the catalog, IPFS: one copy used by the extension, the service and the pages (`npm run sync` copies it) | [`shared/`](shared/) |
-| **Android app** | On the phone: its own key (fingerprint, face or PIN), linked to an account with the extension's QR, the projects' sites in the app; the signing window; APKs on this repository's releases (0.1.4) | [`android/`](android/) |
+| **Android app** | On the phone: its own key (fingerprint, face or PIN), linked to an account with the extension's QR, the projects' sites in the app; the signing window; on Google Play (closed test) and as APKs on this repository's releases (0.1.9) | [`android/`](android/) |
 
 This project is separate from [Cross_Chain](https://github.com/ChainIntegrate/Cross_Chain) and its UP Wallet
 (the extension and the Android app), which serve people who already use crypto.
 
 ## How it works for the client
 
-1. installs the extension (the client's page links the latest release) and protects the access on the computer
+1. installs the extension from the Chrome Web Store (the client's page links it; a zip for browsers without the
+   store) and protects the access on the computer
    (the computer's lock or a password);
 2. downloads the backup copy and loads it back to check it (required before anything else);
 3. types the invitation code from ChainIntegrate, the profile's name and, optionally, a description and a picture,

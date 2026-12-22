@@ -2,7 +2,7 @@
 
 The client's access to their ChainIntegrate account from a computer, and to ChainIntegrate's projects. Chrome, Edge
 and Brave (Chromium 121 or later), Manifest V3. Separate from UP Wallet for the browser: no networks to choose, no
-technical words, only ChainIntegrate's sites. **Status: 0.7.0** (on the Chrome Web Store after its review) (what changed in each version: [../BACKLOG.md](../BACKLOG.md)).
+technical words, only ChainIntegrate's sites. **Status: 0.7.0**, on the [Chrome Web Store](https://chromewebstore.google.com/detail/djmmccacningahefoaepjgefdojohmbj) (public, 2026-12-21) (what changed in each version: [../BACKLOG.md](../BACKLOG.md)).
 
 ## What the client sees
 
@@ -89,16 +89,19 @@ computer's name are read back from the account.
 ## Distribution and updates
 
 - **The extension's ID is fixed**, `djmmccacningahefoaepjgefdojohmbj`, by the public key in `manifest.json` (`key`): the same ID whatever folder the
-  extension is loaded from, and on the Chrome Web Store later (its first upload carries the matching private key,
-  kept by ChainIntegrate, never in this repository). Everything the extension keeps (the encrypted access, the
+  extension is loaded from, and on the Chrome Web Store (its first upload, 0.7.0, carried the matching private key,
+  kept by ChainIntegrate, never in this repository; the store's item has the same ID). Everything the extension keeps (the encrypted access, the
   passkey, which belongs to the ID) survives updates. The release workflow refuses a manifest without `key`.
 - **Releases on GitHub**: `.github/workflows/extension-release.yml`, run by hand on `main` (it creates the tag
   `extension-v<version>`) or by a pushed tag (since 0.6.4: a release made by hand on GitHub, its tag on main, no
-  files): tests, pack, release. After each release `web/extension/latest.txt` and the client page's "Install" link
-  (`web/account.js`, `releases/download/extension-v<version>/chainintegrate-account.zip`) name the new version
-  (`test/unit/download-link.test.js` checks they agree). Not `releases/latest`: that is the Android app's when its
+  files): tests, pack, release. The release carries `chainintegrate-account-store.zip` too (the same files at the
+  root, the manifest without `key`), uploaded by hand to the Chrome Web Store's dashboard ("Package", then "Submit for
+  review"; `docs/store/chrome-web-store.md`). After each release `web/extension/latest.txt` and the client page's zip
+  link (`web/account.js` `ZIP_URL`, `releases/download/extension-v<version>/chainintegrate-account.zip`) name the new
+  version (`test/unit/download-link.test.js` checks they agree); its "Install" opens the store's page. Not `releases/latest`: that is the Android app's when its
   release is the newest.
-- **Update notice**: the account service announces the latest *released* version (`/api/health`, from
+- **Update notice** (a copy loaded from a folder only: the store's is updated by Chrome, and shows none): the
+  account service announces the latest *released* version (`/api/health`, from
   `web/extension/latest.txt`, updated right after each release, so a version in development on main is never
   offered); a newer one shows "A new version is available" with the direct download of the zip and the steps:
   unzip over the same folder, then "Reload" in chrome://extensions (Chrome remembers the folder: "Load unpacked"
@@ -133,8 +136,11 @@ program on the computer, or a sync client, could change its files; and a release
 - **Installed outside synced folders**: the install steps ask for a folder where the extension stays and that is not
   synced with OneDrive, iCloud or Dropbox, made for it (not the Desktop or Documents, often synced). They name no
   path: where a folder ends up depends on how the computer is set up (the first external tester's T-01).
-- **The complete protection is the Chrome Web Store** (even unlisted): Chrome then verifies the files itself,
-  disables a modified extension and updates it. The extension's ID is already fixed for it.
+- **The complete protection is the Chrome Web Store** (from 0.7.0): Chrome verifies the files itself, disables a
+  modified extension and updates it. Installed from the store (`installType` "normal", `update_url` in the manifest),
+  the extension leaves the check to Chrome (`Integrity.check()` answers "store"; the store's manifest differs from
+  the published one anyway). The guide's section 11 moves a folder copy to the store (remove, install, restore from
+  the backup copy).
 
 ## Build, install, test
 
