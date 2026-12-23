@@ -74,10 +74,8 @@ async function run(lang) {
   await page.check("input[name=how][value=password]");
   await page.fill("#devPw", PW); await page.fill("#devPw2", PW);
   await shot(page.locator("#sProtect"), lang, "protect");
-  await page.click("#protectBtn"); await visible(page, "sBackup");
-  await backupAndCheck(page, dir, "b1.json", () => shot(page.locator("#sBackup"), lang, "backup"));
-  await shot(page.locator("#sVerify"), lang, "verify");
-  await page.click("#verifyBtn"); await visible(page, "pCreate");
+  // 0.7.1: the access, then the account; its backup copy right after the creation
+  await page.click("#protectBtn"); await visible(page, "pCreate");
   const code = (await page.textContent("#code")).trim();
   // a picture: a plain logo drawn here
   const logo = Buffer.from(await page.evaluate(() => { const c = document.createElement("canvas"); c.width = 256; c.height = 256; const x = c.getContext("2d");
@@ -94,7 +92,8 @@ async function run(lang) {
   await page.click("#createBtn");
   await visible(page, "sBackup");
   await page.waitForSelector("#backupAccountNote:not([hidden])");
-  await backupAndCheck(page, dir, "b2.json");
+  await backupAndCheck(page, dir, "b2.json", () => shot(page.locator("#sBackup"), lang, "backup"));
+  await shot(page.locator("#sVerify"), lang, "verify");
   await page.click("#verifyBtn"); await visible(page, "pAccount");
   await page.waitForFunction(() => document.querySelectorAll("#devList > div").length >= 2);
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -153,9 +152,7 @@ async function run(lang) {
   ({ ctx, page, dir } = await launch(lang));
   await page.click("#startJoin"); await visible(page, "sProtect");
   await page.check("input[name=how][value=password]"); await page.fill("#devPw", PW); await page.fill("#devPw2", PW);
-  await page.click("#protectBtn"); await visible(page, "sBackup");
-  await backupAndCheck(page, dir, "b3.json");
-  await page.click("#verifyBtn"); await visible(page, "pJoin");
+  await page.click("#protectBtn"); await visible(page, "pJoin");
   await shot(page.locator("#pJoin"), lang, "join");
   await ctx.close();
 }

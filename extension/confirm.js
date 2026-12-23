@@ -218,6 +218,7 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") cancel(); });
 
   (async () => {
+    SiteUI.passwordToggles();
     render();
     req = (await chrome.storage.session.get("req:" + rid))["req:" + rid] || null;
     account = (await chrome.storage.local.get("account")).account || null;

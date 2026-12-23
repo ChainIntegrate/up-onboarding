@@ -43,22 +43,22 @@
             </ol>
             Gli aggiornamenti arrivano dal Chrome Web Store anche in Edge.</div>
           <p>Il browser controlla i file dell'estensione e la aggiorna da solo. Se hai ancora l'estensione installata da una cartella (le versioni prima dello store), toglila prima e passa a quella dello store come spiega la sezione 11.</p>` },
-        { id: "accesso", title: "3. Creare l'accesso e la copia di backup", html: `
+        { id: "accesso", title: "3. Creare l'accesso", html: `
           <ol>
             <li>Nella pagina dell'estensione premi ${B("Inizia: crea il tuo accesso")}.</li>
-            <li><b>Proteggi l'accesso su questo computer</b>: con il <b>blocco del computer</b> (impronta, volto o PIN, come per sbloccare il computer) oppure con una <b>password</b>: una frase di almeno 20 caratteri, oppure almeno 14 con maiuscole, minuscole, numeri o simboli, senza ripetizioni o sequenze come 123456. Ti verrà chiesto ogni volta che usi l'account.</li>
-            <li><b>Crea la copia di backup</b>: scegli una password per la copia (diversa da quella del computer va benissimo) e premi ${B("Scarica la copia di backup")}. Si scarica un file.</li>
-            <li>Sposta il file in un posto sicuro fuori dal computer e annota la password in un posto separato.</li>
-            <li><b>Controlla la copia di backup</b>: ricarica il file, scrivi la sua password e premi ${B("Controlla")}. Solo ora l'accesso viene salvato: così sei sicuro che la copia si apre.</li>
+            <li><b>Proteggi l'accesso su questo computer</b>: con il <b>blocco del computer</b> (impronta, volto o PIN, come per sbloccare il computer) oppure con una <b>password</b>: una frase di almeno 20 caratteri, oppure almeno 14 con maiuscole, minuscole, numeri o simboli, senza ripetizioni o sequenze come 123456. Mentre scrivi, sotto la casella vedi se la password va bene; l'icona a forma di occhio mostra i caratteri. Ti verrà chiesto ogni volta che usi l'account.</li>
+            <li>Premi ${B("Continua")}: si apre <b>Crea il tuo account</b> (sezione 4).</li>
           </ol>` },
-        { id: "account", title: "4. Creare l'account", html: `
+        { id: "account", title: "4. Creare l'account e la copia di backup", html: `
           <ol>
             <li>In <b>Crea il tuo account</b> scrivi il <b>Codice di invito</b>.</li>
             <li><b>Nome del profilo</b>: solo lettere minuscole, numeri e trattini, da 3 a 32 caratteri (per esempio <b>rossi-srl</b>). Il nome completo dell'azienda scrivilo nella descrizione.</li>
             <li><b>Nome di questo computer</b>: per riconoscerlo, per esempio «Portatile ufficio».</li>
-            <li>Facoltativi: una <b>descrizione</b> e un'<b>immagine o logo</b>.</li>
-            <li>Premi ${B("Crea il mio account")}: in circa un minuto l'account è pronto.</li>
-            <li>L'estensione ti chiede subito una <b>nuova copia di backup</b>, che contiene anche il tuo account: falla e controllala come al passo 3. Da qui in poi conserva questa, non quella di prima.</li>
+            <li>Facoltativi: una <b>descrizione</b> e un'<b>immagine o logo</b> (${B("Scegli un'immagine")}).</li>
+            <li>Spunta i termini, scrivi la password di questo computer e premi ${B("Crea il mio account")}. Compare la finestra <b>«Sto creando il tuo account…»</b>: ci vuole circa un minuto, non chiudere la pagina.</li>
+            <li><b>Crea la copia di backup</b>, obbligatoria: scegli una password per la copia (diversa da quella del computer va benissimo) e premi ${B("Scarica la copia di backup")}. Si scarica un file, che contiene il tuo accesso e l'indirizzo del tuo account.</li>
+            <li><b>Controlla la copia di backup</b>: ricarica il file, scrivi la sua password e premi ${B("Controlla")}. Solo dopo il controllo puoi usare l'account: così sei sicuro che la copia si apre.</li>
+            <li>Sposta il file in un posto sicuro fuori dal computer e annota la password in un posto separato.</li>
           </ol>
           <div class="warn"><b>Il profilo è pubblico</b>: nome, descrizione e immagine sono visibili a chiunque. Non inserire dati riservati. Puoi cambiarli, ma le versioni precedenti restano consultabili.</div>` },
         { id: "pronto", title: "5. La pagina del tuo account", html: `
@@ -86,7 +86,7 @@
           <p><b>Sul computer nuovo</b>:</p>
           <ol>
             <li>installa l'estensione (passo 2) e premi ${B("Aggiungi questo computer a un account esistente")};</li>
-            <li>proteggi l'accesso e fai la sua copia di backup (passo 3);</li>
+            <li>proteggi l'accesso (passo 3);</li>
             <li>compare il <b>codice di questo computer</b>, a gruppi di 4 caratteri: copialo con ${B("Copia il codice")} e tienilo a portata.</li>
           </ol>
           <p><b>Sul computer che usa già l'account</b>:</p>
@@ -99,7 +99,7 @@
               </ul></li>
             <li>premi ${B("Autorizza questo computer")}, controlla il riepilogo e conferma.</li>
           </ol>
-          <p>Sul computer nuovo l'account compare da solo entro pochi secondi (oppure premi ${B("Controlla adesso")}); l'estensione chiede poi la copia di backup che contiene l'account, come al passo 4. È la copia <b>di questo computer</b>: conservala insieme a quella del primo, sono due copie diverse (sezione 8).</p>
+          <p>Sul computer nuovo l'account compare da solo entro pochi secondi (oppure premi ${B("Controlla adesso")}); l'estensione chiede poi la sua copia di backup, che contiene l'account, come nella sezione 4. È la copia <b>di questo computer</b>: conservala insieme a quella del primo, sono due copie diverse (sezione 8).</p>
           <p>Se accanto a un computer di tipo accesso compare <b>«da aggiornare per i nuovi servizi»</b>, un amministratore preme ${B("Aggiorna")}: quel computer potrà usare anche le operazioni aggiunte di recente.</p>
           <p>Non serve fare tutto subito: puoi creare l'accesso sul computer nuovo, copiare il codice e autorizzarlo anche giorni dopo dall'altro computer. Riaprendo l'estensione sul computer nuovo, l'account compare da solo.</p>
           <div class="tip">Se un computer si rompe o lo cambi, con la <b>copia di backup</b> ritrovi l'accesso su un altro computer, come il primo giorno. I computer che hai autorizzato restano autorizzati.</div>` },
@@ -223,22 +223,22 @@
             </ol>
             Updates come from the Chrome Web Store in Edge too.</div>
           <p>The browser checks the extension's files and updates it by itself. If you still have the extension installed from a folder (the versions before the store), remove it first and move to the store's as section 11 explains.</p>` },
-        { id: "accesso", title: "3. Creating the access and the backup copy", html: `
+        { id: "accesso", title: "3. Creating the access", html: `
           <ol>
             <li>On the extension's page press ${B("Start: create your access")}.</li>
-            <li><b>Protect the access on this computer</b>: with the <b>computer's lock</b> (fingerprint, face or PIN, as to unlock the computer) or with a <b>password</b>: a sentence of at least 20 characters, or at least 14 with upper and lower case, digits or symbols, with no repetitions or sequences such as 123456. It is asked each time you use the account.</li>
-            <li><b>Create the backup copy</b>: choose a password for the copy (different from the computer's is fine) and press ${B("Download the backup copy")}. A file is downloaded.</li>
-            <li>Move the file to a safe place outside the computer and note the password somewhere else.</li>
-            <li><b>Check the backup copy</b>: load the file again, type its password and press ${B("Check")}. Only now is the access saved: so you know the copy opens.</li>
+            <li><b>Protect the access on this computer</b>: with the <b>computer's lock</b> (fingerprint, face or PIN, as to unlock the computer) or with a <b>password</b>: a sentence of at least 20 characters, or at least 14 with upper and lower case, digits or symbols, with no repetitions or sequences such as 123456. As you type, under the field you see whether the password is fine; the eye icon shows the characters. It is asked each time you use the account.</li>
+            <li>Press ${B("Continue")}: <b>Create your account</b> opens (section 4).</li>
           </ol>` },
-        { id: "account", title: "4. Creating the account", html: `
+        { id: "account", title: "4. Creating the account and the backup copy", html: `
           <ol>
             <li>In <b>Create your account</b> type the <b>Invitation code</b>.</li>
             <li><b>Profile name</b>: lowercase letters, digits and hyphens only, 3 to 32 characters (for example <b>rossi-srl</b>). The company's full name goes in the description.</li>
             <li><b>Name of this computer</b>: to recognize it, for example “Office laptop”.</li>
-            <li>Optional: a <b>description</b> and a <b>picture or logo</b>.</li>
-            <li>Press ${B("Create my account")}: in about a minute the account is ready.</li>
-            <li>The extension then asks for a <b>new backup copy</b>, which also holds your account: make it and check it as in step 3. From now on keep this one, not the earlier one.</li>
+            <li>Optional: a <b>description</b> and a <b>picture or logo</b> (${B("Choose an image")}).</li>
+            <li>Tick the terms, type this computer's password and press ${B("Create my account")}. The window <b>“Creating your account…”</b> appears: it takes about a minute, do not close the page.</li>
+            <li><b>Create the backup copy</b>, required: choose a password for the copy (different from the computer's is fine) and press ${B("Download the backup copy")}. A file is downloaded, holding your access and your account's address.</li>
+            <li><b>Check the backup copy</b>: load the file again, type its password and press ${B("Check")}. Only after the check can you use the account: so you know the copy opens.</li>
+            <li>Move the file to a safe place outside the computer and note the password somewhere else.</li>
           </ol>
           <div class="warn"><b>The profile is public</b>: name, description and picture can be seen by anyone. Do not enter private data. You can change them, but earlier versions remain viewable.</div>` },
         { id: "pronto", title: "5. Your account's page", html: `
@@ -266,7 +266,7 @@
           <p><b>On the new computer</b>:</p>
           <ol>
             <li>install the extension (step 2) and press ${B("Add this computer to an existing account")};</li>
-            <li>protect the access and make its backup copy (step 3);</li>
+            <li>protect the access (step 3);</li>
             <li>the <b>code of this computer</b> appears, in groups of 4 characters: copy it with ${B("Copy the code")} and keep it at hand.</li>
           </ol>
           <p><b>On the computer that already uses the account</b>:</p>
@@ -279,7 +279,7 @@
               </ul></li>
             <li>press ${B("Authorize this computer")}, check the summary and confirm.</li>
           </ol>
-          <p>On the new computer the account appears by itself within a few seconds (or press ${B("Check now")}); the extension then asks for the backup copy holding the account, as in step 4. It is <b>this computer's</b> copy: keep it along with the first computer's, they are two different copies (section 8).</p>
+          <p>On the new computer the account appears by itself within a few seconds (or press ${B("Check now")}); the extension then asks for its backup copy, which holds the account, as in section 4. It is <b>this computer's</b> copy: keep it along with the first computer's, they are two different copies (section 8).</p>
           <p>If “to update for the new services” appears next to an access computer, an administrator presses ${B("Update")}: that computer can then use the operations added recently too.</p>
           <p>No need to do everything at once: you can create the access on the new computer, copy the code and authorize it even days later from the other computer. Opening the extension on the new computer again, the account appears by itself.</p>
           <div class="tip">If a computer breaks or you replace it, with the <b>backup copy</b> you get the access back on another computer, as on the first day. The computers you authorized stay authorized.</div>` },
@@ -374,10 +374,10 @@
   // with example data): [file, Italian caption, English caption].
   const FIGS = {
     accesso: [["welcome", "La prima schermata dell'estensione.", "The extension's first screen."],
-      ["protect", "Proteggere l'accesso: blocco del computer o password.", "Protecting the access: the computer's lock or a password."],
-      ["backup", "La copia di backup: una password scelta ora, poi il file da scaricare.", "The backup copy: a password chosen now, then the file to download."],
+      ["protect", "Proteggere l'accesso: blocco del computer o password.", "Protecting the access: the computer's lock or a password."]],
+    account: [["create", "Il modulo per creare l'account.", "The form to create the account."],
+      ["backup", "Subito dopo la creazione, la copia di backup: una password scelta ora, poi il file da scaricare.", "Right after the creation, the backup copy: a password chosen now, then the file to download."],
       ["verify", "Il controllo della copia: il file ricaricato e la sua password.", "Checking the copy: the file loaded again and its password."]],
-    account: [["create", "Il modulo per creare l'account.", "The form to create the account."]],
     pronto: [["account", "Il tuo account: nome, immagine, indirizzo.", "Your account: name, picture, address."]],
     siti: [["window-connect", "La finestra dell'estensione per collegare un sito.", "The extension's window to connect a site."],
       ["window-request", "Una richiesta di un servizio, descritta in parole semplici: Annulla è selezionato.", "A service's request, described in plain words: Cancel is selected."]],

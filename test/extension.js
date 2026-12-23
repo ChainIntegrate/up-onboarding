@@ -145,23 +145,22 @@ async function verify(page, file, pw) {
   check(/troppo corta/.test(await msg(page, "protectMsg")), "a short password is refused");
   await page.fill("#devPw", "aaaaaaaaaaaaaaaaaaaaaaaa"); await page.fill("#devPw2", "aaaaaaaaaaaaaaaaaaaaaaaa"); await page.click("#protectBtn");
   check(/troppo facile/.test(await msg(page, "protectMsg")), "a password made of repetitions is refused (audit A14)");
+  // the password's rule checked while it is typed; its characters shown with the eye
+  await page.fill("#devPw", "corta");
+  check(/troppo corta/.test(await page.textContent("#devPwHint")), "the password's rule is checked while it is typed");
+  await page.fill("#devPw", PW); await page.dispatchEvent("#devPw", "input");
+  check(/va bene/.test(await page.textContent("#devPwHint")), "… ✅ once it is fine");
+  await page.click("#devPw + .ui-pw-btn");
+  check((await page.getAttribute("#devPw", "type")) === "text" && (await page.getAttribute("#devPw + .ui-pw-btn", "aria-pressed")) === "true", "the eye shows the password's characters");
+  await page.click("#devPw + .ui-pw-btn");
+  check((await page.getAttribute("#devPw", "type")) === "password", "… and hides them again");
   await page.fill("#devPw", PW); await page.fill("#devPw2", PW); await page.click("#protectBtn");
-  await visible(page, "sBackup");
-  check((await page.evaluate(() => chrome.storage.local.get("account"))).account === undefined, "nothing is stored before the backup is checked");
-  const file1 = await downloadBackup(page, "backup-1.json");
-  const bk = JSON.parse(fs.readFileSync(file1));
-  check(bk.kind === K.BACKUP_KIND && bk.key.method === "password", "the backup file is a password-protected key");
-
-  await verify(page, file1, BK + "x");
-  check(/sbagliata/.test(await msg(page, "verifyMsg")), "a wrong backup password is refused");
-  const other = K.backupFile(await K.sealWithPassword(K.generate().privateKey, BK));
-  const otherFile = path.join(OUT, "other.json"); fs.writeFileSync(otherFile, JSON.stringify(other));
-  await verify(page, otherFile, BK);
-  check(/altro accesso/.test(await msg(page, "verifyMsg")), "another access's backup is refused");
-  await verify(page, file1, BK);
+  // no backup copy before the account (0.7.1): the required one comes right after the creation, naming the account
   await visible(page, "sMain");
   const code = (await page.textContent("#code")).trim();
-  check(code === bk.key.address, "the code shown is the backup's address");
+  const first = (await page.evaluate(() => chrome.storage.local.get("account"))).account;
+  check(first && first.record.address === code && !first.backupCheckedAt && !first.up && await page.isHidden("#pBackupPanel"),
+    "a new access goes straight to the creation of the account: no backup copy yet, nothing to check");
   check((await page.inputValue("#cName")) === "Computer" && !(await page.isVisible("#devNameLine")), "the computer's name is in the creation form, prefilled");
   await page.fill("#cName", "PC ufficio");
 
@@ -169,8 +168,10 @@ async function verify(page, file, pw) {
   check(await page.isVisible("#pCreate") && !(await page.isVisible("#pAccount")), "a new access offers to create the account");
   await ctx.route("https://account.chainintegrate.it/api/health", (r) => r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true,"network":"lukso-testnet"}' }));
   let seen = null, answer = { status: 409, body: { error: "invite_used" } };
+  let createDelay = 0;
   await ctx.route("https://account.chainintegrate.it/api/create", async (r) => {
     seen = JSON.parse(r.request().postData());
+    if (createDelay) await new Promise((x) => setTimeout(x, createDelay));
     await r.fulfill({ status: answer.status, contentType: "application/json", body: JSON.stringify(answer.body) });
   });
   // the name rule: lowercase as typed, the button off until the name is valid
@@ -182,6 +183,8 @@ async function verify(page, file, pw) {
   await page.fill("#pName", "rossi-srl"); await page.dispatchEvent("#pName", "input");
   check(!(await page.isDisabled("#createBtn")) && /✅/.test(await page.textContent("#nameHint")), "a valid name turns the button on");
   await page.fill("#pDesc", "Vino toscano");
+  check((await page.textContent("#pAvatar + .ui-file .ui-file-btn")) === "Scegli un'immagine" && (await page.textContent("#verifyFile + .ui-file .ui-file-btn")) === "Scegli il file",
+    "the picture field has a button in the page's language (not the browser's \"Choose File\")");
   await page.setInputFiles("#pAvatar", path.join(__dirname, "..", "web", "icon-192.png"));
   await page.waitForSelector("#avatarPrev img");
   await page.fill("#createPw", PW); await page.click("#createBtn");
@@ -208,14 +211,29 @@ async function verify(page, file, pw) {
   check(UPRequest.parse(seen.request).request.images.avatar.dataUrl.startsWith("data:image/png;"), "a picture with transparent pixels is sent as PNG");
   const UP = ethers.Wallet.createRandom().address;
   answer = { status: 200, body: { up: UP, km: ethers.Wallet.createRandom().address, tx: "0x" + "ab".repeat(32), network: "lukso" } };
+  createDelay = 1500;
   await page.fill("#createPw", PW); await page.click("#createBtn");
+  await page.waitForSelector("#writing:not([hidden])", { timeout: 5000 });
+  check(/Sto creando il tuo account/.test(await page.textContent("#writing")), "while the account is created, a window over the page says so");
+  createDelay = 0;
   // the required backup copy that names the account, right after the creation
   await visible(page, "sBackup");
-  check(await page.isVisible("#backupAccountNote"), "after the creation a new backup copy is required, and the screen says why");
+  check(await page.isVisible("#backupAccountNote"), "after the creation the backup copy is required, and the screen says why");
   const fileAcc = await downloadBackup(page, "backup-account.json");
-  check(K.readBackupInfo(JSON.parse(fs.readFileSync(fileAcc))).account.address === UP, "the new backup copy names the account");
+  const bk = JSON.parse(fs.readFileSync(fileAcc));
+  check(bk.kind === K.BACKUP_KIND && bk.key.method === "password" && K.readBackupInfo(bk).account.address === UP && bk.key.address === code,
+    "the backup copy is a password-protected key that names the account");
+  await verify(page, fileAcc, BK + "x");
+  check(/sbagliata/.test(await msg(page, "verifyMsg")), "a wrong backup password is refused");
+  const other = K.backupFile(await K.sealWithPassword(K.generate().privateKey, BK));
+  const otherFile = path.join(OUT, "other.json"); fs.writeFileSync(otherFile, JSON.stringify(other));
+  await verify(page, otherFile, BK);
+  check(/altro accesso/.test(await msg(page, "verifyMsg")), "another access's backup is refused");
+  // a copy of this key without the account (as 0.7.0 made before the creation)
+  const file1 = path.join(OUT, "backup-1.json");
+  fs.writeFileSync(file1, JSON.stringify(K.backupFile(await K.sealWithPassword(await K.open(first.record, { password: PW }), BK))));
   await verify(page, file1, BK);
-  check(/senza il tuo account/.test(await msg(page, "verifyMsg")) && !(await page.isVisible("#sMain")), "the earlier copy (without the account) is not accepted as the account's backup");
+  check(/senza il tuo account/.test(await msg(page, "verifyMsg")) && !(await page.isVisible("#sMain")), "a copy without the account is not accepted as the account's backup");
   await verify(page, fileAcc, BK);
   await visible(page, "pAccount");
   const acc = (await page.evaluate(() => chrome.storage.local.get("account"))).account;
@@ -557,6 +575,9 @@ async function verify(page, file, pw) {
   pending = ask("personal_sign", [ethers.hexlify(ethers.toUtf8Bytes(siwe)), UP]);
   w = await pop; await w.waitForSelector("#ok:not([hidden])");
   check(/caricare un documento/.test(await w.textContent("#what")) && await w.isVisible("#pw"), "a sign-in message is shown in plain words, with the password field");
+  await w.click("#pw + .ui-pw-btn");
+  check((await w.getAttribute("#pw", "type")) === "text", "the confirmation window's password field has the eye too");
+  await w.click("#pw + .ui-pw-btn");
   await plainWords(w, "sign-in");
   await w.fill("#pw", PW); await w.click("#ok");
   const sig = (await pending).r;
@@ -865,13 +886,11 @@ async function verify(page, file, pw) {
     body: JSON.stringify({ account: UP, name: "rossi-srl", description: "Vino", picture: null, deviceName: "Computer ufficio", role: "access", keys: [], devices: [] }) }));
   await page.click("#startJoin"); await visible(page, "sProtect");
   await page.check("input[name=how][value=password]"); await page.fill("#devPw", PW); await page.fill("#devPw2", PW);
-  await page.click("#protectBtn"); await visible(page, "sBackup");
-  const fileJoin = await downloadBackup(page, "backup-join.json");
-  await verify(page, fileJoin, BK); await visible(page, "pJoin");
-  const joinKey = K.readBackup(JSON.parse(fs.readFileSync(fileJoin))).address;
+  await page.click("#protectBtn"); await visible(page, "pJoin");
+  const joinKey = (await page.evaluate(() => chrome.storage.local.get("account"))).account.record.address;
   const shown = (await page.textContent("#joinCode")).trim();
   check(shown.replace(/\s+/g, "") === joinKey && /^0x[0-9a-fA-F]{4}( [0-9a-fA-F]{4}){9}$/.test(shown) && !(await page.isVisible("#pCreate")) && joinKey !== code,
-    "a new computer has its own key, protected and backed up, and shows its code in groups of 4 (no creation form)");
+    "a new computer has its own key, protected, and shows its code in groups of 4 (no creation form; its backup once it is authorized)");
   await page.click("#joinCheck");
   await page.waitForFunction(() => /Non ancora/.test(document.querySelector("#joinMsg").textContent));
   check(true, "before the authorization the account is not found yet");
@@ -933,14 +952,15 @@ async function verify(page, file, pw) {
   await page.bringToFront();
   await page.click("#startNew"); await visible(page, "sProtect");
   await page.click("#protectBtn");
-  await Promise.race([visible(page, "sBackup"), page.waitForFunction(() => document.querySelector("#protectMsg").textContent.length > 0 && !document.querySelector("#protectBtn").disabled)]);
-  if (!(await page.isVisible("#sBackup"))) {
+  await Promise.race([visible(page, "sMain"), page.waitForFunction(() => document.querySelector("#protectMsg").textContent.length > 0 && !document.querySelector("#protectBtn").disabled)]);
+  if (!(await page.isVisible("#sMain"))) {
     check(false, "setup with the computer's lock: " + (await msg(page, "protectMsg")));
   } else {
-    const file3 = await downloadBackup(page, "backup-3.json");
-    await verify(page, file3, BK); await visible(page, "sMain");
     const rec = (await page.evaluate(() => chrome.storage.local.get("account"))).account.record;
     check(rec.method === "secret" && rec.meta && rec.meta.credId, "setup with the computer's lock stores a passkey-protected access");
+    // an account (as after its creation), so the backup panel is there
+    await page.evaluate((up) => chrome.storage.local.get("account").then((x) => chrome.storage.local.set({ account: { ...x.account, up, network: "lukso", backupHasAccount: true, backupCheckedAt: new Date().toISOString() } })), ethers.Wallet.createRandom().address);
+    await page.reload(); await visible(page, "sMain");
     await page.click("#newBackup"); await visible(page, "sBackup");
     const file4 = await downloadBackup(page, "backup-4.json");
     await verify(page, file4, BK); await visible(page, "sMain");

@@ -9,15 +9,17 @@ technical words, only ChainIntegrate's sites. **Status: 0.7.0**, on the [Chrome 
 1. **Welcome**: "Start: create your access", "I already have an access: restore from the backup copy", or "Add
    this computer to an existing account".
 2. **Protect the access on this computer**: with the computer's lock (fingerprint, face or PIN through a passkey:
-   Windows Hello, Touch ID, a phone) or with a password (a sentence of at least 20 characters, or 14 mixing upper and lower case, digits or symbols; no repetitions or sequences).
-3. **Create the backup copy**, then **check it**: a file protected by a password chosen now, downloaded and loaded
-   back with its password. A wrong password or another access's copy is refused, and nothing is saved on the
-   computer before the check passes.
-4. **Create your account**: the invitation code, the profile's name (lowercase letters, digits and hyphens), this
+   Windows Hello, Touch ID, a phone) or with a password (a sentence of at least 20 characters, or 14 mixing upper and lower case, digits or symbols; no repetitions or sequences),
+   its rule checked while it is typed (0.7.1). Every password field has an eye that shows its characters (0.7.1).
+3. **Create your account**: the invitation code, the profile's name (lowercase letters, digits and hyphens), this
    computer's name, a description and a picture (optional), with the reminder that the profile is public, and the
    terms of service and privacy notice to accept (their date goes with the request). The
-   extension signs the request with the computer's key and sends it to the account service; about a minute later
-   the account is ready. A **new backup copy naming the account** is then required, made and checked as before.
+   extension signs the request with the computer's key and sends it to the account service, a window over the page
+   saying the account is being created; about a minute later the account is ready.
+4. **The backup copy**, required right after the creation (0.7.1: the only one; 0.7.0 asked for one before the
+   account too): a file protected by a password chosen now, holding the access and the account's address,
+   downloaded and loaded back with its password; a wrong password, another access's copy or a copy without the
+   account is refused, and the account cannot be used before the check passes.
    *Or*, for a computer added to an existing account: its code, in groups of 4, to type on a computer that has the
    account; as soon as it is authorized the account appears by itself, then the backup copy naming it is required.
 5. **Ready**:

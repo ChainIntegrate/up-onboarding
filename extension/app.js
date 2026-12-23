@@ -24,7 +24,7 @@
       subtitle: "Su questo computer",
       langToggleBtn: "English",
       welcomeTitle: "Benvenuto",
-      welcomeHtml: "Questa estensione è il tuo <b>accesso all'account ChainIntegrate</b> da questo computer. In pochi passi:<ol class=\"steps\"><li>scegli come proteggere l'accesso (il blocco del computer o una password);</li><li>crei la <b>copia di backup</b> e la controlli: ti serve se cambi computer o se questo si rompe;</li><li>scrivi il <b>codice di invito</b> ricevuto da ChainIntegrate e crei il tuo account (oppure aggiungi questo computer a un account che hai già).</li></ol>",
+      welcomeHtml: "Questa estensione è il tuo <b>accesso all'account ChainIntegrate</b> da questo computer. In pochi passi:<ol class=\"steps\"><li>scegli come proteggere l'accesso (il blocco del computer o una password);</li><li>scrivi il <b>codice di invito</b> ricevuto da ChainIntegrate e crei il tuo account (oppure aggiungi questo computer a un account che hai già);</li><li>crei la <b>copia di backup</b> del tuo account e la controlli: ti serve se cambi computer o se questo si rompe.</li></ol>",
       startNewBtn: "Inizia: crea il tuo accesso",
       startRestoreBtn: "Ho già un accesso: ripristina dalla copia di backup",
       startJoinBtn: "Aggiungi questo computer a un account esistente",
@@ -178,15 +178,15 @@
       err_network: "❌ Non riesco a raggiungere ChainIntegrate: controlla la connessione a internet e riprova.",
       created: "✅ Il tuo account è pronto.",
       accountTitle: "Il tuo account",
-      accountReadyHtml: "Puoi usarlo con i servizi di ChainIntegrate. Ricorda: la <b>copia di backup</b> è l'unico modo per rientrare se perdi questo computer.",
+      accountReadyHtml: "Puoi usarlo con i servizi di ChainIntegrate. Se perdi questo computer rientri con la <b>copia di backup</b>, da un altro computer amministratore del tuo account o con la <b>chiavetta di recupero</b>: tienili pronti.",
       profileLink: "Vedi il tuo profilo pubblico",
       deviceTitle: "Questo computer",
       codeHtml: "Il <b>codice</b> di questo computer. Non è segreto: ti serve solo se ChainIntegrate te lo chiede.",
       copyBtn: "Copia il codice",
       copied: "✅ Codice copiato.",
-      backupAccountHtml: "<b>Il tuo account è pronto.</b> Ultimo passo, obbligatorio: una nuova copia di backup che contiene anche l'<b>indirizzo del tuo account</b>, così lo ritrovi anche senza ChainIntegrate. La copia di prima apre ancora l'accesso, ma tieni questa.",
+      backupAccountHtml: "<b>Il tuo account è pronto.</b> Ultimo passo, obbligatorio: la <b>copia di backup</b>. Contiene il tuo accesso e l'<b>indirizzo del tuo account</b>, così lo ritrovi su un altro computer anche senza ChainIntegrate.",
       needTitle: "Ultimo passo: la copia di backup del tuo account",
-      needHtml: "Il tuo account esiste, ma nessuna copia di backup contiene ancora il suo indirizzo. Creane una nuova: è obbligatoria, e ti fa ritrovare l'account anche senza ChainIntegrate. La copia di prima apre ancora l'accesso, ma tieni questa.",
+      needHtml: "Il tuo account è collegato a questo computer, ma manca ancora la sua copia di backup. Creala ora: è obbligatoria, contiene il tuo accesso e l'indirizzo dell'account, e ti fa rientrare da un altro computer anche senza ChainIntegrate.",
       needBtn: "Crea la copia di backup",
       oldBackup: "❌ Questa è una copia di backup senza il tuo account (forse quella di prima): carica quella appena scaricata.",
       accountAddrLabel: "Indirizzo del tuo account",
@@ -201,6 +201,8 @@
       nameUpdated: (v) => `✅ Nel tuo account questo computer ora si chiama ${v.name}.`,
       updating: "Sto scrivendo la modifica nel tuo account: ci vuole circa mezzo minuto. Non chiudere questa pagina.",
       writingTitle: "Sto registrando la modifica nel tuo account…",
+      creatingTitle: "Sto creando il tuo account…",
+      creatingText: "Ci vuole circa un minuto. Non chiudere questa pagina: alla fine ti chiedo la copia di backup.",
       writingText: "Ci vuole circa mezzo minuto. Non chiudere questa finestra.",
       err_refused: "❌ Il tuo account non ha accettato la modifica. Scrivi a ChainIntegrate.",
       err_unknown_account: "❌ Questo account non è stato creato con ChainIntegrate: le modifiche da qui non sono possibili.",
@@ -228,6 +230,7 @@
       pwShort: "❌ Password troppo corta: una frase di almeno 20 caratteri, oppure almeno 14 con maiuscole, minuscole, numeri o simboli.",
       pwWeak: "❌ Password troppo facile da indovinare: evita ripetizioni e sequenze (aaaa, 123456, abcdef) e usa caratteri diversi.",
       pwDiffer: "❌ Le due password non sono uguali.",
+      pwOk: "✅ La password va bene.",
       pwWrong: "❌ Password sbagliata.",
       noFile: "❌ Scegli il file della copia di backup.",
       badFile: "❌ Questo file non è una copia di backup ChainIntegrate.",
@@ -257,7 +260,7 @@
       subtitle: "On this computer",
       langToggleBtn: "Italiano",
       welcomeTitle: "Welcome",
-      welcomeHtml: "This extension is your <b>access to your ChainIntegrate account</b> from this computer. In a few steps:<ol class=\"steps\"><li>choose how to protect the access (the computer's lock or a password);</li><li>create the <b>backup copy</b> and check it: you need it if you change computer or this one breaks;</li><li>type the <b>invitation code</b> you received from ChainIntegrate and create your account (or add this computer to an account you already have).</li></ol>",
+      welcomeHtml: "This extension is your <b>access to your ChainIntegrate account</b> from this computer. In a few steps:<ol class=\"steps\"><li>choose how to protect the access (the computer's lock or a password);</li><li>type the <b>invitation code</b> you received from ChainIntegrate and create your account (or add this computer to an account you already have);</li><li>create your account's <b>backup copy</b> and check it: you need it if you change computer or this one breaks.</li></ol>",
       startNewBtn: "Start: create your access",
       startRestoreBtn: "I already have an access: restore from the backup copy",
       startJoinBtn: "Add this computer to an existing account",
@@ -411,15 +414,15 @@
       err_network: "❌ ChainIntegrate cannot be reached: check the internet connection and try again.",
       created: "✅ Your account is ready.",
       accountTitle: "Your account",
-      accountReadyHtml: "You can use it with ChainIntegrate's services. Remember: the <b>backup copy</b> is the only way back in if you lose this computer.",
+      accountReadyHtml: "You can use it with ChainIntegrate's services. If you lose this computer you get back in with the <b>backup copy</b>, from another administrator computer of your account or with the <b>recovery stick</b>: keep them ready.",
       profileLink: "See your public profile",
       deviceTitle: "This computer",
       codeHtml: "This computer's <b>code</b>. It is not secret: you need it only if ChainIntegrate asks for it.",
       copyBtn: "Copy the code",
       copied: "✅ Code copied.",
-      backupAccountHtml: "<b>Your account is ready.</b> Last step, required: a new backup copy that also holds your <b>account's address</b>, so you find it again even without ChainIntegrate. The earlier copy still opens the access, but keep this one.",
+      backupAccountHtml: "<b>Your account is ready.</b> Last step, required: the <b>backup copy</b>. It holds your access and your <b>account's address</b>, so you find it again on another computer even without ChainIntegrate.",
       needTitle: "Last step: your account's backup copy",
-      needHtml: "Your account exists, but no backup copy holds its address yet. Create a new one: it is required, and it lets you find the account again even without ChainIntegrate. The earlier copy still opens the access, but keep this one.",
+      needHtml: "Your account is linked to this computer, but its backup copy is still missing. Create it now: it is required, it holds your access and the account's address, and it lets you back in from another computer even without ChainIntegrate.",
       needBtn: "Create the backup copy",
       oldBackup: "❌ This backup copy does not hold your account (perhaps the earlier one): load the one you just downloaded.",
       accountAddrLabel: "Your account's address",
@@ -434,6 +437,8 @@
       nameUpdated: (v) => `✅ In your account this computer is now called ${v.name}.`,
       updating: "Writing the change into your account: it takes about half a minute. Do not close this page.",
       writingTitle: "Recording the change into your account…",
+      creatingTitle: "Creating your account…",
+      creatingText: "It takes about a minute. Do not close this page: at the end you make the backup copy.",
       writingText: "It takes about half a minute. Do not close this window.",
       err_refused: "❌ Your account did not accept the change. Write to ChainIntegrate.",
       err_unknown_account: "❌ This account was not created with ChainIntegrate: changes from here are not possible.",
@@ -460,6 +465,7 @@
       pwShort: "❌ Password too short: a sentence of at least 20 characters, or at least 14 with upper and lower case, digits or symbols.",
       pwWeak: "❌ Password too easy to guess: avoid repetitions and sequences (aaaa, 123456, abcdef) and use different characters.",
       pwDiffer: "❌ The two passwords are not the same.",
+      pwOk: "✅ The password is fine.",
       pwWrong: "❌ Wrong password.",
       noFile: "❌ Choose the backup file.",
       badFile: "❌ This file is not a ChainIntegrate backup copy.",
@@ -503,8 +509,10 @@
   const fmt = (iso) => new Date(iso).toLocaleDateString(LANG === "en" ? "en-GB" : "it-IT", { day: "numeric", month: "long", year: "numeric" });
 
   function show(id) {
+    SiteUI.hidePasswords();
     document.querySelectorAll(".screen").forEach((s) => { s.hidden = s.id !== id; });
     document.querySelectorAll(".msg").forEach((m) => { m.textContent = ""; m.className = "msg"; });
+    pwHintUpdates.forEach((u) => u()); SiteUI.refreshFiles();
     window.scrollTo(0, 0);
   }
   function say(id, text, cls) { const m = $(id); m.textContent = text; m.className = "msg " + (cls || ""); }
@@ -532,6 +540,21 @@
     if (e && e.code === "CANCELLED") return t("passkeyCancelled");
     if (e && e.code === "NO_PRF") return t("noPasskey");
     return t("failed", { err: (e && e.message) || String(e) });
+  }
+  // A new password's rule checked while it is typed (as the profile's name): ✅ or what is missing, under the field.
+  const pwHintUpdates = [];
+  function pwHints() {
+    for (const id of ["devPw", "bkPw", "recPw"]) {
+      const el = $(id), hint = document.createElement("div");
+      hint.className = "note pw-hint"; hint.id = id + "Hint"; hint.style.marginTop = "6px";
+      (el.closest(".ui-pw") || el).insertAdjacentElement("afterend", hint);
+      const update = () => {
+        const v = el.value, p = v ? K.passwordProblem(v) : null;
+        hint.textContent = !v ? "" : p ? t(p === "short" ? "pwShort" : "pwWeak") : t("pwOk");
+        hint.className = "note pw-hint " + (!v ? "" : p ? "line-err" : "line-ok");
+      };
+      el.addEventListener("input", update); pwHintUpdates.push(update);
+    }
   }
   function newPassword(a, b) {
     const p = K.passwordProblem($(a).value);
@@ -571,7 +594,7 @@
       const privateKey = await K.open(rec, { password: $("restorePw").value });
       endPending();
       pending = { mode: "restore", privateKey, address: rec.address, accountFromFile: info.account };
-      $("restorePw").value = ""; $("restoreFile").value = "";
+      $("restorePw").value = ""; $("restoreFile").value = ""; SiteUI.refreshFiles();
       show("sProtect");
     } catch (e) { say("restoreMsg", explain(e), "line-err"); } finally { busy(false); }
   });
@@ -608,7 +631,12 @@
         endPending();
         await showMain();
       } else {
-        show("sBackup");
+        // A new key (a new account, or this computer joining one): no backup copy yet. The required one comes once
+        // the key has an account (right after the creation, or once this computer is authorized), and names the
+        // account: a key alone opens nothing, so a copy made before would only be a step more (0.7.1).
+        await save({ record, name: "", created: new Date().toISOString(), ...(pending.join ? { join: true } : {}) });
+        endPending();
+        await showMain();
       }
     } catch (e) {
       say("protectMsg", explain(e), e.code === "NO_PRF" || e.code === "CANCELLED" ? "line-warn" : "line-err");
@@ -654,7 +682,7 @@
       const namesAccount = !!(account && account.up && info.account && info.account.address === ethers.getAddress(account.up));
       if (pending && pending.withAccount && !namesAccount) throw Object.assign(new Error(t("oldBackup")), { shown: true });
       K.wipe(await K.open(rec, { password: $("verifyPw").value }));
-      $("verifyPw").value = ""; $("verifyFile").value = "";
+      $("verifyPw").value = ""; $("verifyFile").value = ""; SiteUI.refreshFiles();
       const now = new Date().toISOString();
       if (verifyMode === "setup" && pending && pending.mode === "new") {
         await save({ record: pending.deviceRecord, name: "", created: now, backupCheckedAt: now, ...(pending.join ? { join: true } : {}) });
@@ -817,7 +845,7 @@
           await postJson(CONFIG.relay, { account: up, nonce: n.nonce, validity: validity.toString(), payload, signature: sk.sign(digest).serialized });
         } finally { writing(false); }
       }
-      $("joinRecPw").value = ""; $("joinRecFile").value = "";
+      $("joinRecPw").value = ""; $("joinRecFile").value = ""; SiteUI.refreshFiles();
       say("joinRecMsg", t("recJoined"), "line-ok");
       await joinLookup(true);
     } catch (e) { say("joinRecMsg", explain(e), "line-err"); }
@@ -1083,6 +1111,7 @@
     if (account.up && account.nameInAccount) $("devNameLine").innerHTML = t("devNameLine", { name: esc(account.nameInAccount) });
     showBackupState();
     const has = !!account.up;
+    $("pBackupPanel").hidden = !has;
     const join = !has && !!account.join;
     $("pCreate").hidden = has || join; $("pAccount").hidden = !has; $("pJoin").hidden = !join;
     if (join) { $("joinCode").textContent = grouped(account.record.address); startJoinPoll(); } else stopJoinPoll();
@@ -1123,6 +1152,7 @@
     return { dataUrl, w, h };
   }
   function showAvatar() {
+    SiteUI.refreshFiles(); // the chosen file's name follows the field (emptied with "Remove")
     const box = $("avatarPrev"); box.innerHTML = "";
     if (!avatar) { const n = document.createElement("span"); n.textContent = t("noImage"); box.appendChild(n); return; }
     const img = document.createElement("img"); img.src = avatar.dataUrl; img.alt = "";
@@ -1255,12 +1285,14 @@
       $("createPw").value = "";
       say("createMsg", t("creating"), "line-dim");
       let res, body;
+      writing(true, "create");
       try {
         const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 300000);
         res = await fetch(CONFIG.service, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ invite: $("invite").value.trim(), request, signature }), signal: ctl.signal });
         clearTimeout(timer);
         body = await res.json().catch(() => ({}));
       } catch (e) { throw Object.assign(new Error(t("err_network")), { shown: true }); }
+      finally { writing(false); }
       if (!res.ok) {
         if (body.error === "bad_request" && Array.isArray(body.problems) && body.problems.includes("profile.nameRule")) throw Object.assign(new Error(t("nameBad")), { shown: true });
         const key = "err_" + (body.error || "unavailable");
@@ -1329,6 +1361,7 @@
     document.querySelectorAll("[data-i18n-html]").forEach((el) => { el.innerHTML = t(el.getAttribute("data-i18n-html")); });
     document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => { el.placeholder = t(el.getAttribute("data-i18n-placeholder")); });
     $("langToggle").textContent = t("langToggleBtn");
+    pwHintUpdates.forEach((u) => u());
     $("extVersion").textContent = t("extVersion", { v: chrome.runtime.getManifest().version });
     if (latest) showUpdate();
     showAndroid();
@@ -1363,6 +1396,7 @@
     $("editPwBox").hidden = account.record.method !== "password";
   }
   function showEditAvatar() {
+    SiteUI.refreshFiles(); // the chosen file's name follows the field (emptied with "Remove")
     const box = $("ePrev"); box.innerHTML = "";
     if (!editAvatar) { const n = document.createElement("span"); n.textContent = t("keepPicture"); box.appendChild(n); return; }
     const img = document.createElement("img"); img.src = editAvatar.dataUrl; img.alt = "";
@@ -1420,9 +1454,10 @@
   // While a change is written into the account: a window over the page (it cannot be used meanwhile), and leaving
   // the page asks first.
   let writingNow = false;
-  function writing(on) {
+  // kind "create": the account's creation, its own words.
+  function writing(on, kind) {
     writingNow = on;
-    $("writingTitle").textContent = t("writingTitle"); $("writingText").textContent = t("writingText");
+    $("writingTitle").textContent = t(kind === "create" ? "creatingTitle" : "writingTitle"); $("writingText").textContent = t(kind === "create" ? "creatingText" : "writingText");
     $("writing").hidden = !on;
   }
   window.addEventListener("beforeunload", (e) => { if (writingNow) { e.preventDefault(); e.returnValue = t("writingText"); } });
@@ -1494,6 +1529,9 @@
   }
 
   (async () => {
+    // The password fields' "show" eye, the file fields' buttons in the page's language (0.7.1).
+    SiteUI.passwordToggles(); SiteUI.fileButtons();
+    pwHints();
     applyI18n();
     checkUpdate();
     account = await store.get();
