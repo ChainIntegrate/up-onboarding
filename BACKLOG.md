@@ -126,7 +126,13 @@ and conversations that cite them stay readable.
 
 ## Next extension version
 
-0.7.1 (not yet released; after the presentation to a client, 2026-12-23):
+- Nothing yet.
+
+## Release history
+
+### 0.7.1 (released 2026-12-23; on the Chrome Web Store after its review)
+
+After the presentation to a client, 2026-12-23:
 - One backup copy only: the access is saved as soon as it is protected, and the backup copy is required right after
   the account exists (its creation, or this computer authorized), naming the account; the copy 0.7.0 asked for before
   the creation is gone (a key alone opens nothing, and the copy after was required anyway). The backup panel shows
@@ -141,8 +147,6 @@ and conversations that cite them stay readable.
   parties), so the extension says it changed.
 - The guide's sections 3 and 4 in the new order (the access, then the account and its backup copy), section 7 too;
   its screenshots made again.
-
-## Release history
 
 ### 0.7.0 (released 2026-12-21; on the Chrome Web Store, public, the same day)
 

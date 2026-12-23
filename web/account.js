@@ -10,7 +10,7 @@
   // without the store, the zip of the latest released version (web/extension/latest.txt; test/unit checks they agree,
   // so each release changes both). Not releases/latest: that is the Android app's.
   const INSTALL_URL = "https://chromewebstore.google.com/detail/djmmccacningahefoaepjgefdojohmbj";
-  const ZIP_URL = "https://github.com/ChainIntegrate/up-onboarding/releases/download/extension-v0.7.0/chainintegrate-account.zip";
+  const ZIP_URL = "https://github.com/ChainIntegrate/up-onboarding/releases/download/extension-v0.7.1/chainintegrate-account.zip";
 
   let LANG = SiteUI.initialLang();
   const I18N = {
