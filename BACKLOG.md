@@ -110,6 +110,19 @@ and conversations that cite them stay readable.
     clients: the direction is the project's own service asking (option A), to be defined later; for now invitations
     stay made one by one by the maintainer. Next: stage 1, the app 0.2.0 (creation from the phone), with consent.
 
+23. **Housekeeping and checks** (2026-12-26, before the chats are merged into one project):
+    - The empty releases `android-v0.1.0` and `android-v0.1.1` (their workflow failed, no files) and their tags: to
+      delete on GitHub by the maintainer (Releases → the release → Delete; then the tag under Tags).
+    - Two old branches, to delete on GitHub by the maintainer (this session's GitHub access may not delete branches):
+      `claude/account-check` here (nothing beyond `main`) and `claude/crypto-onboarding-profile-kv6vgb` in
+      ChainIntegrate/Cross_Chain (two commits adding then removing `up-create.html`, no pull request).
+    - Microsoft Edge Add-ons: not published. Edge installs from the Chrome Web Store (tried by the maintainer
+      2026-12-22, guide section 2). Publish there only if clients need it: Edge's store gives the extension another
+      ID, so the service's `rpcOrigins` must list it first.
+    - The demo account's access for Google's reviewers (item 21) to try with a phone not linked to any account
+      (demo.html, the QR, about a minute), and the server's journal (`journalctl -u up-onboarding-creator | grep demo:`)
+      read to see whether a reviewer used it: neither done yet.
+
 ## Decisions after 0.6.2
 
 - **The invitations page: any key the operator's account accepts to sign** (maintainer's decision, 2026-12-14, as
