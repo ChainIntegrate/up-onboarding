@@ -85,7 +85,7 @@
       s10t: "10 · I tuoi diritti",
       s10: `Secondo il Regolamento UE 2016/679 (GDPR) puoi chiedere l'accesso ai dati che ti riguardano conservati da ChainIntegrate (punto 6), la loro rettifica o cancellazione, la limitazione del trattamento, o opporti al trattamento basato sul legittimo interesse, scrivendo a info@chainintegrate.it (indica l'indirizzo del tuo account, così possiamo trovarli). Rispondiamo entro un mese. I dati scritti nel registro pubblico (punto 5) non si possono cancellare né modificare, da nessuno: per questo ti chiediamo di non inserirvi dati riservati. Puoi anche presentare reclamo al Garante per la protezione dei dati personali (garanteprivacy.it).`,
       s11t: "11 · Minori e modifiche",
-      s11: `Il servizio è pensato per aziende e professionisti, non per chi ha meno di 18 anni. Se questa informativa cambia, cambia la data in alto e l'estensione lo segnala; le versioni precedenti restano nella cronologia del repository.`,
+      s11: `Il servizio è pensato per aziende, professionisti e persone maggiorenni: non è per chi ha meno di 18 anni. Se questa informativa cambia, cambia la data in alto e l'estensione lo segnala; le versioni precedenti restano nella cronologia del repository.`,
       footerHtml: `ChainIntegrate · <a href="index.html">Crea il tuo account</a> · <a href="termini.html">Termini di servizio</a> · Assistenza: info@chainintegrate.it, ${TG} · <a href="https://github.com/ChainIntegrate/up-onboarding" target="_blank" rel="noopener">Codice sorgente</a>`,
     },
     en: {
@@ -164,7 +164,7 @@
       s10t: "10 · Your rights",
       s10: `Under EU Regulation 2016/679 (GDPR) you can ask for access to the data about you kept by ChainIntegrate (section 6), its correction or deletion, the restriction of its processing, or object to processing based on legitimate interest, by writing to info@chainintegrate.it (give your account's address, so we can find it). We answer within one month. Data written to the public record (section 5) cannot be deleted or changed, by anyone: that is why we ask you not to put private data there. You can also lodge a complaint with the Italian data protection authority (Garante per la protezione dei dati personali, garanteprivacy.it).`,
       s11t: "11 · Minors and changes",
-      s11: `The service is meant for companies and professionals, not for people under 18. If this policy changes, the date at the top changes and the extension tells you; earlier versions stay in the repository's history.`,
+      s11: `The service is meant for companies, professionals and adults: it is not for people under 18. If this policy changes, the date at the top changes and the extension tells you; earlier versions stay in the repository's history.`,
       footerHtml: `ChainIntegrate · <a href="index.html">Create your account</a> · <a href="termini.html">Terms of service</a> · Support: info@chainintegrate.it, ${TG} · <a href="https://github.com/ChainIntegrate/up-onboarding" target="_blank" rel="noopener">Source code</a>`,
     },
   };
