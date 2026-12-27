@@ -40,7 +40,8 @@
   // 2026-12-17: the privacy notice covers the Android app (the terms unchanged); the extension says it changed.
   // 2026-12-21: the privacy notice: the profile's name and picture through the service, no other site (point 7).
   // 2026-12-22: the privacy notice: the Chrome Web Store and Google Play as third parties (extension 0.7.1).
-  const TERMS = "2026-12-22";
+  // 2026-12-27: the privacy notice: the identity verified with the identity card, in the app (app 0.1.10).
+  const TERMS = "2026-12-27";
 
   // One line: no control, zero-width or bidi characters, spaces collapsed, at most `max` characters.
   const BAD = "[\\u0000-\\u0008\\u000b-\\u001f\\u007f-\\u009f\\u200b-\\u200f\\u2028-\\u202e\\u2060-\\u206f\\ufeff]";

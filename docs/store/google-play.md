@@ -107,6 +107,9 @@ the extension to link the phone the first time.
     raccolti, non condivisi, obbligatori; scopo: analisi.
   - **File e documenti** e **Altri contenuti generati dagli utenti** (dai siti dei progetti aperti nell'app: i
     documenti vanno sul nodo IPFS di ChainIntegrate): raccolti, non condivisi, facoltativi; scopo: funzionalità.
+  - Dalla 0.1.10, con la verifica dell'identità (da dichiarare **prima** di caricarla): **Informazioni personali**, "Nome"
+    e "Altre informazioni" (il codice fiscale), nel file firmato con la carta che va a UP CIE Link: raccolti, non
+    condivisi, facoltativi; scopo: funzionalità dell'app.
   - Account: "La mia app non consente agli utenti di creare un account", accesso con account creati fuori dall'app
     ("Altro": nell'estensione, con un codice di invito).
   - Nient'altro (la chiave non lascia il telefono; nessuna posizione, contatto, arresti anomali).
