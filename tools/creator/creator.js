@@ -547,7 +547,8 @@ function makeService(cfg) {
     if (!allowed.ok) throw new HttpError(400, "not_allowed", { reason: allowed.error });
     // A project's operation only for an account that has the project (projects.json; an account not listed has all).
     const assigned = store.projectsOf(account);
-    if (assigned && allowed.items[0] && allowed.items[0].op === "project" && !assigned.includes(allowed.items[0].project)) throw new HttpError(403, "not_allowed", { reason: "project_not_assigned" });
+    // (but not one given by name only, `optIn`).
+    if (allowed.items[0] && allowed.items[0].op === "project" && !UPCatalog.mayUse(UPCatalog.projectById(allowed.items[0].project), assigned)) throw new HttpError(403, "not_allowed", { reason: "project_not_assigned" });
     // A device authorized or revoked: checked against the account's current list of keys, and the payload must be
     // exactly the one shared/relay.js builds from it (nothing else written).
     const dc = allowed.items[0] && ["addDevice", "removeDevice", "updateDevice"].includes(allowed.items[0].op) ? allowed.items[0] : null;
@@ -689,7 +690,7 @@ function makeService(cfg) {
       return [...new Map(store.created().filter((e) => e.up && ethers.isAddress(e.up)).map((e) => [ethers.getAddress(e.up), e])).values()].reverse().slice(0, 500)
         .map((e) => { const up = ethers.getAddress(e.up); return { up, created: e.at, note: notes.get(up) || "", projects: Array.isArray(assigned[up]) ? assigned[up] : null }; });
     };
-    const catalog = () => UPCatalog.PROJECTS.map((p) => ({ id: p.id, name: p.name }));
+    const catalog = () => UPCatalog.PROJECTS.map((p) => ({ id: p.id, name: p.name, ...(p.optIn ? { optIn: true } : {}) }));
     if (body.action === "list") return { invites: list(), accounts: accounts(), projects: catalog() };
     if (body.action === "projects") {
       if (typeof body.account !== "string" || !ethers.isAddress(body.account)) throw new HttpError(400, "bad_request", { problems: ["account"] });

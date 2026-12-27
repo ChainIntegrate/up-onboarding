@@ -218,7 +218,7 @@ const idle = (page, timeout = 60000) => page.waitForFunction(() => !document.get
       }, opw.address);
       const calls = [];
       let challenge = null, list = [{ id: "a1b2c3", state: "used", created: "2026-11-01T10:00:00Z", expires: "2026-12-01T10:00:00Z", note: "Rossi Srl", up: "0xC335aFd1d95fA790DE419e9BCe482d9B8BC1D773", projects: null }];
-      const CATALOG = [{ id: "traceability", name: "TraceabilityRegistry" }, { id: "supplier-trust", name: "Supplier Trust Registry" }, { id: "gas-cylinders", name: "GasTrace" }, { id: "cartrace", name: "CarTrace" }];
+      const CATALOG = [{ id: "traceability", name: "TraceabilityRegistry" }, { id: "supplier-trust", name: "Supplier Trust Registry" }, { id: "gas-cylinders", name: "GasTrace" }, { id: "cartrace", name: "CarTrace" }, { id: "cie-link", name: "Verifica CIE", optIn: true }];
       let accts = [{ up: "0xC335aFd1d95fA790DE419e9BCe482d9B8BC1D773", created: "2026-11-01T10:05:00Z", note: "Rossi Srl", projects: null }];
       await pg.route(`http://127.0.0.1:${PORT}/api/admin/**`, async (r) => {
         const route = r.request().url().split("/api/admin/")[1], body = JSON.parse(r.request().postData());
@@ -266,6 +266,13 @@ const idle = (page, timeout = 60000) => page.waitForFunction(() => !document.get
       await pg.click("#accounts button");
       await pg.waitForFunction(() => /almeno un progetto/.test(document.querySelector("#accountsMsg").textContent));
       check(calls.filter((c) => c[1].action === "projects").length === 1, "invitations page: an account with no project is not saved");
+      // a project given by name only (UP CIE Link): never among "all"; ticked, the choice is a list
+      const saved = async () => { const n = calls.length; await pg.click("#accounts button"); for (let i = 0; i < 100 && calls.length === n; i++) await pg.waitForTimeout(50); return calls.at(-1)[1].projects; };
+      for (const id of ["traceability", "supplier-trust", "gas-cylinders", "cartrace"]) await pg.check(`#accounts input[value="${id}"]`);
+      const all = await saved();
+      await pg.waitForFunction(() => document.querySelectorAll("#accounts input:checked").length === 4);
+      await pg.check('#accounts input[value="cie-link"]');
+      check(all === null && (await saved()).join() === "traceability,supplier-trust,gas-cylinders,cartrace,cie-link", "invitations page: the identity verification is not among all the projects; ticked for an account, it is saved by name");
       await pg.selectOption("#lang", "en");
       const textEn = await pg.inputValue("#rText");
       check(/^Hello,/.test(textEn) && textEn.includes("Invitation code: ABCD-EFGH-JK2N") && textEn.includes("https://account.chainintegrate.it/guida.html?lang=en") && textIt.includes("https://account.chainintegrate.it/guida.html"), "invitations page: the message in English; both link the guide");

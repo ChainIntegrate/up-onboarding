@@ -88,7 +88,7 @@ async function waitFor(url, body) {
     const PROJECT_KEY = "k".repeat(20) + ethers.hexlify(ethers.randomBytes(16)).slice(2);
     fs.writeFileSync(path.join(dir, "project-keys"), `# project servers\ncartrace ${PROJECT_KEY}\n`, { mode: 0o600 });
     const config = { network: "lukso", rpcFile: "rpc-url", projectKeysFile: "project-keys", chainId: 42, gasKeyFile: "gas-key", dataDir: "data", operators: [opw.address], maxInvitesPerDay: 2, backupDir: "backups", warmGateways: [`http://127.0.0.1:${IPFS}/ipfs/`], explorerApi: `http://127.0.0.1:${EXPLORER}/api/v2/`,
-      ipfsApi: `http://127.0.0.1:${IPFS}/`, ipfsAuthFile: "ipfs-auth", port: PORT, maxPerDay: 2, perIpPerMinute: 2, confirmSeconds: 30, maxRelayPerDay: 15, maxPinsPerAccountPerDay: 3, relayPerIpPerMinute: 100 };
+      ipfsApi: `http://127.0.0.1:${IPFS}/`, ipfsAuthFile: "ipfs-auth", port: PORT, maxPerDay: 2, perIpPerMinute: 2, confirmSeconds: 30, maxRelayPerDay: 16, maxPinsPerAccountPerDay: 3, relayPerIpPerMinute: 100 };
     fs.writeFileSync(path.join(dir, "config.json"), JSON.stringify(config));
     const env = { ...process.env, CREATOR_CONFIG: path.join(dir, "config.json") };
     // Commands that talk to the explorer stub (served by this process) run without blocking it.
@@ -395,7 +395,15 @@ async function waitFor(url, body) {
     check(prj.projects.join() === "cartrace" && acp.body.projects.join() === "cartrace", "projects: the app (profile/read) and a project's server (account check) read the account's projects");
     check((await adm("invites", { token: tok, action: "projects", account: created, projects: [] })).status === 400 && (await adm("invites", { token: tok, action: "projects", account: stranger.address, projects: null })).status === 404,
       "projects: at least one project; only an account of this service");
+    // UP CIE Link is given by name only: an account that has all the projects does not have it
+    const BADGE = "0xc945c5FABBc19dBd04f90a1a4878cfA0F78C5e38", renounce = new ethers.Interface(["function renounce()"]).encodeFunctionData("renounce");
+    await prov.send("hardhat_setCode", [BADGE, "0x00"]);
+    pj = await adm("invites", { token: tok, action: "projects", account: created, projects: ["cartrace", "cie-link"] });
+    rr = await relay(admin, UPRelay.projectCall(BADGE, renounce));
+    check(pj.status === 200 && pj.body.projects.find((x) => x.id === "cie-link").optIn === true && rr.status === 200 && rr.body.ops[0].project === "cie-link", "identity: given to an account, giving it up is sent, the service pays");
     pj = await adm("invites", { token: tok, action: "projects", account: created, projects: null });
+    rr = await relay(admin, UPRelay.projectCall(BADGE, renounce));
+    check(rr.status === 403 && rr.body.reason === "project_not_assigned", "identity: an account with all the projects does not have it");
     check(pj.status === 200 && pj.body.accounts.find((a) => a.up === created).projects === null, "projects: back to all");
     rr = await relay(device, UPRelay.projectCall(REG, lots));
     check(rr.status === 200, "catalog: an access key makes the catalog's calls (its allowed calls, any registry)" + ` [${rr.body.reason || ""}]`);

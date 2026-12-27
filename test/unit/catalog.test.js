@@ -183,6 +183,58 @@ test("GasTrace: requests outside the catalog are refused", () => {
   assert.strictEqual(C.call({ chainId: 42, to: GT_REG, data: "0x12345678" }, p).error, "not_in_catalog");
 });
 
+// ---- UP CIE Link: the identity verified with the identity card, on the account's page of the app
+const CIE = "https://up-cie-link.chainintegrate.it", CIE_BADGE = "0xc945c5FABBc19dBd04f90a1a4878cfA0F78C5e38";
+const isoSec = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z");
+// As up-cie-link/backend/src/statements.js (v2) and subject.js (data request v1) write them.
+const cieStatement = ({ version = "v2", origin = CIE, chainId = 42, contract = CIE_BADGE, up = account, mode = "link", nonce = "n".repeat(43), issuedAt = Date.now(), ttl = 900000 } = {}) => [
+  `up-cie-link statement ${version}`, `Origin: ${origin}`, `Chain-Id: ${chainId}`, `Contract: ${contract}`, `Universal-Profile: ${up}`, `Mode: ${mode}`, `Nonce: ${nonce}`,
+  `Issued-At: ${isoSec(issuedAt)}`, `Expires-At: ${isoSec(issuedAt + ttl)}`,
+  "I declare that I control this Universal Profile and that I hold the CIE used to sign this statement.",
+  "Dichiaro di controllare questo Universal Profile e di essere titolare della CIE con cui firmo questo enunciato.",
+  `WARNING: sign only if you started this request yourself on ${origin} to link YOUR OWN Universal Profile ${up}. Never sign it for someone else.`,
+  `ATTENZIONE: firma solo se hai avviato tu questa richiesta su ${origin} per collegare la TUA Universal Profile ${up}. Non firmarlo mai per conto di altri.`].join("\n");
+const cieRequest = ({ version = "v1", up = account, action = "export", issuedAt = Date.now(), ttl = 300000 } = {}) => [
+  `up-cie-link data request ${version}`, `Origin: ${CIE}`, "Chain-Id: 42", `Universal-Profile: ${up}`, `Request: ${action}`, `Nonce: ${"n".repeat(22)}`,
+  `Issued-At: ${isoSec(issuedAt)}`, `Expires-At: ${isoSec(issuedAt + ttl)}`,
+  action === "erase" ? "I ask to erase the data kept about the person linked to this UP and to invalidate their badges. / Chiedo di cancellare i dati conservati sulla persona collegata a questa UP e di invalidarne i bollini."
+    : "I ask for a copy of the data kept about the person linked to this UP. / Chiedo una copia dei dati conservati sulla persona collegata a questa UP."].join("\n");
+
+test("UP CIE Link: exactly its two texts are signed, each described", () => {
+  const p = C.projectForOrigin(CIE), ctx = { origin: CIE, account, chainId: 42 }, ask = (t) => C.message(p, t, ctx);
+  const st = cieStatement(), r = ask(st);
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.digest, ethers.hashMessage(st));
+  assert.match(r.lines[0].it, /verifica della tua identità/);
+  assert.strictEqual(r.signer, null, "the verification from any device of the account");
+  assert.match(ask(cieStatement({ mode: "migrate" })).lines[0].it, /non varrà più/);
+  assert.strictEqual(ask(cieRequest()).signer, null);
+  assert.strictEqual(ask(cieRequest({ action: "erase" })).signer, "admin", "erasing the data: an administrator device only");
+  const other = ethers.Wallet.createRandom().address;
+  for (const [text, error] of [
+    [cieStatement({ version: "v3" }), "not_sign_in"], [cieRequest({ version: "v2" }), "not_sign_in"], ["Please sign", "not_sign_in"],
+    [cieStatement({ origin: "https://evil.example" }), "other_site"], [cieStatement({ up: other }), "other_account"], [cieRequest({ up: other }), "other_account"],
+    [cieStatement({ chainId: 4201 }), "other_network"], [cieStatement({ contract: other }), "not_in_catalog"],
+    [cieStatement({ mode: "everything" }), "not_in_catalog"], [cieStatement({ mode: "constructor" }), "not_in_catalog"], [cieRequest({ action: "sell" }), "not_in_catalog"],
+    [cieStatement({ issuedAt: Date.now() - 1200000 }), "not_now"], [cieRequest({ issuedAt: Date.now() - 400000 }), "expired"], [cieStatement({ ttl: 3600000 }), "deadline_too_far"],
+    [cieStatement() + "\nAnd everything else.", "not_in_catalog"], [cieStatement().replace("YOUR OWN", "ANY"), "not_in_catalog"], [cieStatement().replace(/\n/g, "\r\n"), "not_sign_in"],
+  ]) assert.strictEqual(ask(text).error, error, text.slice(0, 60));
+  assert.strictEqual(C.message(C.projectForOrigin(TRACE), cieStatement(), { origin: TRACE, account, chainId: 42 }).error, "not_sign_in", "on another project's site");
+});
+
+test("UP CIE Link: only giving up the badge, from an administrator device; only for the accounts it was given to", () => {
+  const badge = new ethers.Interface(["function renounce()", "function revoke(address,bytes32)"]), p = C.projectById("cie-link");
+  const r = C.call({ chainId: 42, to: CIE_BADGE, data: badge.encodeFunctionData("renounce") });
+  assert.strictEqual(r.project, "cie-link"); assert.strictEqual(r.signer, "admin");
+  assert.strictEqual(C.call({ chainId: 42, to: CIE_BADGE, data: badge.encodeFunctionData("revoke", [account, ethers.ZeroHash]) }).error, "not_in_catalog");
+  assert.ok(!C.allowedCalls(42).includes(CIE_BADGE.slice(2).toLowerCase()), "the access keys' allowed calls stay as they were");
+  assert.strictEqual(C.mayUse(p, null), false, "an account that has all the projects does not have it");
+  assert.strictEqual(C.mayUse(p, ["cartrace"]), false);
+  assert.strictEqual(C.mayUse(p, ["cartrace", "cie-link"]), true);
+  assert.strictEqual(C.mayUse(C.projectById("cartrace"), null), true);
+  assert.strictEqual(C.mayUse(null, null), false);
+});
+
 // The client does not use crypto and need not learn it (test/extension.js checks the extension's pages the same way);
 // nor is the window to talk about costs or payments.
 const BANNED = /\b(blockchain|block chain|cripto\w*|crypto\w*|wallet|token\w*|gas|lyx\w*|lukso|ethereum|ether|eth|bitcoin|btc|nft\w*|ipfs|universal profile|up|web3|smart contract|chiav[ei] privat[ae]|private key|seed|mining|minare|transazion[ei]|transactions?|on-?chain|dapp|ledger|metamask|cost[oai]?|costs?|pagament[oi]|payments?|paga|pays?|gratis|free|fee)\b/i;
@@ -224,6 +276,12 @@ test("no crypto term, cost or payment in any description of the catalog, in both
   }
   const s = C.message(C.projectForOrigin(SUPPLIER), supplierChallenge(), { origin: SUPPLIER, account, chainId: 42 });
   texts.push(s.title, ...s.lines);
+  const cie = C.projectById("cie-link");
+  for (const text of [...["link", "migrate", "additional"].map((mode) => cieStatement({ mode })), ...["export", "erase"].map((action) => cieRequest({ action }))]) {
+    const r = C.message(cie, text, { origin: CIE, account, chainId: 42 });
+    assert.strictEqual(r.ok, true, r.error);
+    texts.push(r.title, ...r.lines);
+  }
   assert.ok(texts.length > 25);
   for (const t of texts) for (const lang of ["it", "en"]) {
     const hit = String(t[lang]).match(BANNED);

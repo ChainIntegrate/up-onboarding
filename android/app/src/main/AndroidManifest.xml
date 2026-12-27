@@ -2,6 +2,8 @@
 <!-- No backup (README.md): a restored app without its Keystore key would be useless. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- CieSign, the app that signs with the Italian identity card: to open it (CieFile.kt). -->
+    <queries><package android:name="it.ipzs.ciesign" /></queries>
 
     <application
         android:allowBackup="false"
@@ -29,6 +31,30 @@
             android:name=".SiteActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden" />
+        <!-- The file signed in CieSign, shared with this app (CieFile.kt). -->
+        <activity
+            android:name=".CieFileActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:label="@string/cie_share_label"
+            android:theme="@style/Theme.Account">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/pkcs7-mime" />
+                <data android:mimeType="application/x-pkcs7-mime" />
+                <data android:mimeType="application/pkcs7-signature" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+        </activity>
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.cie"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/cie_files" />
+        </provider>
         <!-- Google's code scanner, downloaded by Play services with the app. -->
         <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
     </application>

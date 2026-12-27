@@ -14,6 +14,9 @@
 //   UPCatalog.verifyNeeds(provider, needs)                   the on-chain checks the three above ask for
 //   UPCatalog.allowedCalls(chainId)                          the LSP6 AllowedCalls of an "access" key: the catalog's
 //                                                            calls, the only ones the account lets that key make
+//   UPCatalog.mayUse(project, assigned)                      whether an account may use the project: `assigned` the ids
+//                                                            ChainIntegrate chose for it, null for "all of them", which
+//                                                            never includes an `optIn` project
 // Each returns { ok: true, project, title, lines, needs, digest } (digest: what the key signs, for the first two) or { ok: false, error }: `title` and `lines` are
 // { it, en } texts for the confirmation window; `needs` are on-chain checks to pass before signing or sending
 // (e.g. "this address is a registry made by the project's factory").
@@ -163,6 +166,57 @@
   // (api/lib/chain.js registersOf).
   const carLimit = (account) => ({ kind: "carLimit", vehicles: CAR_VEHICLES, factory: CAR_FACTORY, account, limit: 10, reason: "car_limit" });
 
+  // UP CIE Link (up-cie-link): a person ties their account to their Italian electronic identity card. The account and
+  // the card sign the same text (backend/src/statements.js, version v2); a request about the person's own data
+  // (backend/src/subject.js, version v1) is signed by the account only. Both are rebuilt here from their fields and
+  // must be exactly the same text; any other version is refused.
+  const CIE_BADGE = "0xc945c5FABBc19dBd04f90a1a4878cfA0F78C5e38"; // UpCieBadge, LUKSO
+  const CIE_MODES = {
+    link: [T("Avviare la verifica della tua identità con la carta d'identità elettronica, per questo account.", "Start verifying your identity with your electronic identity card, for this account.")],
+    migrate: [Object.assign(T("Spostare su questo account la verifica fatta con la tua carta: sull'altro account non varrà più.", "Move the verification made with your card to this account: on the other account it will no longer be valid."), { sensitive: true })],
+    additional: [T("Verificare anche questo account con la tua carta, oltre a quello principale.", "Verify this account too with your card, besides your main one.")],
+  };
+  const CIE_DATA = {
+    export: { line: T("Chiedere una copia dei dati conservati sulla tua verifica.", "Ask for a copy of the data kept about your verification."), signer: null,
+      last: "I ask for a copy of the data kept about the person linked to this UP. / Chiedo una copia dei dati conservati sulla persona collegata a questa UP." },
+    erase: { line: Object.assign(T("Cancellare i dati della tua verifica: la verifica non sarà più valida.", "Erase the data of your verification: it will no longer be valid."), { sensitive: true }), signer: "admin",
+      last: "I ask to erase the data kept about the person linked to this UP and to invalidate their badges. / Chiedo di cancellare i dati conservati sulla persona collegata a questa UP e di invalidarne i bollini." },
+  };
+  function cieText(text, { origin, account, chainId }) {
+    if (typeof text !== "string" || text.length > 4000) return { error: "not_sign_in" };
+    const f = {};
+    for (const l of text.split("\n").slice(1, 9)) { const m = /^([A-Z][A-Za-z-]+): (\S+)$/.exec(l); if (m && !(m[1] in f)) f[m[1]] = m[2]; }
+    const up = ethers.getAddress(account), first = text.split("\n", 1)[0];
+    let expected, lines, signer = null, longest;
+    if (first === "up-cie-link statement v2") {
+      if (!Object.hasOwn(CIE_MODES, f.Mode || "")) return { error: "not_in_catalog" };
+      lines = CIE_MODES[f.Mode]; longest = 15 * 60000;
+      expected = [first, `Origin: ${origin}`, `Chain-Id: ${chainId}`, `Contract: ${CIE_BADGE}`, `Universal-Profile: ${up}`, `Mode: ${f.Mode}`, `Nonce: ${f.Nonce}`,
+        `Issued-At: ${f["Issued-At"]}`, `Expires-At: ${f["Expires-At"]}`,
+        "I declare that I control this Universal Profile and that I hold the CIE used to sign this statement.",
+        "Dichiaro di controllare questo Universal Profile e di essere titolare della CIE con cui firmo questo enunciato.",
+        `WARNING: sign only if you started this request yourself on ${origin} to link YOUR OWN Universal Profile ${up}. Never sign it for someone else.`,
+        `ATTENZIONE: firma solo se hai avviato tu questa richiesta su ${origin} per collegare la TUA Universal Profile ${up}. Non firmarlo mai per conto di altri.`];
+    } else if (first === "up-cie-link data request v1") {
+      if (!Object.hasOwn(CIE_DATA, f.Request || "")) return { error: "not_in_catalog" };
+      const d = CIE_DATA[f.Request];
+      lines = [d.line]; signer = d.signer; longest = 5 * 60000;
+      expected = [first, `Origin: ${origin}`, `Chain-Id: ${chainId}`, `Universal-Profile: ${up}`, `Request: ${f.Request}`, `Nonce: ${f.Nonce}`,
+        `Issued-At: ${f["Issued-At"]}`, `Expires-At: ${f["Expires-At"]}`, d.last];
+    } else return { error: "not_sign_in" };
+    if (f.Origin !== origin) return { error: "other_site" };
+    if (f["Chain-Id"] !== String(chainId)) return { error: "other_network" };
+    if (f["Universal-Profile"] !== up) return { error: "other_account" };
+    if (!/^[A-Za-z0-9_-]{16,64}$/.test(f.Nonce || "")) return { error: "not_sign_in" };
+    if (text !== expected.join("\n")) return { error: "not_in_catalog" };
+    const time = (s) => (/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(s || "") ? Date.parse(s) : NaN);
+    const iat = time(f["Issued-At"]), exp = time(f["Expires-At"]);
+    if (isNaN(iat) || Math.abs(iat - Date.now()) > 15 * 60000) return { error: "not_now" };
+    if (isNaN(exp) || exp < Date.now()) return { error: "expired" };
+    if (exp - iat > longest) return { error: "deadline_too_far" };
+    return { lines: [...lines, T("Conferma solo se l'hai chiesto tu, per te.", "Confirm only if you asked for it yourself, for yourself.")], signer };
+  }
+
   const PROJECTS = [
     {
       id: "traceability",
@@ -305,6 +359,23 @@
         } },
       ],
     },
+    {
+      // Not a project of its own on the app's home but a function of the account ("Account" page), for people's
+      // accounts, never a company's: only where ChainIntegrate assigned it by name (`optIn`), and on the phone only for
+      // now (`phoneOnly`: the extension does not serve its site). Decided by the maintainer on 2026-12-27.
+      id: "cie-link",
+      name: "Verifica CIE",
+      sites: ["up-cie-link.chainintegrate.it"],
+      optIn: true, phoneOnly: true, place: "account",
+      badge: CIE_BADGE,
+      text: cieText,
+      contracts: [
+        { chainId: MAINNET, address: CIE_BADGE, kind: "badge", where: T("Verifica dell'identità con la carta.", "Identity verification with the card."), functions: {
+          "renounce()": { admin: true, describe: () => Object.assign(T("Rinunciare alla verifica della tua identità: per riaverla dovrai rifarla con la carta.",
+            "Cancel your identity verification: to have it again you will need to repeat it with your card."), { sensitive: true }) },
+        } },
+      ],
+    },
   ];
 
   // Selectors of each contract's functions, computed once.
@@ -328,6 +399,7 @@
     return PROJECTS.find((p) => p.sites.includes(u.hostname)) || null;
   }
   const projectById = (id) => PROJECTS.find((p) => p.id === id) || null;
+  const mayUse = (project, assigned) => !!project && (Array.isArray(assigned) ? assigned.includes(project.id) : !project.optIn);
 
   // ---------------------------------------------------------------------------------------------------------
   // Sign-in messages (EIP-4361 as the projects write them).
@@ -362,6 +434,11 @@
   }
 
   function message(project, text, { origin, account, chainId }) {
+    if (project && project.text) {
+      const r = project.text(text, { origin, account, chainId });
+      if (r.error) return fail(r.error);
+      return { ok: true, project: project.id, kind: "signIn", digest: ethers.hashMessage(text), title: T("Verifica della tua identità", "Your identity verification"), lines: r.lines, needs: [], signer: r.signer };
+    }
     if (!project || !project.signIn) return fail("not_in_catalog");
     const m = parseSignIn(text);
     if (!m) return fail("not_sign_in");
@@ -595,5 +672,5 @@
     return out.length ? ethers.concat(out.flatMap((e) => ["0x0020", e])).toLowerCase() : "0x";
   }
 
-  return { MAINNET, PROJECTS, GCR, allowedCalls, projectForOrigin, projectById, parseSignIn, message, typedData, call, verifyNeeds, checkNeeds, readCurrent };
+  return { MAINNET, PROJECTS, GCR, allowedCalls, projectForOrigin, projectById, mayUse, parseSignIn, message, typedData, call, verifyNeeds, checkNeeds, readCurrent };
 });

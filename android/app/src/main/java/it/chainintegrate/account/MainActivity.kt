@@ -34,6 +34,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         bridge = Bridge(this)
+        CieFile.recent(this) // an old signed file left there is deleted
         web = Pages.appWebView(this)
         // A WebView ignores its own padding: a container keeps it clear of the system bars.
         val root = android.widget.FrameLayout(this).apply { setBackgroundColor(android.graphics.Color.parseColor("#10161d")); addView(web) }

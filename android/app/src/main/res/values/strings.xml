@@ -4,4 +4,10 @@
     <string name="download_started">Scarico %1$s nella cartella Download / Downloading %1$s into Download</string>
     <string name="download_saved">%1$s salvato nella cartella Download / %1$s saved in Download</string>
     <string name="download_failed">Il file non è stato salvato / The file was not saved</string>
+    <string name="cie_share_label">Verifica la tua identità / Verify your identity</string>
+    <string name="cie_sign">Firma %1$s con la carta in formato .p7m, poi condividilo con ChainIntegrate Account / Sign %1$s with the card as .p7m, then share it with ChainIntegrate Account</string>
+    <string name="cie_no_app">%1$s è nella cartella Download. Installa CieSign per firmarlo con la carta / %1$s is in Download. Install CieSign to sign it with the card</string>
+    <string name="cie_received">File firmato ricevuto: torna alla verifica e scegli il file / Signed file received: go back to the verification and choose the file</string>
+    <string name="cie_not_signed">Questo non è un file firmato .p7m / This is not a signed .p7m file</string>
+    <string name="cie_given">Uso il file appena firmato / Using the file just signed</string>
 </resources>

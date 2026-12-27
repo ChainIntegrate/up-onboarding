@@ -193,6 +193,11 @@ Android's "unknown sources" permission for the browser is asked once; the guide 
   service's `projects`, set from the invitations page; all when none; the engine refuses the other projects' sites)
   (its logo from its own repository, `assets/www/projects/`, else its initial; CarTrace's opens `/app/`), then "Account" (address, this phone's role, the public profile). A phone revoked from a
   computer says so and goes back to linking.
+- The identity verified with the Italian identity card (0.1.10, `CieFile.kt`): on the "Account" page of the accounts it
+  was given to, the state read from the network and UP CIE Link's site. The text to sign is saved in Download and
+  CieSign (`it.ipzs.ciesign`) opened with it, or just opened; the signed `.p7m` shared from CieSign with this app is
+  kept in the private cache at most 15 minutes and given to that site only, when it asks for a file. Not tried on a
+  phone yet.
 - Google Play (0.1.9): the release has the App Bundle (`.aab`) signed with the release key; installed by Google
   Play the app shows no notice of the APK (the Play Store updates it). Listing and signing: `docs/store/google-play.md`.
 - The account's card (0.1.8, `shared/card.js`): in the signing window and on the account's page, "@name#abcd", the
