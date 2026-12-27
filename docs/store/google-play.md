@@ -18,6 +18,19 @@ contano solo dopo aver aderito dal link `https://play.google.com/apps/testing/it
 tester"); il link della pagina dell'app serve solo a installarla. GasTrace (`it.chainintegrate.gascylinders`) ha il
 suo test chiuso e i suoi tester.
 
+### Novità della 0.1.10 (da incollare in "Note sulla release")
+
+```
+<it-IT>
+- Nella pagina Account trovi i siti collegati e puoi scollegarli quando vuoi.
+- Per gli account a cui ChainIntegrate la attiva: verifica dell'identità con la carta d'identità elettronica.
+</it-IT>
+<en-US>
+- The Account page lists the connected sites, and you can disconnect them at any time.
+- For the accounts ChainIntegrate turns it on for: identity verification with the Italian electronic identity card.
+</en-US>
+```
+
 ## 1. La firma (al primo caricamento)
 
 L'app installata dal sito è firmata con la chiave di rilascio (certificato SHA-256

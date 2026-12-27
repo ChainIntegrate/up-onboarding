@@ -141,6 +141,18 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
   check((await page.textContent("#accCard .upcard-tag")) === "@rossi-srl#" + TAG4 && (await page.getAttribute("#accCard img", "src")) === PNG_DATA && JSON.parse(native.store.card).data === PNG_DATA,
     "the account's page: its picture (from the service, checked) and @name#abcd; the card kept on the phone");
   check(await page.isHidden("#cieBox"), "the account's page: no identity verification for an account it was not given to");
+  // the sites connected on this phone (engine.js keeps them): listed, each disconnectable; another account's left out
+  check(await page.isVisible("#sitesNone") && !(await page.$("#sitesList .site")), "connected sites: none yet, said");
+  const CTS = "https://cartrace.chainintegrate.it", GTS = "https://gastrace.chainintegrate.it", OTHER = ethers.Wallet.createRandom().address;
+  native.store.sites = JSON.stringify({ [CTS]: { account: ACCOUNT }, [GTS]: { account: ACCOUNT }, "https://supplier-trust.chainintegrate.it": { account: OTHER } });
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await page.waitForFunction(() => document.querySelectorAll("#sitesList .site").length === 2);
+  check(/CarTrace.*cartrace\.chainintegrate\.it/.test(await page.textContent("#sitesList .site")) && await page.isHidden("#sitesNone"), "connected sites: back from a site, the account's ones listed with their project's name");
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/sites.png", fullPage: true });
+  await page.click("#sitesList .site button");
+  await page.waitForFunction(() => document.querySelectorAll("#sitesList .site").length === 1);
+  check(!JSON.parse(native.store.sites)[CTS] && JSON.parse(native.store.sites)[GTS] && Object.keys(JSON.parse(native.store.sites)).length === 2 && /Scollegato: cartrace/.test(await page.textContent("#msg")),
+    "connected sites: one disconnected, the others kept");
   await page.click("#profileBtn");
   check(native.opened === "https://universaleverything.io/" + ACCOUNT, "the public profile opens in the phone's browser");
 
@@ -268,6 +280,9 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
     eng.store.projects = JSON.stringify(["cie-link"]);
     check((await ask(CIE, "eth_requestAccounts")).result[0] === ACCOUNT, "site: … and is served for an account it was given to");
     delete eng.store.projects;
+    const kept = eng.store.sites; { const s = JSON.parse(kept); delete s[CT]; eng.store.sites = JSON.stringify(s); }
+    check((await ask(CT, "eth_accounts")).result.length === 0 && /^Connect /.test((await ask(CT, "personal_sign", ["0x00", ACCOUNT])).error.message), "site: disconnected on the account's page, it gets no address and its requests are refused");
+    eng.store.sites = kept;
     const iat = new Date().toISOString(), exp = new Date(Date.now() + 86400000).toISOString();
     const msg = `cartrace.chainintegrate.it wants you to sign in with your Ethereum account:\n${ACCOUNT}\n\nSign in to CarTrace.\n\nURI: https://cartrace.chainintegrate.it\nVersion: 1\nChain ID: 42\nNonce: ${"ab".repeat(12)}\nIssued At: ${iat}\nExpiration Time: ${exp}`;
     const sg = await ask(CT, "personal_sign", [ethers.hexlify(ethers.toUtf8Bytes(msg)), ACCOUNT]);

@@ -37,6 +37,10 @@
       cie_ended: "La verifica dell'identità non è più valida.",
       cie_unknown: "Lo stato della verifica non si può leggere adesso.",
       cieStart: "Verifica la tua identità", cieAgain: "Verifica di nuovo la tua identità", cieManage: "Gestisci la verifica",
+      sitesTitle: "Siti collegati",
+      sitesText: "Vedono l'indirizzo del tuo account e possono chiederti conferme. Ogni richiesta la confermi tu, ogni volta.",
+      sitesNone: "Nessun sito collegato.", siteRemove: "Scollega",
+      siteRemoved: (h) => `Scollegato: ${h}. Se lo riapri, ti chiederà di nuovo di collegarlo.`,
       back: "← Indietro",
       created: "✅ Chiave creata.",
       notYet: "Il telefono non è ancora autorizzato: conferma sul computer, poi riprova.",
@@ -90,6 +94,10 @@
       cie_ended: "The identity verification is no longer valid.",
       cie_unknown: "The verification's state cannot be read now.",
       cieStart: "Verify your identity", cieAgain: "Verify your identity again", cieManage: "Manage the verification",
+      sitesTitle: "Connected sites",
+      sitesText: "They see your account's address and may ask you for confirmations. You confirm every request yourself, each time.",
+      sitesNone: "No site connected.", siteRemove: "Disconnect",
+      siteRemoved: (h) => `Disconnected: ${h}. If you open it again, it will ask to connect again.`,
       back: "← Back",
       created: "✅ Key created.",
       notYet: "The phone is not authorized yet: confirm on the computer, then try again.",
@@ -125,7 +133,7 @@
     if (version) $("appVersion").textContent = t("appVersion", version);
     if (latest) $("updateText").textContent = t("updateText", latest.version);
     if (typeof state !== "undefined" && state.account && !$("sMain").hidden) renderTiles();
-    if (typeof state !== "undefined" && state.card && !$("sAccount").hidden) { UPCard.render($("accCard"), state.card, cardLabels()); renderCie(); }
+    if (typeof state !== "undefined" && state.card && !$("sAccount").hidden) { UPCard.render($("accCard"), state.card, cardLabels()); renderCie(); renderSites(); }
   }
   const say = (text, cls = "") => { $("msg").textContent = text || ""; $("msg").className = "msg " + cls; };
   const explain = (e) => (e && e.code && I18N[LANG]["err_" + e.code] ? t("err_" + e.code) : t("err_other"));
@@ -238,14 +246,40 @@
     const kept = await App.store.get("card");
     state.card = kept && kept.address === up ? kept : { address: up, name: state.profileName || "" };
     UPCard.render($("accCard"), state.card, cardLabels());
-    show("sAccount"); readCie();
+    show("sAccount"); renderSites(); readCie();
     const c = await UPCard.refresh(async (path, body) => { const r = await App.post(path, body); if (r.status !== 200) throw new Error(String(r.status)); return r.body; }, up, kept);
     if (!c || !state.account || ethers.getAddress(state.account.up) !== up) return;
     try { await App.store.set("card", c); } catch (e) { /* shown anyway */ }
     state.card = c;
     if (!$("sAccount").hidden) UPCard.render($("accCard"), c, cardLabels());
   }
-  $("accBack").addEventListener("click", () => show("sMain"));
+  $("accBack").addEventListener("click", () => { say(""); show("sMain"); });
+
+  // ---- the projects' sites this phone connected to the account (engine.js keeps them); a site disconnected no longer
+  // gets the address nor sends requests, until the owner connects it again.
+  async function renderSites() {
+    const sites = (await App.store.get("sites")) || {}, up = state.account && ethers.getAddress(state.account.up);
+    const list = $("sitesList"); list.textContent = "";
+    const mine = Object.keys(sites).filter((o) => sites[o] && sites[o].account === up).sort();
+    $("sitesNone").hidden = mine.length > 0; $("sitesText").hidden = !mine.length;
+    for (const origin of mine) {
+      const host = new URL(origin).host, p = UPCatalog.projectForOrigin(origin);
+      const row = Object.assign(document.createElement("div"), { className: "site" }), text = document.createElement("div");
+      text.append(Object.assign(document.createElement("b"), { textContent: p ? p.name : host }), Object.assign(document.createElement("small"), { textContent: host }));
+      const b = Object.assign(document.createElement("button"), { type: "button", className: "link", textContent: t("siteRemove") });
+      b.setAttribute("aria-label", t("siteRemove") + " " + host);
+      b.addEventListener("click", async () => {
+        b.disabled = true;
+        try {
+          const all = (await App.store.get("sites")) || {};
+          delete all[origin]; await App.store.set("sites", all);
+          say(t("siteRemoved", host), "ok");
+        } catch (e) { say(explain(e), "err"); }
+        renderSites();
+      });
+      row.append(text, b); list.appendChild(row);
+    }
+  }
 
   // ---- the identity verified with the Italian identity card (UP CIE Link), on the account's page when ChainIntegrate
   // gave it to this account: its state, read from the network, and its site opened in the app.
@@ -275,8 +309,8 @@
     cie = { up, ...now }; renderCie();
   }
   $("cieBtn").addEventListener("click", () => openSite(CIE, cie && cie.state === "valid" ? "/il-mio-bollino" : "/collega", t("cieTitle")));
-  // Back from the site (another screen of the app): the state read again.
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("sAccount").hidden) readCie(); });
+  // Back from a site (another screen of the app): the state and the connected sites read again.
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("sAccount").hidden) { readCie(); renderSites(); } });
   // The account's name, this phone's role; a phone revoked from a computer goes back to linking.
   async function readProfile() {
     try {

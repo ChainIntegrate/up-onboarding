@@ -21,3 +21,9 @@ test("download links: the service's update notice names the version's own releas
   assert.ok(src.includes("releases/download/extension-v${version}/chainintegrate-account.zip"));
   assert.ok(!/releases\/latest\/download/.test(src));
 });
+
+test("download links: the phone's page (the QR opened without the app) offers the latest released APK", () => {
+  const v = fs.readFileSync(path.join(ROOT, "web", "android", "latest.txt"), "utf8").trim();
+  const src = fs.readFileSync(path.join(ROOT, "web", "telefono", "index.html"), "utf8");
+  assert.ok(src.includes(`href="https://github.com/ChainIntegrate/up-onboarding/releases/download/android-v${v}/chainintegrate-account-${v}.apk"`), "web/telefono/index.html: android-v" + v);
+});

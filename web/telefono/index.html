@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self'">
+<script src="../lib/theme.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>ChainIntegrate Account per Android</title>
+<link rel="icon" href="../favicon.ico">
+<script src="../lib/ui.js"></script>
+<style>
+  /* ChainIntegrate's look (as invites.html); the dark theme is in lib/theme.js. */
+  :root {
+    --bg: #f7f7f7; --panel: #ffffff; --border: #dde3e6; --chip: #e8eef1;
+    --text: #1b1e21; --text-dim: #5b6b74; --brand: #22b8c9; --slate: #6090a2; --accent: #0e7f8c;
+    --ok: #1a8a4a; --err: #c93535;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, "Segoe UI", Roboto, sans-serif; max-width: 720px; margin: 0 auto; padding: 28px 16px 64px; }
+  .brand-row { margin-bottom: 20px; padding-bottom: 14px; border-bottom: 3px solid var(--brand); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand-logo { display: block; height: 60px; width: auto; max-width: 70%; border-radius: 10px; background: #f7f7f7; }
+  #langToggle { background: var(--chip); padding: 8px 14px; font-size: 12.5px; font-weight: 600; border-radius: 6px; border: 1px solid var(--border); color: var(--text); cursor: pointer; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  .subtitle { color: var(--text-dim); font-size: 13.5px; margin-bottom: 20px; line-height: 1.5; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 18px; overflow-wrap: anywhere; }
+  ol { margin: 0; padding-left: 20px; line-height: 1.6; font-size: 14.5px; }
+  ol li + li { margin-top: 6px; }
+  h2 { font-size: 16px; margin: 0 0 8px; }
+  .panel p { font-size: 14.5px; line-height: 1.5; margin: 8px 0; }
+  a { color: var(--accent); }
+  a.go { display: block; text-align: center; background: var(--btn, var(--accent)); color: #fff; border-radius: 8px; padding: 13px 16px; font-weight: 600; text-decoration: none; margin-top: 12px; }
+  .panel p.dim { color: var(--text-dim); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="brand-row"><img src="../logo.png" alt="ChainIntegrate" class="brand-logo" width="830" height="240"><button id="langToggle" type="button">English</button></div>
+<h1 data-t="title"></h1>
+<div class="subtitle" data-t="lead"></div>
+<div class="panel"><h2 data-t="haveTitle"></h2><p data-t="have"></p></div>
+<div class="panel">
+  <h2 data-t="getTitle"></h2>
+  <p data-t="get"></p>
+  <a id="apk" class="go" href="https://github.com/ChainIntegrate/up-onboarding/releases/download/android-v0.1.9/chainintegrate-account-0.1.9.apk" rel="noopener" data-t="apk"></a>
+  <p class="dim" data-t="apkNote"></p>
+  <p><span data-t="play"></span> <a id="play" href="https://play.google.com/apps/testing/it.chainintegrate.account" rel="noopener" data-t="playLink"></a></p>
+</div>
+<div class="panel"><h2 data-t="thenTitle"></h2><ol id="steps"></ol></div>
+<div class="subtitle"><span data-t="notYou"></span> <a id="guide" data-t="guide"></a></div>
+<script src="telefono.js"></script>
+</body>
+</html>
