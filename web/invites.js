@@ -187,17 +187,19 @@
     }
   });
   $("signOut").addEventListener("click", () => { session = null; store.set(null); last = null; invites = []; accounts = []; render(); });
-  // A row of the projects' boxes; `chosen` null: all ticked.
+  // A row of the projects' boxes; `chosen` null: all ticked, but the ones given by name only (optIn).
   function boxes(chosen) {
     const box = document.createElement("div"); box.className = "projects";
     for (const p of projects) {
-      const l = document.createElement("label"), c = Object.assign(document.createElement("input"), { type: "checkbox", value: p.id, checked: !chosen || chosen.includes(p.id) });
+      const l = document.createElement("label"), c = Object.assign(document.createElement("input"), { type: "checkbox", value: p.id, checked: chosen ? chosen.includes(p.id) : !p.optIn });
       l.append(c, document.createTextNode(p.name)); box.appendChild(l);
     }
     return box;
   }
-  // The boxes ticked: null when all are (every project, the future ones too), else the ids.
-  const ticked = (box) => { const all = [...box.querySelectorAll("input")], on = all.filter((c) => c.checked).map((c) => c.value); return on.length === all.length ? null : on; };
+  // The boxes ticked: null when all are (every project, the future ones too) and no optIn one is, else the ids.
+  const ticked = (box) => { const all = [...box.querySelectorAll("input")], on = all.filter((c) => c.checked).map((c) => c.value);
+    const usual = projects.filter((p) => !p.optIn).map((p) => p.id);
+    return on.length === usual.length && usual.every((id) => on.includes(id)) ? null : on; };
   const names = (list) => (list ? list.map((id) => (projects.find((p) => p.id === id) || { name: id }).name).join(", ") : t("allProjects"));
   function take(b) { if (b.invites) invites = b.invites; if (b.accounts) accounts = b.accounts; if (b.projects) projects = b.projects; }
 

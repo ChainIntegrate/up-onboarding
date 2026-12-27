@@ -77,7 +77,7 @@
   // What the request is, from the catalog: { title, lines, kind, digest, needs, call }.
   function describe(current) {
     const project = UPCatalog.projectForOrigin(req.origin);
-    if (!project || project.id !== req.project) return { error: "site" };
+    if (!project || project.phoneOnly || project.id !== req.project) return { error: "site" };
     const ctx = { origin: req.origin, account: req.account, chainId: req.chainId };
     const p = req.params || [];
     if (req.method === "eth_requestAccounts") return { ok: true, kind: "connect", title: { it: t("connectTitle"), en: t("connectTitle") }, lines: [], project };

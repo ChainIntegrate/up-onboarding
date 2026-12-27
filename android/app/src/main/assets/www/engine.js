@@ -64,7 +64,7 @@
     if (!project) return { error: refused("site") };
     // A project ChainIntegrate did not assign to the account (the home does not show it; the relay refuses it too).
     const assigned = await App.store.get("projects");
-    if (Array.isArray(assigned) && !assigned.includes(project.id)) return { error: refused("project_not_assigned") };
+    if (!UPCatalog.mayUse(project, assigned)) return { error: refused("project_not_assigned") };
     const method = m.method, params = Array.isArray(m.params) ? m.params : [];
     const acc = await App.store.get("account");
     const network = acc && acc.up && CHAIN[acc.network] ? acc.network : "lukso";

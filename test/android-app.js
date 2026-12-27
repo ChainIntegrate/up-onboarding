@@ -48,6 +48,10 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
     if (method === "scan") return native.scan ? { ok: true, result: native.scan } : { ok: false, error: "cancelled" };
     if (method === "get") return { ok: true, result: native.store[args.key] ?? null };
     if (method === "set") { if (args.value == null) delete native.store[args.key]; else native.store[args.key] = args.value; return { ok: true, result: true }; }
+    if (method === "rpc") {
+      if (!native.badge) return { ok: false, error: "network" };
+      return { ok: true, result: { result: ethers.AbiCoder.defaultAbiCoder().encode(["bytes32", "uint64", "uint64", "uint8", "bool"], [ethers.ZeroHash, 0, native.badge[1], native.badge[0], true]) } };
+    }
     if (method === "openUrl") { native.opened = args.url; return { ok: true, result: true }; }
     if (method === "openSite") { native.site = args; return { ok: true, result: true }; }
     if (method === "post") {
@@ -123,10 +127,11 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
   await page.waitForFunction(() => /rossi-srl/.test(document.querySelector("#homeName").textContent));
   // the home: an icon per project of the catalog, then the account
   const UPCatalog = require("../shared/catalog.js");
+  const HOME = UPCatalog.PROJECTS.filter((p) => UPCatalog.mayUse(p, null)); // all but the ones given by name (UP CIE Link)
   const tiles = await page.$$eval("#tiles .tile", (b) => b.map((x) => ({ name: x.querySelector("span").textContent, img: x.querySelector("img") ? x.querySelector("img").getAttribute("src") : null })));
-  check(tiles.length === UPCatalog.PROJECTS.length + 1 && UPCatalog.PROJECTS.every((p, i) => tiles[i].name === p.name && tiles[i].img && fs.existsSync(path.join(WWW, tiles[i].img))) && tiles.at(-1).name === "Account",
+  check(tiles.length === HOME.length + 1 && HOME.every((p, i) => tiles[i].name === p.name && tiles[i].img && fs.existsSync(path.join(WWW, tiles[i].img))) && tiles.at(-1).name === "Account",
     "the home has an icon per project of the catalog (its logo), then the account: " + tiles.map((x) => x.name).join(", "));
-  const car = UPCatalog.PROJECTS.findIndex((p) => p.id === "cartrace");
+  const car = HOME.findIndex((p) => p.id === "cartrace");
   await page.click(`#tiles .tile:nth-child(${car + 1})`);
   check(native.site && native.site.url === "https://cartrace.chainintegrate.it/app/" && native.site.origins.includes("https://gastrace.chainintegrate.it") && native.site.origins.every((o) => /^https:\/\/[a-z.-]+\.chainintegrate\.it$/.test(o)),
     "an icon opens its site in the app, with the catalog's sites");
@@ -135,13 +140,14 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
   check((await page.textContent("#accCard code")) === ACCOUNT && /rossi-srl/.test(await page.textContent("#accName")) && /accesso all'account/.test(await page.textContent("#accRole")), "the account's page: its name, address and this phone's role");
   check((await page.textContent("#accCard .upcard-tag")) === "@rossi-srl#" + TAG4 && (await page.getAttribute("#accCard img", "src")) === PNG_DATA && JSON.parse(native.store.card).data === PNG_DATA,
     "the account's page: its picture (from the service, checked) and @name#abcd; the card kept on the phone");
+  check(await page.isHidden("#cieBox"), "the account's page: no identity verification for an account it was not given to");
   await page.click("#profileBtn");
   check(native.opened === "https://universaleverything.io/" + ACCOUNT, "the public profile opens in the phone's browser");
 
   // reopened: straight to the account
   await page.click("#accBack"); await visible("sMain");
   await page.reload(); await visible("sMain");
-  check((await page.$$("#tiles .tile")).length === UPCatalog.PROJECTS.length + 1, "reopened: the home at once");
+  check((await page.$$("#tiles .tile")).length === HOME.length + 1, "reopened: the home at once");
   // the projects ChainIntegrate assigned to the account: only those on the home
   service.projects = ["cartrace"];
   await page.reload(); await visible("sMain");
@@ -150,8 +156,32 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
     "the home shows only the projects assigned to the account (CarTrace), and keeps them for the sites' engine");
   service.projects = null;
   await page.reload(); await visible("sMain");
-  await page.waitForFunction((n) => document.querySelectorAll("#tiles .tile").length === n, UPCatalog.PROJECTS.length + 1);
+  await page.waitForFunction((n) => document.querySelectorAll("#tiles .tile").length === n, HOME.length + 1);
   check(native.store.projects === undefined || JSON.parse(native.store.projects) === null, "… all of them again when ChainIntegrate gives them all");
+
+  // the identity verification (UP CIE Link), given to this account: on the account's page, not on the home
+  service.projects = ["cartrace", "cie-link"]; native.badge = [0, 0];
+  await page.reload(); await visible("sMain");
+  await page.waitForFunction(() => document.querySelectorAll("#tiles .tile").length === 2);
+  await page.click("#tiles .tile:last-child"); await visible("sAccount");
+  await page.waitForFunction(() => /non ancora verificata/.test(document.querySelector("#cieState").textContent));
+  await page.click("#cieBtn");
+  check(native.site.url === "https://up-cie-link.chainintegrate.it/collega" && native.site.project === "cie-link", "identity: on the account's page when given to the account, not on the home; it opens the verification");
+  const back = () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  native.badge = [1, Math.floor(Date.now() / 1000) + 86400 * 400]; await back();
+  await page.waitForFunction(() => /✅ Identità verificata/.test(document.querySelector("#cieState").textContent));
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/valid.png", fullPage: true });
+  await page.click("#cieBtn");
+  check(native.site.url.endsWith("/il-mio-bollino") && /20\d\d/.test(await page.textContent("#cieState")), "identity: back from the site, verified, with its end; the button manages it");
+  native.badge = [1, Math.floor(Date.now() / 1000) - 60]; await back();
+  await page.waitForFunction(() => /non è più valida/.test(document.querySelector("#cieState").textContent));
+  native.badge = null; await back();
+  await page.waitForFunction(() => /non si può leggere/.test(document.querySelector("#cieState").textContent));
+  native.badge = [0, 0]; await back();
+  await page.waitForFunction(() => /non ancora/.test(document.querySelector("#cieState").textContent));
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/none.png", fullPage: true });
+  check(true, "identity: expired, not readable, not verified, each said");
+  service.projects = null;
 
   // revoked from a computer: the app says so and goes back to linking
   service.authorized.delete(PHONE);
@@ -232,6 +262,11 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
     check((await ask(CT, "eth_sendRawTransaction", ["0x00"])).error.code === 4200, "site: anything but the provider's methods is refused");
     eng.store.projects = JSON.stringify(["gas-cylinders"]);
     check(/project_not_assigned/.test((await ask(CT, "eth_accounts")).error.message), "site: a project not assigned to the account gets nothing");
+    delete eng.store.projects;
+    const CIE = "https://up-cie-link.chainintegrate.it";
+    check(/project_not_assigned/.test((await ask(CIE, "eth_requestAccounts")).error.message), "site: the identity verification gets nothing from an account that merely has all the projects");
+    eng.store.projects = JSON.stringify(["cie-link"]);
+    check((await ask(CIE, "eth_requestAccounts")).result[0] === ACCOUNT, "site: … and is served for an account it was given to");
     delete eng.store.projects;
     const iat = new Date().toISOString(), exp = new Date(Date.now() + 86400000).toISOString();
     const msg = `cartrace.chainintegrate.it wants you to sign in with your Ethereum account:\n${ACCOUNT}\n\nSign in to CarTrace.\n\nURI: https://cartrace.chainintegrate.it\nVersion: 1\nChain ID: 42\nNonce: ${"ab".repeat(12)}\nIssued At: ${iat}\nExpiration Time: ${exp}`;

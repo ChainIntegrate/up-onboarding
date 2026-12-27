@@ -123,6 +123,7 @@ class SiteActivity : AppCompatActivity() {
             val u = Uri.parse(url)
             if (u.scheme != "https" || originOf(u) !in origins) return@setDownloadListener
             val name = safeName(android.webkit.URLUtil.guessFileName(url, contentDisposition, mimeType))
+            if (CieFile.isStatement(u)) { signWithCard(url, name); return@setDownloadListener }
             val req = android.app.DownloadManager.Request(u).setMimeType(mimeType).setTitle(name)
                 .addRequestHeader("User-Agent", userAgent)
                 .setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
@@ -182,8 +183,35 @@ class SiteActivity : AppCompatActivity() {
         override fun onJsBeforeUnload(view: WebView, url: String?, message: String?, result: android.webkit.JsResult): Boolean = onJsConfirm(view, url, message, result)
         override fun onShowFileChooser(view: WebView, callback: android.webkit.ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
             chooserCallback?.onReceiveValue(null)
+            chooserCallback = null
+            // The file just signed in CieSign and shared with this app: given at once, to the verification's site only
+            // (once: asked again, the person chooses).
+            if (Uri.parse(view.url ?: "").let { it.scheme == "https" && it.host == CieFile.HOST }) {
+                val signed = if (cieGiven) null else CieFile.recent(this@SiteActivity)
+                if (signed != null) { cieGiven = true; callback.onReceiveValue(arrayOf(signed)); toast(getString(R.string.cie_given)); return true }
+                if (cieGiven) CieFile.forget(this@SiteActivity)
+            }
             chooserCallback = callback
-            return try { chooser.launch(params.createIntent()); true } catch (e: Exception) { chooserCallback = null; callback.onReceiveValue(null); false }
+            val pick = params.createIntent()
+            // An extension (".p7m") is not a type Android's chooser knows: every file is offered, the page checks it.
+            if (params.acceptTypes.any { a -> a.split(",").any { it.trim().startsWith(".") } }) { pick.type = "*/*"; pick.removeExtra(Intent.EXTRA_MIME_TYPES) }
+            return try { chooser.launch(pick); true } catch (e: Exception) { chooserCallback = null; callback.onReceiveValue(null); false }
+        }
+    }
+
+    // The text the identity card signs: saved, then CieSign opened with it (CieFile).
+    private var cieGiven = false // the signed file already given to the page
+    private fun signWithCard(url: String, name: String) {
+        cieGiven = false
+        CieFile.forget(this)
+        bridge.io.execute {
+            val uri = try { CieFile.save(applicationContext, url, name) } catch (e: Exception) { null }
+            runOnUiThread {
+                if (isFinishing) return@runOnUiThread
+                if (uri == null) toast(getString(R.string.download_failed))
+                else if (CieFile.openCieSign(this, uri)) toast(getString(R.string.cie_sign, name))
+                else toast(getString(R.string.cie_no_app, name))
+            }
         }
     }
 
@@ -213,6 +241,7 @@ class SiteActivity : AppCompatActivity() {
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     override fun onDestroy() {
+        if (cieGiven) CieFile.forget(this)
         if (::site.isInitialized) site.destroy()
         if (::engine.isInitialized) engine.destroy()
         super.onDestroy()

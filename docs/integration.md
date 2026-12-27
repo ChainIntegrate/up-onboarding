@@ -44,6 +44,12 @@ Cross_Chain's UP Wallet. The client never sees LYX, gas, hex data they must chec
 | | | | factory `deployRegistry` (`0x54C3A7C31C4eCA1f1997f5E6f19197f3A82b88a3`); on registries made by it: `mintRawMaterialLot(Batch)`, `mintProductionBatch`, `invalidateEntry`, `setDocumentHash(Batch)`, `correctDocumentHash`, `setRegistryMetadata`, `addDelegate`, `removeDelegate` | the account service |
 | **Supplier Trust Registry** | `supplier-trust-registry.chainintegrate.it` | the client company's account | sign-in message for the upload service | — |
 | | | | on the V3 registry `0xFa143308D85b81Ed57547049F4A7718c3117A064`: `mintRegistry`, `defineSchema`, `addSupplier`, `addEvaluation`, `discloseEvaluation`, `setRegistryImage` | the account service |
+| **UP CIE Link** (up-cie-link) | `up-cie-link.chainintegrate.it`, in the Android app only | a person's account, from any of its devices | the text also signed by the identity card (`up-cie-link statement v2`) and the copy of one's data (`up-cie-link data request v1`, `export`) | — |
+| | | the same, from an administrator device only | erasing one's data (`erase`); `renounce` on the badge `0xc945c5FABBc19dBd04f90a1a4878cfA0F78C5e38` | the account service |
+
+UP CIE Link is given to an account **by name only** (`optIn`: an account that has "all" the projects does not have it,
+`UPCatalog.mayUse`), because it is for people, not companies. The app shows it on the "Account" page, not among the
+projects. The two texts are rebuilt from their fields and must match exactly; another version is refused.
 
 ChainIntegrate's own administration (Supplier Trust `setTierLimits`, `addMembershipContract`,
 `removeMembershipContract`, `setData`, `setDataForTokenId`; TraceabilityRegistry `setSector`,

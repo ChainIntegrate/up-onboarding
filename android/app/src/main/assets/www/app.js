@@ -29,6 +29,14 @@
       roleAdmin: "Questo telefono è un amministratore dell'account.",
       roleAccess: "Questo telefono ha l'accesso all'account.",
       accountTile: "Account", copy: "Copia", copied: "Copiato",
+      cieTitle: "Identità",
+      cieText: "Collega questo account alla tua carta d'identità elettronica. Ti servono la carta, il suo PIN e l'app CieSign. Vale per l'account di una persona, non di un'azienda.",
+      cie_reading: "Un momento…",
+      cie_none: "Identità non ancora verificata.",
+      cie_valid: (d) => `✅ Identità verificata con la carta d'identità elettronica. Vale fino al ${d}.`,
+      cie_ended: "La verifica dell'identità non è più valida.",
+      cie_unknown: "Lo stato della verifica non si può leggere adesso.",
+      cieStart: "Verifica la tua identità", cieAgain: "Verifica di nuovo la tua identità", cieManage: "Gestisci la verifica",
       back: "← Indietro",
       created: "✅ Chiave creata.",
       notYet: "Il telefono non è ancora autorizzato: conferma sul computer, poi riprova.",
@@ -74,6 +82,14 @@
       roleAdmin: "This phone is an administrator of the account.",
       roleAccess: "This phone has access to the account.",
       accountTile: "Account", copy: "Copy", copied: "Copied",
+      cieTitle: "Identity",
+      cieText: "Link this account to your Italian electronic identity card. You need the card, its PIN and the CieSign app. It is for a person's account, not a company's.",
+      cie_reading: "One moment…",
+      cie_none: "Identity not verified yet.",
+      cie_valid: (d) => `✅ Identity verified with the electronic identity card. Valid until ${d}.`,
+      cie_ended: "The identity verification is no longer valid.",
+      cie_unknown: "The verification's state cannot be read now.",
+      cieStart: "Verify your identity", cieAgain: "Verify your identity again", cieManage: "Manage the verification",
       back: "← Back",
       created: "✅ Key created.",
       notYet: "The phone is not authorized yet: confirm on the computer, then try again.",
@@ -109,7 +125,7 @@
     if (version) $("appVersion").textContent = t("appVersion", version);
     if (latest) $("updateText").textContent = t("updateText", latest.version);
     if (typeof state !== "undefined" && state.account && !$("sMain").hidden) renderTiles();
-    if (typeof state !== "undefined" && state.card && !$("sAccount").hidden) UPCard.render($("accCard"), state.card, cardLabels());
+    if (typeof state !== "undefined" && state.card && !$("sAccount").hidden) { UPCard.render($("accCard"), state.card, cardLabels()); renderCie(); }
   }
   const say = (text, cls = "") => { $("msg").textContent = text || ""; $("msg").className = "msg " + cls; };
   const explain = (e) => (e && e.code && I18N[LANG]["err_" + e.code] ? t("err_" + e.code) : t("err_other"));
@@ -197,15 +213,14 @@
     b.addEventListener("click", onClick);
     return b;
   }
+  const openSite = (p, page, name) => App.call("openSite", { project: p.id, name: name || p.name, url: "https://" + p.sites[0] + page,
+    origins: UPCatalog.PROJECTS.flatMap((x) => x.sites.map((h) => "https://" + h)) });
   function renderTiles() {
     const box = $("tiles"); box.innerHTML = "";
-    const origins = UPCatalog.PROJECTS.flatMap((p) => p.sites.map((h) => "https://" + h));
     // The projects ChainIntegrate assigned to the account (the service's answer, kept for the engine); all when none.
-    const mine = Array.isArray(state.projects) ? UPCatalog.PROJECTS.filter((p) => state.projects.includes(p.id)) : UPCatalog.PROJECTS;
-    mine.forEach((p, i) => {
-      const host = p.sites[0];
-      box.appendChild(tile(p.name, "", ICONS[p.id] || null, COLORS[i % COLORS.length],
-        () => App.call("openSite", { project: p.id, name: p.name, url: "https://" + host + (START[p.id] || "/"), origins })));
+    // One that is a function of the account (`place`) is on the account's page instead.
+    UPCatalog.PROJECTS.filter((p) => UPCatalog.mayUse(p, state.projects) && p.place !== "account").forEach((p, i) => {
+      box.appendChild(tile(p.name, "", ICONS[p.id] || null, COLORS[i % COLORS.length], () => openSite(p, START[p.id] || "/")));
     });
     box.appendChild(tile(t("accountTile"), "", "icon.png", null, () => showAccount()));
   }
@@ -223,7 +238,7 @@
     const kept = await App.store.get("card");
     state.card = kept && kept.address === up ? kept : { address: up, name: state.profileName || "" };
     UPCard.render($("accCard"), state.card, cardLabels());
-    show("sAccount");
+    show("sAccount"); readCie();
     const c = await UPCard.refresh(async (path, body) => { const r = await App.post(path, body); if (r.status !== 200) throw new Error(String(r.status)); return r.body; }, up, kept);
     if (!c || !state.account || ethers.getAddress(state.account.up) !== up) return;
     try { await App.store.set("card", c); } catch (e) { /* shown anyway */ }
@@ -231,6 +246,37 @@
     if (!$("sAccount").hidden) UPCard.render($("accCard"), c, cardLabels());
   }
   $("accBack").addEventListener("click", () => show("sMain"));
+
+  // ---- the identity verified with the Italian identity card (UP CIE Link), on the account's page when ChainIntegrate
+  // gave it to this account: its state, read from the network, and its site opened in the app.
+  const CIE = UPCatalog.projectById("cie-link");
+  const cieAbi = new ethers.Interface(["function getAttestation(address) view returns (tuple(bytes32 source, uint64 verifiedAt, uint64 expiresAt, uint8 status, bool primary))"]);
+  let cie = null; // { state: "reading" | "none" | "valid" | "ended" | "unknown", until }
+  function renderCie() {
+    $("cieBox").hidden = !cie;
+    if (!cie) return;
+    $("cieState").textContent = t("cie_" + cie.state, cie.until ? new Date(cie.until).toLocaleDateString(LANG === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "long", year: "numeric" }) : "");
+    $("cieState").className = cie.state === "valid" ? "ok" : "dim";
+    $("cieText").hidden = cie.state === "valid";
+    $("cieBtn").textContent = t(cie.state === "valid" ? "cieManage" : cie.state === "ended" ? "cieAgain" : "cieStart");
+  }
+  async function readCie() {
+    if (!state.account || !UPCatalog.mayUse(CIE, state.projects)) { cie = null; renderCie(); return; }
+    const up = state.account.up;
+    if (!cie || cie.up !== up) { cie = { up, state: "reading" }; renderCie(); }
+    let now;
+    try {
+      const r = await App.call("rpc", { method: "eth_call", params: [{ to: CIE.badge, data: cieAbi.encodeFunctionData("getAttestation", [up]) }, "latest"] });
+      const a = cieAbi.decodeFunctionResult("getAttestation", r.result)[0], until = Number(a.expiresAt) * 1000;
+      // UpCieBadge.Status: None, Valid, Invalidated, Revoked
+      now = a.status === 0n ? { state: "none" } : a.status === 1n && until > Date.now() ? { state: "valid", until } : { state: "ended" };
+    } catch (e) { now = { state: "unknown" }; }
+    if (!state.account || state.account.up !== up) return;
+    cie = { up, ...now }; renderCie();
+  }
+  $("cieBtn").addEventListener("click", () => openSite(CIE, cie && cie.state === "valid" ? "/il-mio-bollino" : "/collega", t("cieTitle")));
+  // Back from the site (another screen of the app): the state read again.
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("sAccount").hidden) readCie(); });
   // The account's name, this phone's role; a phone revoked from a computer goes back to linking.
   async function readProfile() {
     try {
@@ -244,7 +290,9 @@
       state.profileName = r.body.name || "";
       state.projects = Array.isArray(r.body.projects) ? r.body.projects : null;
       await App.store.set("projects", state.projects);
-      if (!$("sMain").hidden) renderTiles(); state.role = r.body.role === "admin" || r.body.role === "access" ? r.body.role : null;
+      if (!$("sMain").hidden) renderTiles();
+      if (!$("sAccount").hidden) readCie();
+      state.role = r.body.role === "admin" || r.body.role === "access" ? r.body.role : null;
       $("homeName").textContent = state.profileName;
     } catch (e) { /* the address is enough */ }
   }

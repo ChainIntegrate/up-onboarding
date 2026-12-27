@@ -143,9 +143,12 @@ async function openWindowNow(req) {
   return { pending: true };
 }
 
+// The project of a page, or null; one served on the phone only (UP CIE Link) is not the extension's.
+const servedProject = (origin) => { const p = UPCatalog.projectForOrigin(origin); return p && !p.phoneOnly ? p : null; };
+
 async function handle(sender, msg) {
   const origin = sender.origin;
-  const project = UPCatalog.projectForOrigin(origin);
+  const project = servedProject(origin);
   if (!project) return { error: refused("site") };
   const method = msg.method, params = Array.isArray(msg.params) ? msg.params : [];
   const acc = await local("account");
@@ -173,7 +176,7 @@ async function handle(sender, msg) {
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (sender.id !== chrome.runtime.id || !msg || !sender.tab || sender.frameId !== 0 || !sender.origin) return;
   if (msg.kind === "hello") {
-    if (!UPCatalog.projectForOrigin(sender.origin)) { reply({ ok: false }); return; }
+    if (!servedProject(sender.origin)) { reply({ ok: false }); return; }
     info().then((i) => reply({ ok: true, info: i }), () => reply({ ok: false }));
     return true;
   }
