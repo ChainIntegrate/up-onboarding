@@ -29,7 +29,12 @@ function serveWeb() {
   const types = { ".html": "text/html", ".js": "application/javascript", ".png": "image/png", ".ico": "image/x-icon" };
   return http.createServer((req, res) => {
     const p = path.join(ROOT, "web", decodeURIComponent(new URL(req.url, "http://x").pathname));
-    if (!p.startsWith(path.join(ROOT, "web")) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); return res.end(); }
+    if (!p.startsWith(path.join(ROOT, "web")) || !fs.existsSync(p) || (fs.statSync(p).isDirectory() && !fs.existsSync(path.join(p, "index.html")))) { res.writeHead(404); return res.end(); }
+    // As nginx: a folder with its page, at its address with the slash.
+    if (fs.statSync(p).isDirectory()) {
+      if (!req.url.split("?")[0].endsWith("/")) { res.writeHead(301, { location: new URL(req.url, "http://x").pathname + "/" }); return res.end(); }
+      res.writeHead(200, { "content-type": "text/html" }); return fs.createReadStream(path.join(p, "index.html")).pipe(res);
+    }
     res.writeHead(200, { "content-type": types[path.extname(p)] || "application/octet-stream" });
     fs.createReadStream(p).pipe(res);
   }).listen(PORT);
@@ -200,6 +205,21 @@ const idle = (page, timeout = 60000) => page.waitForFunction(() => !document.get
       await dg.waitForFunction(() => /non è disponibile/.test(document.querySelector("#state").textContent));
       check(await dg.isHidden("#qr"), "demo page: switched off in the service, it says so");
       await dg.close();
+    }
+    // the QR of "Add a phone" opened with the phone's camera instead of the app
+    {
+      const tp = await browser.newPage({ locale: "it-IT", viewport: { width: 390, height: 844 } });
+      tp.on("pageerror", (e) => check(false, "phone page error: " + e.message));
+      const asked = []; tp.on("request", (r) => asked.push(r.url()));
+      await tp.goto(`http://127.0.0.1:${PORT}/telefono#pair=0x${"ab".repeat(32)}&account=0x${"11".repeat(20)}`);
+      check(/si inquadra dall'app/.test(await tp.textContent("h1")) && (await tp.locator("#steps li").count()) === 4 && /\/android-v[0-9.]+\/chainintegrate-account-[0-9.]+\.apk$/.test(await tp.getAttribute("#apk", "href")),
+        "phone page: the QR opened without the app says how to get it and link the phone");
+      check(new URL(tp.url()).pathname === "/telefono/" && !new URL(tp.url()).hash && !asked.some((u) => new URL(u).pathname.startsWith("/api") || u.split("#")[0].includes("pair=")), "phone page: the pairing leaves the address and is sent to nobody");
+      check(await tp.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector(".brand-logo").naturalWidth > 0), "phone page: fits a phone's screen");
+      if (process.env.SHOTS) await tp.screenshot({ path: process.env.SHOTS + "/telefono.png", fullPage: true });
+      await tp.click("#langToggle");
+      check(/scanned from the app/.test(await tp.textContent("h1")), "phone page: in English too");
+      await tp.close();
     }
     // list and revoke; the account service answered here (its own checks: test/creator.js)
     {

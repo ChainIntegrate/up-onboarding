@@ -198,6 +198,11 @@ Android's "unknown sources" permission for the browser is asked once; the guide 
   CieSign (`it.ipzs.ciesign`) opened with it, or just opened; the signed `.p7m` shared from CieSign with this app is
   kept in the private cache at most 15 minutes and given to that site only, when it asks for a file. Not tried on a
   phone yet.
+- The connected sites (0.1.10): on the "Account" page, the projects' sites this phone connected to the account, each
+  disconnectable (`engine.js` then gives it no address and refuses its requests until it is connected again).
+- The page `web/telefono/` (2026-12-28): the extension's QR opened with the phone's camera says to use the app, or how
+  to get it; the pairing after `#` is dropped from the address, never read nor sent. Its APK link follows
+  `web/android/latest.txt` (a unit test checks it): change both after a release.
 - Google Play (0.1.9): the release has the App Bundle (`.aab`) signed with the release key; installed by Google
   Play the app shows no notice of the APK (the Play Store updates it). Listing and signing: `docs/store/google-play.md`.
 - The account's card (0.1.8, `shared/card.js`): in the signing window and on the account's page, "@name#abcd", the
@@ -208,7 +213,7 @@ Android's "unknown sources" permission for the browser is asked once; the guide 
 - Tested: `npm run test:android` (the page in Chromium, the native side simulated); the native code by
   `PhoneKeyTest` and `Secp256k1Test` (JUnit, against ethers) in `.github/workflows/android.yml`.
 
-Not yet: the connected sites listed in the app (each disconnectable), the page `/telefono` on the site, authorizing a
+Not yet: authorizing a
 new phone from an administrator phone, the account's devices in the app.
 
 ## To decide later

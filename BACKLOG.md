@@ -28,8 +28,8 @@ and conversations that cite them stay readable.
     **Done, 0.1.3 (2026-12-17)**: the phone's key in native code, linking with the QR, the home with the projects'
     sites in the app (connecting, readings), signed releases and the update from the app; the app in the privacy notice
     (2026-12-17). **0.1.4**: the signing window (sign-ins, signatures, operations through the relay). **0.1.9**: on
-    Google Play (item 21). **Next**: the
-    connected sites listed in the app, each disconnectable; the page `/telefono`; authorizing a new phone from an
+    Google Play (item 21). **0.1.10** (not released): the
+    connected sites listed in the app, each disconnectable; with it the page `/telefono`. **Next**: authorizing a new phone from an
     administrator phone; the release environment's protection rules on GitHub (deployment refs: `main` and tags
     `android-v*`; a required reviewer).
 18. **The Chrome Web Store**: **done**, 0.7.0 published (public) on 2026-12-21 with the same ID; the review of
@@ -146,7 +146,7 @@ and conversations that cite them stay readable.
       be declared (docs/store/google-play.md); the terms cover adults too: a lawyer's reading before opening to many people (consumers);
     - the order: the service first (it refuses the operation for accounts that have "all" the projects), then the app;
       the extension only follows, it does not serve that site;
-    - the maintainer's proposal is to publish after GasTrace's start on 2027-01-01.
+    - the maintainer decided on 2026-12-27 to release the app 0.1.10 now, in Google Play's closed test too.
     Later: the same from the extension, with other signing programs; the card read by the app itself (NFC).
 
 ## Next extension version
