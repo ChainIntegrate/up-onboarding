@@ -12,7 +12,7 @@
     it: {
       pageTitle: "Informativa sulla privacy — ChainIntegrate Account",
       h1: "Informativa sulla privacy",
-      subtitle: "Ultimo aggiornamento: 22 dicembre 2026 (estensione 0.7.0, app per Android 0.1.9). Riguarda l'estensione ChainIntegrate Account, l'app ChainIntegrate Account per Android e il servizio degli account su account.chainintegrate.it. Le condizioni d'uso sono nei <a href=\"termini.html\">termini di servizio</a>.",
+      subtitle: "Ultimo aggiornamento: 27 dicembre 2026 (estensione 0.7.2, app per Android 0.1.10). Riguarda l'estensione ChainIntegrate Account, l'app ChainIntegrate Account per Android e il servizio degli account su account.chainintegrate.it. Le condizioni d'uso sono nei <a href=\"termini.html\">termini di servizio</a>.",
       langToggleBtn: "English",
       s1t: "1 · In breve",
       s1: `<ul>
@@ -72,6 +72,12 @@
         <li><b>I siti dei progetti nell'app.</b> L'app apre solo i siti dei progetti ChainIntegrate, come l'estensione: un sito vede l'indirizzo del tuo account solo dopo che hai confermato il collegamento, e legge la rete pubblica tramite il servizio (letture non registrate) o, se non risponde, dal nodo pubblico di LUKSO, che vede l'indirizzo IP. Ogni altro link si apre nel browser del telefono, senza l'account. I siti dei progetti, come ogni sito, ricevono dal telefono le normali richieste web (e l'indirizzo IP).</li>
         <li><b>I permessi.</b> Solo la connessione a internet. L'app non ha il permesso della fotocamera: il QR lo legge lo scanner di Google Play services, che le passa solo il testo del codice (lo scanner segue l'informativa di Google e le manda dati diagnostici: modello del telefono, versione di Android, errori). Nessun accesso a posizione, contatti, microfono o notifiche, e nessun permesso di installare app. Ai file l'app non accede da sola: un file lo scegli tu, con il selettore di Android, quando un sito dei progetti chiede di caricarlo, e quello che scarichi va nella cartella Download.</li>
         <li><b>Gli aggiornamenti.</b> All'apertura l'app chiede al servizio qual è l'ultima versione. "Aggiorna" scarica il nuovo file dell'app con il browser del telefono da GitHub (GitHub, Inc., USA), che vede l'indirizzo IP, come per il primo scaricamento. Se hai installato l'app da Google Play, la aggiorna Google Play e l'app non mostra questo avviso.</li>
+        <li><b>La verifica dell'identità con la carta d'identità elettronica</b> (facoltativa, solo per gli account a cui ChainIntegrate l'ha attivata). La fa UP CIE Link, un altro servizio di ChainIntegrate, con la sua <a href="https://up-cie-link.chainintegrate.it/privacy" target="_blank" rel="noopener">informativa</a>: lì trovi quali dati legge dalla carta, cosa conserva e cosa diventa pubblico. L'app fa solo da tramite:<ul>
+          <li>salva nella cartella Download il testo da firmare, che contiene l'indirizzo del tuo account, e lo passa a CieSign, l'app dell'Istituto Poligrafico e Zecca dello Stato con cui firmi. Il PIN della carta lo scrivi in CieSign: la nostra app non lo vede. CieSign segue la sua informativa;</li>
+          <li>se condividi il file firmato con la nostra app, lo tiene nella propria memoria riservata per consegnarlo a UP CIE Link quando lo chiedi. <b>Quel file contiene il tuo nome, il cognome e il codice fiscale.</b> L'app non lo legge e non lo manda ad altri. Lo elimina quando chiudi la verifica dopo averlo consegnato o quando ne inizi una nuova; dopo 15 minuti non lo usa più e lo elimina alla prima apertura dell'app;</li>
+          <li>le copie nella cartella Download o in CieSign restano finché non le cancelli tu: ti consigliamo di farlo a verifica finita;</li>
+          <li>nella pagina "Account" l'app mostra se la verifica è valida e fino a quando, leggendolo dal registro pubblico.</li>
+        </ul>Base giuridica per la parte svolta dall'app: esecuzione del servizio che hai chiesto (art. 6.1.b GDPR). La verifica è solo per persone maggiorenni.</li>
         <li>Nessuna pubblicità, nessun tracciamento, nessuna statistica d'uso, nemmeno nell'app.</li>
       </ul>`,
       s9t: "9 · Cosa garantisce il codice, e cosa no",
@@ -79,13 +85,13 @@
       s10t: "10 · I tuoi diritti",
       s10: `Secondo il Regolamento UE 2016/679 (GDPR) puoi chiedere l'accesso ai dati che ti riguardano conservati da ChainIntegrate (punto 6), la loro rettifica o cancellazione, la limitazione del trattamento, o opporti al trattamento basato sul legittimo interesse, scrivendo a info@chainintegrate.it (indica l'indirizzo del tuo account, così possiamo trovarli). Rispondiamo entro un mese. I dati scritti nel registro pubblico (punto 5) non si possono cancellare né modificare, da nessuno: per questo ti chiediamo di non inserirvi dati riservati. Puoi anche presentare reclamo al Garante per la protezione dei dati personali (garanteprivacy.it).`,
       s11t: "11 · Minori e modifiche",
-      s11: `Il servizio è pensato per aziende e professionisti, non per chi ha meno di 18 anni. Se questa informativa cambia, cambia la data in alto e l'estensione lo segnala; le versioni precedenti restano nella cronologia del repository.`,
+      s11: `Il servizio è pensato per aziende, professionisti e persone maggiorenni: non è per chi ha meno di 18 anni. Se questa informativa cambia, cambia la data in alto e l'estensione lo segnala; le versioni precedenti restano nella cronologia del repository.`,
       footerHtml: `ChainIntegrate · <a href="index.html">Crea il tuo account</a> · <a href="termini.html">Termini di servizio</a> · Assistenza: info@chainintegrate.it, ${TG} · <a href="https://github.com/ChainIntegrate/up-onboarding" target="_blank" rel="noopener">Codice sorgente</a>`,
     },
     en: {
       pageTitle: "Privacy policy — ChainIntegrate Account",
       h1: "Privacy policy",
-      subtitle: "Last updated: 22 December 2026 (extension 0.7.0, Android app 0.1.9). Covers the ChainIntegrate Account extension, the ChainIntegrate Account app for Android and the account service at account.chainintegrate.it. The conditions of use are in the <a href=\"termini.html\">terms of service</a>.",
+      subtitle: "Last updated: 27 December 2026 (extension 0.7.2, Android app 0.1.10). Covers the ChainIntegrate Account extension, the ChainIntegrate Account app for Android and the account service at account.chainintegrate.it. The conditions of use are in the <a href=\"termini.html\">terms of service</a>.",
       langToggleBtn: "Italiano",
       s1t: "1 · In short",
       s1: `<ul>
@@ -145,6 +151,12 @@
         <li><b>The projects' sites in the app.</b> The app opens only ChainIntegrate's projects' sites, as the extension: a site sees your account's address only after you confirmed connecting it, and reads the public network through the service (readings not logged) or, when it does not answer, from LUKSO's public node, which sees the IP address. Any other link opens in the phone's browser, without the account. The projects' sites, as any site, receive the phone's ordinary web requests (and the IP address).</li>
         <li><b>Permissions.</b> The internet connection only. The app has no camera permission: the QR is read by Google Play services' code scanner, which gives the app only the code's text (the scanner follows Google's privacy policy and sends Google diagnostic data: the phone's model, Android's version, errors). No access to location, contacts, microphone or notifications, and no permission to install apps. The app does not reach files by itself: you choose a file, with Android's chooser, when a project's site asks to upload one, and what you download goes into the Download folder.</li>
         <li><b>Updates.</b> When opened, the app asks the service which is the latest version. "Update" downloads the app's new file with the phone's browser from GitHub (GitHub, Inc., USA), which sees the IP address, as for the first download. If you installed the app from Google Play, Google Play updates it and the app shows no such notice.</li>
+        <li><b>Verifying your identity with the Italian electronic identity card</b> (optional, only for the accounts ChainIntegrate enabled it for). It is done by UP CIE Link, another ChainIntegrate service, with its own <a href="https://up-cie-link.chainintegrate.it/privacy" target="_blank" rel="noopener">privacy policy</a>: it says what it reads from the card, what it keeps and what becomes public. The app only passes files along:<ul>
+          <li>it saves the text to sign, which holds your account's address, in the Download folder and hands it to CieSign, the app of the Italian State Mint (Istituto Poligrafico e Zecca dello Stato) you sign with. You type the card's PIN in CieSign: our app does not see it. CieSign follows its own policy;</li>
+          <li>if you share the signed file with our app, it keeps it in its private storage to give it to UP CIE Link when you ask. <b>That file holds your name, surname and tax code.</b> The app does not read it and sends it to nobody else. It deletes it when you close the verification after handing it over or when you start a new one; after 15 minutes it no longer uses it, and deletes it the next time the app is opened;</li>
+          <li>the copies in the Download folder or in CieSign stay until you delete them: we suggest doing so once the verification is finished;</li>
+          <li>on the "Account" page the app shows whether the verification is valid and until when, reading it from the public record.</li>
+        </ul>Legal basis for the app's part: performing the service you asked for (Art. 6.1.b GDPR). The verification is for adults only.</li>
         <li>No advertising, no tracking, no usage statistics, in the app either.</li>
       </ul>`,
       s9t: "9 · What the code guarantees, and what it does not",
@@ -152,7 +164,7 @@
       s10t: "10 · Your rights",
       s10: `Under EU Regulation 2016/679 (GDPR) you can ask for access to the data about you kept by ChainIntegrate (section 6), its correction or deletion, the restriction of its processing, or object to processing based on legitimate interest, by writing to info@chainintegrate.it (give your account's address, so we can find it). We answer within one month. Data written to the public record (section 5) cannot be deleted or changed, by anyone: that is why we ask you not to put private data there. You can also lodge a complaint with the Italian data protection authority (Garante per la protezione dei dati personali, garanteprivacy.it).`,
       s11t: "11 · Minors and changes",
-      s11: `The service is meant for companies and professionals, not for people under 18. If this policy changes, the date at the top changes and the extension tells you; earlier versions stay in the repository's history.`,
+      s11: `The service is meant for companies, professionals and adults: it is not for people under 18. If this policy changes, the date at the top changes and the extension tells you; earlier versions stay in the repository's history.`,
       footerHtml: `ChainIntegrate · <a href="index.html">Create your account</a> · <a href="termini.html">Terms of service</a> · Support: info@chainintegrate.it, ${TG} · <a href="https://github.com/ChainIntegrate/up-onboarding" target="_blank" rel="noopener">Source code</a>`,
     },
   };

@@ -140,11 +140,10 @@ and conversations that cite them stay readable.
 24. **The identity verified with the identity card, in the app** (UP CIE Link; decided by the maintainer on
     2026-12-27, for people's accounts only, never a company's). Written: extension 0.7.2, app 0.1.10, the service.
     Before releasing it:
-    - on a real phone: CieSign opened with the text to sign (whether it takes a file from another app is not known:
-      otherwise it is only opened, the file being in Download), its signed file shared back with the app, the file
-      chooser, the return to the site when Android had closed the app;
-    - the privacy notice and Google Play's data safety: the signed file (name and tax code) passes through the app's
-      private cache for a few minutes;
+    - on a real phone: CieSign opened with the text to sign (tried by hand on 2026-12-27: it takes a shared .txt and
+      opens on the signature), its signed file shared back with the app, the file chooser, the return to the site when Android had closed the app;
+    - the privacy notice is written (2026-12-27; its date to be brought to the release's); Google Play's data safety to
+      be declared (docs/store/google-play.md); the terms cover adults too: a lawyer's reading before opening to many people (consumers);
     - the order: the service first (it refuses the operation for accounts that have "all" the projects), then the app;
       the extension only follows, it does not serve that site;
     - the maintainer's proposal is to publish after GasTrace's start on 2027-01-01.

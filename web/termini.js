@@ -1,6 +1,6 @@
 // The terms of service of the ChainIntegrate Account extension and of the account service (termini.html), accepted
 // in the extension before an account is created. UPRequest.TERMS, sent with the request, is the date of the latest
-// change to these terms or to the privacy notice (2026-12-22: the privacy notice, the Chrome Web Store and Google Play).
+// change to these terms or to the privacy notice (2026-12-27: the privacy notice, the identity verification in the app; the terms, open to adults too).
 // Approved by the maintainer on 2026-11-15 (audit U-13). Static text only: every string is written here.
 (function () {
   "use strict";
@@ -13,10 +13,10 @@
     it: {
       pageTitle: "Termini di servizio — ChainIntegrate Account",
       h1: "Termini di servizio",
-      subtitle: "Versione del 15 novembre 2026. Riguardano l'estensione ChainIntegrate Account e il servizio degli account su account.chainintegrate.it. Come trattiamo i dati è scritto nell'<a href=\"privacy.html\">informativa sulla privacy</a>.",
+      subtitle: "Versione del 27 dicembre 2026. Riguardano l'estensione ChainIntegrate Account e il servizio degli account su account.chainintegrate.it. Come trattiamo i dati è scritto nell'<a href=\"privacy.html\">informativa sulla privacy</a>.",
       langToggleBtn: "English",
       s1t: "1 · Chi offre il servizio",
-      s1: `Il servizio è offerto da <b>${ME}</b>, con il nome <b>${LI}</b> (di seguito "ChainIntegrate"). Contatti: info@chainintegrate.it, ${TG}. Il servizio è riservato ad aziende e professionisti che hanno ricevuto un codice di invito.`,
+      s1: `Il servizio è offerto da <b>${ME}</b>, con il nome <b>${LI}</b> (di seguito "ChainIntegrate"). Contatti: info@chainintegrate.it, ${TG}. Il servizio è riservato ad aziende, professionisti e persone maggiorenni che hanno ricevuto un codice di invito.`,
       s2t: "2 · Cosa offre",
       s2: `<ul>
         <li>L'estensione per il browser, gratuita, che crea e custodisce sul tuo computer l'accesso al tuo account.</li>
@@ -43,10 +43,10 @@
     en: {
       pageTitle: "Terms of service — ChainIntegrate Account",
       h1: "Terms of service",
-      subtitle: "Version of 15 November 2026. They cover the ChainIntegrate Account extension and the account service at account.chainintegrate.it. How data is handled is in the <a href=\"privacy.html\">privacy policy</a>. The Italian text prevails.",
+      subtitle: "Version of 27 December 2026. They cover the ChainIntegrate Account extension and the account service at account.chainintegrate.it. How data is handled is in the <a href=\"privacy.html\">privacy policy</a>. The Italian text prevails.",
       langToggleBtn: "Italiano",
       s1t: "1 · Who offers the service",
-      s1: `The service is offered by <b>${ME}</b>, as <b>${LI}</b> (below "ChainIntegrate"). Contact: info@chainintegrate.it, ${TG}. The service is for companies and professionals who received an invitation code.`,
+      s1: `The service is offered by <b>${ME}</b>, as <b>${LI}</b> (below "ChainIntegrate"). Contact: info@chainintegrate.it, ${TG}. The service is for companies, professionals and adults who received an invitation code.`,
       s2t: "2 · What it offers",
       s2: `<ul>
         <li>The browser extension, free of charge, which creates and keeps on your computer the access to your account.</li>
