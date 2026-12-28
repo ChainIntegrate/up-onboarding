@@ -35,7 +35,8 @@ ChainIntegrate have **no key and no permission** on the accounts: they belong to
 4. **The signature**: `personal_sign` of `UPRequest.signingMessage(request)` by one of the request's administrator
    keys: an account is created only for keys their owner holds.
 5. **Creation**, one at a time: the picture and the profile to ChainIntegrate's IPFS node (`shared/ipfs.js`, Kubo's
-   `/api/v0/add`, pinned), then asked from LUKSO's gateway (`warmGateways`) so Universal Everything's indexer finds
+   `/api/v0/add`, pinned), announced to the IPFS network (`/api/v0/routing/provide`: on its own the node announces
+   a new file much later), then asked from LUKSO's gateway (`warmGateways`) so Universal Everything's indexer finds
    them at once; the LSP23 call of `shared/deploy.js` with a random salt, sent by the gas wallet, refused while the
    wallet would fall under `minBalance`; the account read back (owner, Key Manager, keys, permissions, profile).
 6. **The code** becomes `used`, with the account's address. The transaction is signed and written in the code's

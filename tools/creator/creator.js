@@ -324,9 +324,20 @@ function makeService(cfg) {
   }
 
   // The images and the LSP3Profile JSON on IPFS: the profile value (VerifiableURI) and its URL.
-  // One file asked from each public gateway in warmGateways until it answers (about a minute at most); never fatal.
+  // A file just added is announced to the IPFS network at once (Kubo's routing/provide, half a minute at most): on its
+  // own the node announces it much later, and nobody finds it until then. Never fatal.
+  async function announce(cid) {
+    try {
+      const r = await ipfsApi("routing/provide", cid, 30000);
+      await r.arrayBuffer(); // answered as it goes: finished when the body ends
+      if (!r.ok) console.error(`announce: ${cid}: HTTP ${r.status}`);
+    } catch (e) { console.error(`announce: ${cid}: ${e.message}`); }
+  }
+  // One file announced, then asked from each public gateway in warmGateways until it answers (about a minute at
+  // most); never fatal.
   async function warm(ipfsUrl) {
     const cid = String(ipfsUrl).replace(/^ipfs:\/\//, "");
+    await announce(cid);
     for (const gw of cfg.warmGateways) {
       let ok = false;
       for (let i = 0; i < 4 && !ok; i++) {
@@ -348,8 +359,8 @@ function makeService(cfg) {
     const json = ethers.toUtf8Bytes(UPDeploy.lsp3Json(profile, images));
     const url = await pin(cfg, json, "LSP3Profile.json", "application/json");
     // Before the value is written on the account: the gateway of LUKSO's indexer (Universal Everything) asked for
-    // the new files, so it has them when the change is seen. Content just added to ChainIntegrate's node takes a
-    // while to be found by others, and the indexer does not retry: a profile it could not fetch stays "anonymous".
+    // the new files, so it has them when the change is seen. Content just added to ChainIntegrate's node is found by
+    // others only once announced, and the indexer does not retry: a profile it could not fetch stays "anonymous".
     const urls = [url, ...Object.values(images).filter((im) => im && im.url).map((im) => im.url)];
     await Promise.all(urls.map(warm));
     return { value: UPDeploy.profileValue(json, url), url };
