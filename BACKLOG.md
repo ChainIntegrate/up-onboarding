@@ -28,7 +28,7 @@ and conversations that cite them stay readable.
     **Done, 0.1.3 (2026-12-17)**: the phone's key in native code, linking with the QR, the home with the projects'
     sites in the app (connecting, readings), signed releases and the update from the app; the app in the privacy notice
     (2026-12-17). **0.1.4**: the signing window (sign-ins, signatures, operations through the relay). **0.1.9**: on
-    Google Play (item 21). **0.1.10** (not released): the
+    Google Play (item 21). **0.1.10** (2026-12-28): the
     connected sites listed in the app, each disconnectable; with it the page `/telefono`. **Next**: authorizing a new phone from an
     administrator phone; the release environment's protection rules on GitHub (deployment refs: `main` and tags
     `android-v*`; a required reviewer).
@@ -154,6 +154,13 @@ and conversations that cite them stay readable.
 - 0.7.2 (not released): the catalog knows UP CIE Link, whose site the extension does not serve.
 
 ## Release history
+
+### Android app 0.1.10 (released 2026-12-28)
+
+- The identity verified with the identity card (item 24), for the accounts it is given to by name.
+- The connected sites on the "Account" page, each disconnectable. On the site, `/telefono`: the extension's QR opened
+  with the phone's camera instead of the app.
+- APK SHA-256 `d4f12c5d5c327c078e5cb1cef0cae329782b6dfa9676a3822ec136ea2fa792d4`, signer `d0cd2540…c4a0`.
 
 ### 0.7.1 (released 2026-12-23; on the Chrome Web Store after its review)
 
