@@ -116,8 +116,9 @@ and conversations that cite them stay readable.
     **Next app release** (asked by the maintainer 2026-12-28): the profile (picture, name, description) and this
     device's name changed from the app, as the extension does; the account's authorized devices listed on the
     account's page (name, role, "this device"; `/api/profile/read` already gives them), proposed with "Revoke".
-    To check there: the profile's picture on the home too, and a transparent PNG over the card's 200 KB
-    (`CARD_MAX`), which is shown as the placeholder. Then: a computer authorized from the phone without the recovery
+    Also: the profile's picture on the home; the picture always reduced under the card's 200 KB (`CARD_MAX`), a
+    transparent PNG too (today shown as the placeholder; the extension as well); in the extension, the computer's
+    name asked when it is added with a recovery file (today "Senza nome"). Then: a computer authorized from the phone without the recovery
     file, the invitation's App Link.
 
 23. **Housekeeping and checks** (2026-12-26, before the chats are merged into one project):
@@ -158,6 +159,13 @@ and conversations that cite them stay readable.
       the extension only follows, it does not serve that site;
     - the maintainer decided on 2026-12-27 to release the app 0.1.10 now, in Google Play's closed test too.
     Later: the same from the extension, with other signing programs; the card read by the app itself (NFC).
+
+## The service, after the app 0.2.0
+
+- New and changed profiles stayed "anonymous" on Universal Everything from 2026-12-23: the IPFS node did not announce
+  a new file at once, so LUKSO's gateway answered 404 when its indexer asked (tried on the server 2026-12-28: found
+  within seconds of `routing/provide`). The service now announces the files itself before the gateway is asked and the
+  account written. An account left "anonymous" is read again when its owner presses "Update the profile".
 
 ## Next extension version
 

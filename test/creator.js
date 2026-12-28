@@ -39,7 +39,7 @@ async function waitFor(url, body) {
   const pins = [];
   // Kubo's /api/v0/add (one JSON line per file) and /api/v0/cat, as the node answers them; the files are kept.
   const ipfsFiles = new Map();
-  const warmed = [];
+  const warmed = [], announced = [];
   const unpinned = []; let unpinFails = false;
   const ipfs = http.createServer((req, res) => {
     const chunks = []; req.on("data", (c) => chunks.push(c));
@@ -47,13 +47,15 @@ async function waitFor(url, body) {
       const u = new URL(req.url, "http://x");
       if (u.pathname.startsWith("/ipfs/")) { // a public gateway (warmGateways): asked for the new files before the account is written
         warmed.push(u.pathname.slice(6));
-        const f = ipfsFiles.get(u.pathname.slice(6));
+        // As on the real network: found only once the node announced it.
+        const f = announced.includes(u.pathname.slice(6)) ? ipfsFiles.get(u.pathname.slice(6)) : null;
         res.writeHead(f ? 200 : 404); return res.end(f || "");
       }
       if (u.pathname === "/api/v0/cat") {
         const f = ipfsFiles.get(u.searchParams.get("arg"));
         res.writeHead(f ? 200 : 404); return res.end(f || "");
       }
+      if (u.pathname === "/api/v0/routing/provide") { announced.push(u.searchParams.get("arg")); return res.end("{}\n"); }
       if (u.pathname === "/api/v0/pin/rm") { unpinned.push(u.searchParams.get("arg")); res.writeHead(unpinFails ? 500 : 200); return res.end(unpinFails ? "busy" : "{}"); }
       const body = Buffer.concat(chunks);
       const boundary = "--" + String(req.headers["content-type"]).split("boundary=")[1];
@@ -156,6 +158,7 @@ async function waitFor(url, body) {
       check(km && (await prov.getCode(km)) !== "0x", "the Key Manager exists");
       const profileCid = ethers.toUtf8String(ethers.dataSlice(lsp3, 40)).replace("ipfs://", "");
       check(warmed.includes(profileCid) && warmed.length >= 2, "before writing the account, the gateway of LUKSO's indexer is asked for the new profile and picture");
+      check(announced.includes(profileCid) && new Set(announced).size === 2 && warmed.filter((c) => c === profileCid).length === 1, "both are announced to the IPFS network first: the gateway finds them at the first request");
     }
     const look = async (address) => { const x = await fetch(`http://127.0.0.1:${PORT}/api/lookup`, { method: "POST", headers: { "content-type": "application/json", "x-real-ip": "10.9.9.9" }, body: JSON.stringify({ address }) }); return { status: x.status, body: await x.json() }; };
     const created = r.body.up;
