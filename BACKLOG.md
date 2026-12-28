@@ -149,6 +149,13 @@ and conversations that cite them stay readable.
     - the maintainer decided on 2026-12-27 to release the app 0.1.10 now, in Google Play's closed test too.
     Later: the same from the extension, with other signing programs; the card read by the app itself (NFC).
 
+25. **The update notice for the app installed from Google Play** (asked 2026-12-28, for the next app version). Today such
+    an app shows no notice (0.1.9) and the Play Store's own update can come days later. As GasTrace's app does since
+    0.3.5 (`checkUpdate` in its `app/src/ui.js`): the same notice, its "Update" opening the app's page in the Play Store,
+    never the APK; the APK stays for the installs from the site. So a version is announced (`web/android/latest.txt`)
+    only once Google Play serves it. Alternative kept in mind: Google's in-app updates library, which asks the Play Store
+    itself, at the price of a new dependency.
+
 ## Next extension version
 
 - 0.7.2 (not released): the catalog knows UP CIE Link, whose site the extension does not serve.
