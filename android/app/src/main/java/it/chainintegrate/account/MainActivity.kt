@@ -89,7 +89,8 @@ class MainActivity : AppCompatActivity() {
             d.setTargetSize(maxOf(1, (info.size.width * k).toInt()), maxOf(1, (info.size.height * k).toInt()))
             d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         }
-        val out = java.io.ByteArrayOutputStream(), png = bmp.hasAlpha()
+        val out = java.io.ByteArrayOutputStream()
+        val png = bmp.hasAlpha()
         bmp.compress(if (png) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, 88, out)
         return JSONObject().put("dataUrl", "data:image/${if (png) "png" else "jpeg"};base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)).put("w", bmp.width).put("h", bmp.height)
     }
