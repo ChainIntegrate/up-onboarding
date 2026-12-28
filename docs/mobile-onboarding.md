@@ -156,5 +156,8 @@ In tutti e due i casi l'account ha solo il progetto dell'invito; la pagina degli
 - **Eliminazione**: `UPRelay.closeAccount` (tutte le chiavi, anche il delegato di LUKSO, e il profilo), firmata da un
   telefono amministratore; poi il servizio cancella i suoi dati e toglie i file dal nodo IPFS (`finishDeletions`,
   ripetuta finché riesce). Senza l'app: la pagina `/elimina-account/` e il comando `creator.js forget`.
-- **Manca ancora**: aggiungere un computer dal telefono, revocare dispositivi dall'app, rifare il file di recupero
-  dall'app (chi perde solo il file deve passare da un computer amministratore), il link d'invito che apre l'app.
+- **File di recupero perso, telefono ancora in mano**: l'app ne crea uno nuovo (chiesto dal maintainer il 28 dicembre). Il
+  telefono autorizza la nuova chiave (finestra di conferma, `addRecovery`), poi la nuova chiave toglie la vecchia.
+- **Manca ancora**: aggiungere un computer dal telefono (oggi un computer lo autorizza solo un altro computer
+  amministratore, quindi chi ha solo il telefono non può ancora aggiungerne uno), revocare dispositivi dall'app, il link
+  d'invito che apre l'app.

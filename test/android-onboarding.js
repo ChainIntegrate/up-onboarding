@@ -85,8 +85,8 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
         case "rpc": return ok({ result: ethers.AbiCoder.defaultAbiCoder().encode(["bytes"], [world.keys.length ? "0x01" : "0x"]) });
         case "post": { const [status, b] = answer(a.path, JSON.parse(a.body)); if (phone.dropAnswer === a.path) { phone.dropAnswer = null; return no("network"); } return ok({ status, body: JSON.stringify(b) }); }
         // the signing window, in a page of its own
-        case "closeAccount": {
-          phone.request = { internal: "closeAccount", ...a }; phone.signed = null;
+        case "closeAccount": case "addRecovery": {
+          phone.request = { internal: method, ...a }; phone.signed = null;
           const w = await ctx.newPage(); w.on("pageerror", (e) => errors.push("signer: " + e.message));
           await w.goto(ORIGIN + "/assets/www/signer.html"); phone.window = w;
           for (let i = 0; i < 300 && !phone.signed; i++) await new Promise((r) => setTimeout(r, 50));
@@ -117,6 +117,9 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
     return phone;
   }
 
+  // The signing window opened by a phone, ready to be answered.
+  const windowOf = (ph) => async () => { for (let i = 0; i < 200 && (!ph.window || ph.window.isClosed()); i++) await new Promise((r) => setTimeout(r, 50)); await ph.window.waitForSelector("#ok:not([hidden])"); return ph.window; };
+
   // ---- a new account
   const a = await makePhone(); let p = a.page;
   await a.shot("1-inizio");
@@ -130,6 +133,9 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
   await a.shot("2-profilo");
   await p.click("#newNext"); await a.at("sFile");
   await p.fill("#fPw", "corta"); await p.click("#fileSave"); await a.says(/almeno 20 caratteri/);
+  check((await p.$$('input[type="password"]')).length === (await p.$$(".pwbox > button.eye")).length, "an eye in every password box");
+  await p.click("#fPw ~ .eye"); check((await p.getAttribute("#fPw", "type")) === "text" && (await p.getAttribute("#fPw2", "type")) === "password" && /Nascondi/.test(await p.getAttribute("#fPw ~ .eye", "aria-label")), "the eye shows its own box's password");
+  await p.click("#fPw ~ .eye"); check((await p.getAttribute("#fPw", "type")) === "password", "and hides it again");
   await p.fill("#fPw", PASSWORD); await p.fill("#fPw2", PASSWORD + "!"); await p.click("#fileSave"); await a.says(/non sono uguali/);
   await p.fill("#fPw2", PASSWORD); await a.shot("3-file");
   world.saveAs = "cancel"; await p.click("#fileSave"); await a.says(/annullata/);
@@ -138,7 +144,7 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
   world.saveAs = null; await p.click("#fileSave"); await a.at("sTerms");
   const info = K.readBackupInfo(JSON.parse(world.saved.text)), rec = JSON.parse(a.store.draft).recovery.address;
   const recKey = ethers.hexlify(await K.open(info.record, { password: PASSWORD }));
-  check(info.purpose === "recovery" && info.record.address === rec && /^ChainIntegrate-recupero-maria-verdi-\d{4}-\d\d-\d\d\.json$/.test(world.saved.name), "the recovery file is the extension's recovery stick's format, named after the profile");
+  check(info.purpose === "recovery" && info.record.address === rec && /^ChainIntegrate-recupero-maria-verdi-\d{4}-\d\d-\d\d-ore-\d\d-\d\d\.json$/.test(world.saved.name), "the recovery file is the extension's recovery stick's format, named after the profile");
   const everything = JSON.stringify([a.store, a.calls]);
   check(!everything.includes(recKey.slice(2)) && !everything.includes(PASSWORD) && !world.saved.text.includes(recKey.slice(2)), "neither the recovery key nor its password leaves the page: not to the app, the store or the service");
   check((await p.inputValue("#fPw")) === "", "the password's fields are emptied");
@@ -189,12 +195,32 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
   await a.open(); await a.at("sPair");
   check(/revocato/.test(await a.page.textContent("#msg")) && !a.store.account, "the lost phone no longer opens the account");
 
+  // ---- the file lost, the phone at hand: a new one, with one fingerprint; the old one stops working
+  const oldFile = world.saved.text, PW2 = "la barca bianca torna a casa";
+  await p.click("#tiles .tile:last-child"); await b.at("sAccount"); await p.waitForSelector("#recBox:not([hidden])"); await b.shot("6b-file-perso");
+  await p.click("#renewBtn"); await b.at("sRenew");
+  await p.fill("#wPw", PW2); await p.fill("#wPw2", PW2); await b.shot("6c-nuovo-file");
+  await p.click("#renewSave"); let rw = await windowOf(b)(); 
+  check(/nuovo file di recupero/.test(await rw.textContent("#title")), "a new recovery file: confirmed in the signing window");
+  await rw.click("#cancel"); await b.says(/annullata: il file appena salvato non è valido/);
+  check(world.keys.length === 2 && lookup(rec) && JSON.parse(b.store.recovery).address === rec, "cancelled: the old file is still the valid one");
+  const before = b.prompts.length, relays = world.relays.length;
+  await p.click("#renewSave"); rw = await windowOf(b)(); await rw.click("#ok"); await b.at("sAccount"); await b.says(/Nuovo file di recupero pronto/);
+  const rec2 = K.readBackupInfo(JSON.parse(world.saved.text)).record.address;
+  check(world.relays.slice(relays).map(([s, i]) => `${s === b.key.address ? "phone" : s === rec2 ? "new" : "?"}:${i.op}`).join() === "phone:addDevice,new:removeDevice" && b.prompts.length === before + 1, "the phone authorizes the new file's key, which removes the old one: a single fingerprint");
+  check(!lookup(rec) && lookup(rec2) && JSON.parse(b.store.recovery).address === rec2, "the old file no longer opens the account, the new one does");
+  const c = await makePhone(); c.file = oldFile;
+  await c.page.click("#createBtn"); await c.at("sPair"); await c.page.click("#recBtn"); await c.at("sRecover"); await c.page.fill("#rPw", PASSWORD); await c.page.click("#recOpen"); await c.says(/non è collegato a nessun account/);
+  c.file = null; await c.page.fill("#rPw", PW2); await c.page.click("#recOpen"); await c.at("sLost");
+  check(true, "on another phone: the old file refused, the new one accepted");
+  await p.click("#accBack"); await b.at("sMain");
+
   // ---- the account deleted
   await p.click("#tiles .tile:last-child"); await b.at("sAccount"); await p.waitForSelector("#closeBtn:not([hidden])");
   await p.click("#closeBtn"); await b.at("sClose");
   check(await p.isDisabled("#closeGo"), "deleting asks for the account's name");
   await p.fill("#closeName", "Maria-Verdi"); await b.shot("10-elimina");
-  const windowUp = async () => { for (let i = 0; i < 200 && (!b.window || b.window.isClosed()); i++) await new Promise((r) => setTimeout(r, 50)); await b.window.waitForSelector("#ok:not([hidden])"); return b.window; };
+  const windowUp = windowOf(b);
   await p.click("#closeGo"); let w = await windowUp();
   check(/Eliminare il tuo account/.test(await w.textContent("#title")) && /nemmeno ChainIntegrate/.test(await w.textContent("#what")), "the signing window says what the deletion does");
   if (process.env.SHOTS) await w.screenshot({ path: process.env.SHOTS + "/11-conferma.png", fullPage: true });

@@ -210,7 +210,7 @@ Android's "unknown sources" permission for the browser is asked once; the guide 
 - Accounts made, recovered and deleted on the phone (0.2.0): `assets/www/app.js`; the native side only signs the
   creation's message (`signCreate`, the account named in the prompt), saves and reads back a `.json` file, opens one and picks a
   picture with Android's choosers (`saveFile`, `openFile`, `pickImage`: no permission), and opens the signing window for the
-  deletion (`closeAccount`: only the home may ask it, never a site). Tests: `test/android-onboarding.js`.
+  deletion and for a new recovery file's key (`closeAccount`, `addRecovery`: only the home may ask them, never a site). Tests: `test/android-onboarding.js`.
 - The connected sites (0.1.10): on the "Account" page, the projects' sites this phone connected to the account, each
   disconnectable (`engine.js` then gives it no address and refuses its requests until it is connected again).
 - The page `web/telefono/` (2026-12-28): the extension's QR opened with the phone's camera says to use the app, or how

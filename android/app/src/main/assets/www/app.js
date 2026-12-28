@@ -31,6 +31,15 @@
       fileWarn: "Il file e la password li hai <b>solo tu</b>: ChainIntegrate non li riceve. Se perdi il telefono e anche il file, o la sua password, <b>nessuno può restituirti l'account</b>.",
       filePw: "Password del file (scrivila su un foglio)", filePw2: "Ripeti la password", fileSave: "Salva il file",
       pwShow: "Mostra la password", pwHide: "Nascondi la password",
+      recNone: "Questo telefono non ha un file di recupero collegato al tuo account.",
+      recLost: "Hai perso il file o la password? Finché hai questo telefono puoi crearne uno nuovo.",
+      renewBtn: "Crea un nuovo file di recupero", renewFirst: "Crea il file di recupero", renewTitle: "Nuovo file di recupero",
+      renewText: "Scegli una password e salva il nuovo file <b>fuori da questo telefono</b>, poi conferma con l'impronta. Se avevi già un file creato da questo telefono, <b>smette di funzionare</b>.",
+      renewingTitle: "Sto collegando il nuovo file…", renewingText: "Ci vuole circa un minuto. Non chiudere l'app.",
+      renewed: "✅ Nuovo file di recupero pronto. Quello vecchio non funziona più: puoi cancellarlo.", renewedFirst: "✅ File di recupero pronto.",
+      renewCancelled: "❌ Conferma annullata: il file appena salvato non è valido, cancellalo. Se ne avevi uno, vale ancora.",
+      renewFailed: "❌ Il file appena salvato non è stato collegato all'account. Se ne avevi uno, vale ancora. Riprova tra qualche minuto.",
+      recOldValid: "⚠️ Il nuovo file funziona, ma quello vecchio è ancora valido. Per disattivarlo crea di nuovo il file più tardi.",
       pwShort: "Una frase di almeno 20 caratteri, oppure almeno 14 con maiuscole, minuscole, numeri o simboli.",
       pwWeak: "❌ Troppo facile da indovinare: evita ripetizioni e sequenze (aaaa, 123456) e usa caratteri diversi.", pwOk: "✅ La password va bene.",
       pwDifferent: "❌ Le due password non sono uguali.",
@@ -147,6 +156,15 @@
       fileWarn: "<b>Only you</b> have the file and the password: ChainIntegrate does not receive them. If you lose the phone and also the file, or its password, <b>nobody can give you the account back</b>.",
       filePw: "The file's password (write it on paper)", filePw2: "Repeat the password", fileSave: "Save the file",
       pwShow: "Show the password", pwHide: "Hide the password",
+      recNone: "This phone has no recovery file linked to your account.",
+      recLost: "Lost the file or its password? As long as you have this phone you can make a new one.",
+      renewBtn: "Create a new recovery file", renewFirst: "Create the recovery file", renewTitle: "New recovery file",
+      renewText: "Choose a password and save the new file <b>outside this phone</b>, then confirm with your fingerprint. If you already had a file made on this phone, it <b>stops working</b>.",
+      renewingTitle: "Linking the new file…", renewingText: "It takes about a minute. Do not close the app.",
+      renewed: "✅ New recovery file ready. The old one no longer works: you can delete it.", renewedFirst: "✅ Recovery file ready.",
+      renewCancelled: "❌ Confirmation cancelled: the file just saved is not valid, delete it. If you had one, it is still valid.",
+      renewFailed: "❌ The file just saved was not linked to the account. If you had one, it is still valid. Try again in a few minutes.",
+      recOldValid: "⚠️ The new file works, but the old one is still valid. To disable it, create the file again later.",
       pwShort: "A sentence of at least 20 characters, or at least 14 with upper and lower case, digits or symbols.",
       pwWeak: "❌ Too easy to guess: avoid repetitions and sequences (aaaa, 123456) and use different characters.", pwOk: "✅ The password is fine.",
       pwDifferent: "❌ The two passwords are not the same.",
@@ -246,12 +264,28 @@
   };
   let LANG = /^it\b/i.test(navigator.language || "") ? "it" : "en";
   const t = (k, v) => { const x = I18N[LANG][k] || I18N.it[k] || k; return typeof x === "function" ? x(v) : x; };
+  // An eye inside every password box (as the site's and the extension's, web/lib/ui.js): shows or hides what is typed.
+  const eyes = [...document.querySelectorAll('input[type="password"]')].map((input) => {
+    const box = document.createElement("span"), b = document.createElement("button");
+    box.className = "pwbox"; b.type = "button"; b.className = "eye"; b.input = input;
+    input.replaceWith(box); box.append(input, b);
+    b.addEventListener("click", () => { input.type = input.type === "password" ? "text" : "password"; eyeLabel(b); input.focus(); });
+    return b;
+  });
+  // The fixed drawing below, struck through while the password can be read.
+  const EYE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+  function eyeLabel(b) {
+    const readable = b.input.type === "text";
+    b.innerHTML = EYE + (readable ? '<path d="M3 3l18 18"/>' : "") + "</svg>";
+    b.setAttribute("aria-label", t(readable ? "pwHide" : "pwShow")); b.setAttribute("aria-pressed", String(readable));
+  }
+
   function applyI18n() {
     document.documentElement.lang = LANG;
     for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n);
     for (const el of document.querySelectorAll("[data-i18n-html]")) el.innerHTML = t(el.dataset.i18nHtml);
     $("langToggle").textContent = LANG === "it" ? "EN" : "IT";
-    for (const b of document.querySelectorAll("[data-show]")) b.textContent = t($(b.dataset.show.split(",")[0]).type === "password" ? "pwShow" : "pwHide");
+    for (const b of eyes) eyeLabel(b);
     if (typeof draft !== "undefined") { nameHint(); pwHint(); if (!$("sTerms").hidden) renderTerms(); if (!$("sClose").hidden) $("closeLabel").textContent = t("closeLabel", closeWord()); }
     if (version) $("appVersion").textContent = t("appVersion", version);
     if (latest) $("updateText").textContent = t("updateText", latest.version);
@@ -282,7 +316,7 @@
   startWith("newBtn", () => showNew());
 
   // The screens' "Back", and Android's back button (MainActivity: true when the page had a screen to go back to).
-  const BACK = { sNew: "sStart", sFile: "sNew", sTerms: "sFile", sPair: "sStart", sCode: "sPair", sRecover: "sPair", sLost: "sRecover", sAccount: "sMain", sClose: "sAccount" };
+  const BACK = { sNew: "sStart", sFile: "sNew", sTerms: "sFile", sPair: "sStart", sCode: "sPair", sRecover: "sPair", sLost: "sRecover", sAccount: "sMain", sClose: "sAccount", sRenew: "sAccount" };
   function goBack() {
     if (!$("writing").hidden) return true;
     const now = document.querySelector("main > section:not([hidden])"), to = now && BACK[now.id];
@@ -294,11 +328,6 @@
   window.appBack = goBack;
   for (const b of document.querySelectorAll("[data-back]")) b.addEventListener("click", goBack);
   $("closeBack").addEventListener("click", goBack);
-  for (const b of document.querySelectorAll("[data-show]")) b.addEventListener("click", () => {
-    const inputs = b.dataset.show.split(",").map($), hide = inputs[0].type === "text";
-    for (const i of inputs) i.type = hide ? "password" : "text";
-    b.textContent = t(hide ? "pwShow" : "pwHide");
-  });
   // The window over the screen while the service writes.
   function writing(kind) {
     $("writing").hidden = !kind;
@@ -307,8 +336,7 @@
   // Passwords and an opened recovery key, forgotten when their screen is left.
   let opened = null; // the recovery being done: { raw, address, up, keys, devices }
   function forgetSecrets() {
-    for (const id of ["fPw", "fPw2", "rPw", "cPw"]) { $(id).value = ""; $(id).type = "password"; }
-    for (const b of document.querySelectorAll("[data-show]")) b.textContent = t("pwShow");
+    for (const b of eyes) { b.input.value = ""; b.input.type = "password"; eyeLabel(b); }
     if (opened) { UPKeystore.wipe(opened.raw); opened = null; }
     pwHint();
   }
@@ -334,8 +362,10 @@
     $("nameHint").textContent = t(!v ? "nameHint" : ok ? "nameOk" : "nameBad"); $("nameHint").className = "hint " + (!v ? "" : ok ? "ok" : "err");
   }
   function pwHint() {
-    const v = $("fPw").value, p = v ? UPKeystore.passwordProblem(v) : "short";
-    $("pwHint").textContent = t(!p ? "pwOk" : p === "weak" ? "pwWeak" : "pwShort"); $("pwHint").className = "hint " + (!p ? "ok" : p === "weak" ? "err" : "");
+    for (const [field, hint] of [["fPw", "pwHint"], ["wPw", "renewHint"]]) {
+      const v = $(field).value, p = v ? UPKeystore.passwordProblem(v) : "short";
+      $(hint).textContent = t(!p ? "pwOk" : p === "weak" ? "pwWeak" : "pwShort"); $(hint).className = "hint " + (!p ? "ok" : p === "weak" ? "err" : "");
+    }
   }
   function showPicture() { $("nPic").hidden = $("picRemove").hidden = !picture; if (picture) $("nPic").src = picture.dataUrl; else $("nPic").removeAttribute("src"); }
   function showNew() {
@@ -345,6 +375,7 @@
   }
   $("nName").addEventListener("input", nameHint);
   $("fPw").addEventListener("input", pwHint);
+  $("wPw").addEventListener("input", pwHint);
   $("picBtn").addEventListener("click", async () => {
     try {
       const p = await App.call("pickImage");
@@ -366,25 +397,31 @@
 
   // The recovery key: made here, encrypted with the password, saved where the owner chooses, read back from there and
   // opened again; only then its address (public) is kept, and the key wiped.
-  $("fileSave").addEventListener("click", async () => {
-    const pw = $("fPw").value, bad = UPKeystore.passwordProblem(pw);
+  // `then(recovery, key)` goes on with the file saved: the key is wiped when it ends.
+  async function saveRecovery({ button, pw, again, name, account }, then) {
+    const password = $(pw).value, bad = UPKeystore.passwordProblem(password);
     if (bad) { say(t(bad === "weak" ? "pwWeak" : "pwShort"), "err"); return; }
-    if (pw !== $("fPw2").value) { say(t("pwDifferent"), "err"); return; }
-    $("fileSave").disabled = true; say(t("sealing"), "dim");
+    if (password !== $(again).value) { say(t("pwDifferent"), "err"); return; }
+    $(button).disabled = true; say(t("sealing"), "dim");
     const gen = UPKeystore.generate();
     try {
-      const record = await UPKeystore.sealWithPassword(gen.privateKey, pw), now = new Date().toISOString();
-      const json = JSON.stringify(UPKeystore.backupFile(record, { name: draft.name, purpose: "recovery" }), null, 1);
-      const back = await App.call("saveFile", { name: `ChainIntegrate-recupero-${draft.name}-${now.slice(0, 10)}.json`, text: json });
+      const record = await UPKeystore.sealWithPassword(gen.privateKey, password), now = new Date().toISOString();
+      const json = JSON.stringify(UPKeystore.backupFile(record, { name, account, purpose: "recovery" }), null, 1);
+      // Day and time in the name: a new file is not taken for the old one.
+      const at = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16).replace("T", "-ore-").replace(":", "-");
+      const back = await App.call("saveFile", { name: `ChainIntegrate-recupero-${name || "account"}-${at}.json`.replace(/[^\w.-]/g, "-"), text: json });
       try {
         if (back !== json) throw new Error("read back");
-        UPKeystore.wipe(await UPKeystore.open(UPKeystore.readBackupInfo(JSON.parse(back)).record, { password: pw }));
+        UPKeystore.wipe(await UPKeystore.open(UPKeystore.readBackupInfo(JSON.parse(back)).record, { password }));
       } catch (e) { throw shown("fileBad"); }
-      draft.recovery = { address: gen.address, created: now, checkedAt: now }; await keepDraft();
-      forgetSecrets(); showTerms(); say(t("fileDone"), "ok");
+      await then({ address: gen.address, created: now, checkedAt: now }, gen.privateKey);
     } catch (e) { say(words(e), e.code === "cancelled" ? "" : "err"); }
-    finally { UPKeystore.wipe(gen.privateKey); $("fileSave").disabled = false; }
-  });
+    finally { UPKeystore.wipe(gen.privateKey); $(button).disabled = false; }
+  }
+  $("fileSave").addEventListener("click", () => saveRecovery({ button: "fileSave", pw: "fPw", again: "fPw2", name: draft.name }, async (recovery) => {
+    draft.recovery = recovery; await keepDraft();
+    forgetSecrets(); showTerms(); say(t("fileDone"), "ok");
+  }));
   function renderTerms() { $("sumName").textContent = t("sumName", draft.name); $("sumFile").textContent = draft.recovery ? t("fileKept", day(draft.recovery.checkedAt)) : ""; }
   function showTerms() { renderTerms(); show("sTerms"); scrollTo(0, 0); }
   $("termsLink").addEventListener("click", () => App.call("openUrl", { url: SERVICE + "/termini.html?lang=" + LANG }));
@@ -510,8 +547,10 @@
   const OLD_MS = 182 * 86400000;
   function renderRecovery() {
     const r = state.recovery, mine = !!r && state.role === "admin" && Array.isArray(state.keys) && state.keys.includes(r.address);
-    $("recBox").hidden = !mine; $("closeBtn").hidden = state.role !== "admin";
-    if (!mine) return;
+    $("recBox").hidden = $("closeBtn").hidden = state.role !== "admin";
+    $("recCheckBox").hidden = $("recLost").hidden = !mine; $("renewBtn").textContent = t(mine ? "renewBtn" : "renewFirst");
+    if (!mine) { $("recState").textContent = t("recNone"); return; }
+    if (r.old && r.old.some((a) => state.keys.includes(a))) { $("recState").textContent = t("recOldValid"); return; }
     const old = Date.now() - Date.parse(r.checkedAt) > OLD_MS;
     $("recState").textContent = t(old ? "recOld" : "recState", day(r.checkedAt));
   }
@@ -534,6 +573,33 @@
     } catch (e) { say(words(e), e.code === "cancelled" ? "" : "err"); }
     finally { $("recCheck").disabled = false; }
   });
+
+  // A new recovery file, when the first is lost (or there is none): saved and read back as at the creation, its key
+  // authorized by this phone (the signing window, "addRecovery"), then that key itself removes the lost file's one: a
+  // single fingerprint. Until the new key is on the account the old file is the valid one, and it stays noted.
+  $("renewBtn").addEventListener("click", () => { say(""); forgetSecrets(); show("sRenew"); scrollTo(0, 0); });
+  $("renewSave").addEventListener("click", () => saveRecovery({ button: "renewSave", pw: "wPw", again: "wPw2", name: state.profileName, account: { address: state.account.up, network: state.account.network || "lukso" } }, async (recovery, raw) => {
+    const network = state.account.network || "lukso", up = state.account.up;
+    const r = await App.call("addRecovery", { account: up, address: recovery.address, chainId: network === "lukso-testnet" ? 4201 : 42, network, lang: LANG });
+    writing("renewing");
+    try {
+      const keysNow = async () => (await service("/api/profile/read", { account: up, signer: state.address })).keys.map((k) => ethers.getAddress(k));
+      // An answer lost on the way: the account says whether the key is there.
+      let keys = await keysNow();
+      for (let i = 0; i < 3 && r && r.error && r.error.code !== 4001 && !keys.includes(recovery.address); i++) { await new Promise((x) => setTimeout(x, LOOK_MS)); keys = await keysNow(); }
+      if (!keys.includes(recovery.address)) throw shown(r && r.error && r.error.code === 4001 ? "renewCancelled" : "renewFailed");
+      const before = state.recovery ? [state.recovery.address, ...(state.recovery.old || [])] : [];
+      state.recovery = { ...recovery, old: before.filter((a) => keys.includes(a)) };
+      await App.store.set("recovery", state.recovery);
+      const left = [];
+      for (const address of state.recovery.old) {
+        try { await recoveryRelay({ up, address: recovery.address, raw }, (list) => (list.includes(address) ? UPRelay.removeDevice({ list, address }) : null)); } catch (e) { left.push(address); }
+      }
+      state.recovery = { ...recovery, old: left }; await App.store.set("recovery", state.recovery);
+      state.keys = [...keys.filter((k) => !before.includes(k)), ...left];
+      forgetSecrets(); show("sAccount"); renderRecovery(); say(t(left.length ? "recOldValid" : before.length ? "renewed" : "renewedFirst"), left.length ? "err" : "ok");
+    } finally { writing(null); }
+  }));
 
   // ---- the account deleted: its name typed, then confirmed with the fingerprint in the signing window
   // (SignerActivity: signer.html), which has the service close it on the network and delete what it keeps.

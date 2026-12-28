@@ -74,3 +74,7 @@ label.check input { width: 22px; height: 22px; flex: none; margin: 1px 0 0; }
 button.danger { background: var(--err); color: #fff; }
 button.dangerlink { display: block; margin: 22px auto 0; color: var(--err); }
 #notice p { margin: 0 0 6px; }
+.pwbox { position: relative; display: block; }
+.pwbox > input { padding-right: 52px; }
+button.eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 0; padding: 0; background: none; color: var(--dim); }
+button.eye svg { width: 22px; height: 22px; }

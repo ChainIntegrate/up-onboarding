@@ -14,7 +14,8 @@ import org.json.JSONObject
  * limit, a project's administrator-only requests) and, after "Confirm", has the phone's key sign. Only this screen may
  * have a 32-byte digest signed ("signDigest"): the home and the sites cannot. Operations go through the account
  * service's relay.
- * The account's deletion comes here too, from the home (MainActivity "closeAccount"): { internal: "closeAccount", … }.
+ * The account's deletion comes here too, from the home (MainActivity "closeAccount"): { internal: "closeAccount", … },
+ * and so does a new recovery file's key (internal: "addRecovery").
  * Extra "request": { origin, method, params, project, account, chainId, network }. Result: "answer", the JSON
  * { result } or { error }; closed without one: the site hears "cancelled" (SiteActivity).
  */

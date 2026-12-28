@@ -196,7 +196,8 @@
             <li>Leggi e accetta i termini, premi ${B("Crea il mio account")} e conferma. Ci vuole circa un minuto.</li>
           </ol>
           <div class="warn"><b>Il file di recupero e la sua password li hai solo tu.</b> Non passano da ChainIntegrate. Se perdi il telefono e anche il file, o la sua password, nessuno può restituirti l'account. Tieni il file e la password in due posti separati e non mandarli a nessuno.</div>
-          <p><b>Controllarlo</b>: nella pagina <b>Account</b>, in <b>File di recupero</b>, apri ${B("Controlla il file")}. L'app te lo ricorda dopo 6 mesi. Per ora dall'app non si può fare un file nuovo: se lo perdi ma hai ancora il telefono, collega un computer come amministratore, scrivi a ChainIntegrate se ti serve aiuto, e crea la chiavetta di recupero (sezione 15).</p>
+          <p><b>Controllarlo</b>: nella pagina <b>Account</b>, in <b>File di recupero</b>, apri ${B("Controlla il file")}. L'app te lo ricorda dopo 6 mesi. </p>
+          <p><b>Se perdi il file o la sua password</b> ma hai ancora il telefono: nella pagina <b>Account</b> premi ${B("Crea un nuovo file di recupero")}, scegli una password, salva il file e conferma con l'impronta. Il file vecchio smette di funzionare. Non serve un computer.</p>
           <p><b>Telefono perso, rotto o cambiato</b>:</p>
           <ol>
             <li>Installa l'app sul telefono nuovo, premi ${B("Ho già un account")} e poi ${B("Ho il file di recupero")}.</li>
@@ -395,7 +396,8 @@
             <li>Read and accept the terms, press ${B("Create my account")} and confirm. It takes about a minute.</li>
           </ol>
           <div class="warn"><b>Only you have the recovery file and its password.</b> They do not go through ChainIntegrate. If you lose the phone and also the file, or its password, nobody can give you the account back. Keep the file and the password in two separate places and send them to nobody.</div>
-          <p><b>Checking it</b>: on the <b>Account</b> page, in <b>Recovery file</b>, open ${B("Check the file")}. The app reminds you after 6 months. For now the app cannot make a new file: if you lose it but still have the phone, link a computer as administrator, write to ChainIntegrate if you need help, and create the recovery stick (section 15).</p>
+          <p><b>Checking it</b>: on the <b>Account</b> page, in <b>Recovery file</b>, open ${B("Check the file")}. The app reminds you after 6 months. </p>
+          <p><b>If you lose the file or its password</b> but still have the phone: on the <b>Account</b> page press ${B("Create a new recovery file")}, choose a password, save the file and confirm with your fingerprint. The old file stops working. No computer is needed.</p>
           <p><b>Phone lost, broken or replaced</b>:</p>
           <ol>
             <li>Install the app on the new phone, press ${B("I already have an account")} and then ${B("I have the recovery file")}.</li>

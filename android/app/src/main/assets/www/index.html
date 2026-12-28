@@ -60,7 +60,6 @@
     <p class="hint" id="pwHint"></p>
     <label for="fPw2" data-i18n="filePw2"></label>
     <input id="fPw2" type="password" autocomplete="off" maxlength="200">
-    <button class="link" type="button" data-show="fPw,fPw2"></button>
     <button id="fileSave" type="button" data-i18n="fileSave"></button>
   </section>
 
@@ -80,7 +79,6 @@
     <p data-i18n="recText"></p>
     <label for="rPw" data-i18n="recPw"></label>
     <input id="rPw" type="password" autocomplete="off" maxlength="200">
-    <button class="link" type="button" data-show="rPw"></button>
     <label for="rPhone" data-i18n="phoneLabel"></label>
     <input id="rPhone" type="text" autocomplete="off" maxlength="64">
     <button id="recOpen" type="button" data-i18n="recOpen"></button>
@@ -92,6 +90,19 @@
     <div id="lostList"></div>
     <button id="recGo" type="button" data-i18n="recGo"></button>
     <button id="recCancel" class="secondary" type="button" data-i18n="cancel"></button>
+  </section>
+
+  <section id="sRenew" hidden>
+    <button class="link back" type="button" data-back data-i18n="back"></button>
+    <h1 data-i18n="renewTitle"></h1>
+    <p data-i18n-html="renewText"></p>
+    <p class="warnbox" data-i18n-html="fileWarn"></p>
+    <label for="wPw" data-i18n="filePw"></label>
+    <input id="wPw" type="password" autocomplete="off" maxlength="200">
+    <p class="hint" id="renewHint"></p>
+    <label for="wPw2" data-i18n="filePw2"></label>
+    <input id="wPw2" type="password" autocomplete="off" maxlength="200">
+    <button id="renewSave" type="button" data-i18n="fileSave"></button>
   </section>
 
   <section id="sClose" hidden>
@@ -160,9 +171,10 @@
         <summary data-i18n="recCheckTitle"></summary>
         <label for="cPw" data-i18n="recPw"></label>
         <input id="cPw" type="password" autocomplete="off" maxlength="200">
-        <button class="link" type="button" data-show="cPw"></button>
         <button id="recCheck" class="secondary" type="button" data-i18n="recOpen"></button>
       </details>
+      <p id="recLost" class="dim" data-i18n="recLost"></p>
+      <button id="renewBtn" class="secondary" type="button"></button>
     </div>
     <button id="profileBtn" class="secondary" type="button" data-i18n="profileBtn"></button>
     <button id="closeBtn" class="link dangerlink" type="button" data-i18n="closeBtn" hidden></button>

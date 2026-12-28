@@ -35,6 +35,8 @@ import java.net.URL
  *   openFile               the text of a file the owner chooses, in Android's "open" screen (at most 64 KB)
  *   pickImage              a picture the owner chooses, in Android's photo picker (no permission), made small here →
  *                          { dataUrl, w, h }
+ *   addRecovery { account, address, chainId, network }   the signing window with a new recovery file's key (its
+ *                          address) to authorize → its answer
  *   closeAccount { account, chainId, network }   the signing window (SignerActivity) with the account's deletion →
  *                          its answer
  *   scan                   a QR's text, by Google's code scanner (no camera permission for the app)
@@ -158,11 +160,11 @@ class MainActivity : AppCompatActivity() {
             }
             "openFile" -> launch(proxy, id) { opener.launch(arrayOf("*/*")) }
             "pickImage" -> launch(proxy, id) { pictures.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-            "closeAccount" -> {
-                val account = args.optString("account")
-                if (!PhoneKey.isAddress(account)) { bridge.answer(proxy, id, null, "bad_request"); return }
+            "closeAccount", "addRecovery" -> {
+                val account = args.optString("account"); val address = args.optString("address")
+                if (!PhoneKey.isAddress(account) || (method == "addRecovery" && !PhoneKey.isAddress(address))) { bridge.answer(proxy, id, null, "bad_request"); return }
                 // "internal" is written only here: the sites' requests (SiteActivity) never carry it.
-                val request = JSONObject().put("internal", "closeAccount").put("account", account).put("chainId", args.optInt("chainId")).put("network", args.optString("network")).put("lang", args.optString("lang"))
+                val request = JSONObject().put("internal", method).put("account", account).put("address", address).put("chainId", args.optInt("chainId")).put("network", args.optString("network")).put("lang", args.optString("lang"))
                 launch(proxy, id) { signer.launch(Intent(this, SignerActivity::class.java).putExtra("request", request.toString())) }
             }
             "scan" -> scan(proxy, id)
