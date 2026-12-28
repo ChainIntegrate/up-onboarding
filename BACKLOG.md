@@ -109,8 +109,16 @@ and conversations that cite them stay readable.
     phone an administrator, account deletion as proposed, Android only, the stages in that order; invitations for many
     clients: the direction is the project's own service asking (option A), to be defined later; for now invitations
     stay made one by one by the maintainer. **The app 0.2.0** (released 2026-12-28): creation, recovery on a
-    new phone and deletion (the maintainer's choice: the three together), see the release history. Next: a
-    computer added from the phone, devices revoked in the app, the invitation's App Link.
+    new phone and deletion (the maintainer's choice: the three together), see the release history; tried by the
+    maintainer on a real tablet the same day: creation, recovery, a new recovery file, deletion, and a computer
+    added with the phone's recovery file through the extension's "Do you have the recovery stick?" (guide,
+    section 16).
+    **Next app release** (asked by the maintainer 2026-12-28): the profile (picture, name, description) and this
+    device's name changed from the app, as the extension does; the account's authorized devices listed on the
+    account's page (name, role, "this device"; `/api/profile/read` already gives them), proposed with "Revoke".
+    To check there: the profile's picture on the home too, and a transparent PNG over the card's 200 KB
+    (`CARD_MAX`), which is shown as the placeholder. Then: a computer authorized from the phone without the recovery
+    file, the invitation's App Link.
 
 23. **Housekeeping and checks** (2026-12-26, before the chats are merged into one project):
     - The empty releases `android-v0.1.0` and `android-v0.1.1` (their workflow failed, no files) and their tags: to
