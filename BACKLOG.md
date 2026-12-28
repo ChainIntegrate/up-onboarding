@@ -108,8 +108,8 @@ and conversations that cite them stay readable.
     invitation, invitations for many clients. Decided 2026-12-22 (its section 10): the recovery file required, the
     phone an administrator, account deletion as proposed, Android only, the stages in that order; invitations for many
     clients: the direction is the project's own service asking (option A), to be defined later; for now invitations
-    stay made one by one by the maintainer. **The app 0.2.0** (2026-12-28, not released yet): creation, recovery on a
-    new phone and deletion (the maintainer's choice: the three together), see "Next Android app version". Next: a
+    stay made one by one by the maintainer. **The app 0.2.0** (released 2026-12-28): creation, recovery on a
+    new phone and deletion (the maintainer's choice: the three together), see the release history. Next: a
     computer added from the phone, devices revoked in the app, the invitation's App Link.
 
 23. **Housekeeping and checks** (2026-12-26, before the chats are merged into one project):
@@ -155,9 +155,12 @@ and conversations that cite them stay readable.
 
 - 0.7.2 (not released): the catalog knows UP CIE Link, whose site the extension does not serve.
 
-## Next Android app version
+## Release history
 
-0.2.0 (with the service's changes; the server first, then the release, Play's internal test, the closed test):
+### Android app 0.2.0 (released 2026-12-28)
+
+Accounts with the phone only (item 22), with the service's changes. In Google Play's closed test the same day; not tried
+on a real device yet when announced:
 - an account created on the phone with an invitation: the phone and a recovery key as administrators, the recovery file
   (the recovery stick's format) required, saved by its owner and read back; never sent to ChainIntegrate;
 - the account recovered on a new phone from that file, the lost devices removed; a lost file replaced from the phone;
@@ -165,8 +168,7 @@ and conversations that cite them stay readable.
 - the account deleted from the app (`UPRelay.closeAccount`), the service's data and the profile's files with it; the page
   `/elimina-account/`; `creator.js forget` for a request by e-mail;
 - `UPRequest.TERMS` 2026-12-29 (privacy notice and terms: the above).
-
-## Release history
+- APK SHA-256 `54a7196152d5166ef6243dff0fa8f952dcbc586e39c7278d310746cfa31fcb0d`, signer `d0cd2540…c4a0`.
 
 ### Android app 0.1.11 (released 2026-12-28)
 
