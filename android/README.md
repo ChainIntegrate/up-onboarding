@@ -1,4 +1,4 @@
-# Android app (0.1.11 released 2026-12-28; 0.2.0 being prepared)
+# Android app (0.2.0, 2026-12-28)
 
 "ChainIntegrate Account" on the phone: the phone counterpart of the [extension](../extension/), for the client who
 already has an account or, from 0.2.0, creates one on the phone. Separate from UP Wallet for Android. Agreed with the maintainer on 2026-12-14 (BACKLOG item
