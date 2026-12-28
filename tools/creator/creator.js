@@ -195,6 +195,33 @@ class Store {
     const mine = this.relayLines().filter((l) => l.includes(`"account":"${account}"`));
     return { relayed: mine.length, pins: mine.filter((l) => l.includes(`"ops":["pin"]`)).length };
   }
+  // The accounts being deleted (deletions.json: account -> { at, tx, from, data, cids }): written before the network's
+  // operation, so a stop at any point leaves what is still to do; removed once nothing is left.
+  deletions() { try { return JSON.parse(fs.readFileSync(path.join(this.dir, "deletions.json"), "utf8")); } catch (e) { if (e.code === "ENOENT") return {}; throw e; } }
+  setDeletion(account, fields) {
+    const all = this.deletions();
+    if (fields === null) delete all[account]; else all[account] = { ...all[account], ...fields };
+    const f = path.join(this.dir, "deletions.json"), tmp = f + ".tmp";
+    fs.writeFileSync(tmp, JSON.stringify(all, null, 1), { mode: 0o600 }); fs.renameSync(tmp, f);
+  }
+  // What this service keeps about an account, deleted: the created account, its projects, its code's note and
+  // addresses (the code stays used, without them), its address in the relay's log (the lines stay, for the limits).
+  forget(account) {
+    const same = (a) => typeof a === "string" && ethers.isAddress(a) && ethers.getAddress(a) === account;
+    const rewrite = (name, line) => {
+      const f = path.join(this.dir, name);
+      let text; try { text = fs.readFileSync(f, "utf8"); } catch (e) { if (e.code === "ENOENT") return; throw e; }
+      const out = text.split("\n").filter(Boolean).map((l) => { let o; try { o = JSON.parse(l); } catch (e) { return l; } return line(o, l); }).filter((l) => l !== null);
+      fs.writeFileSync(f + ".tmp", out.map((l) => l + "\n").join(""), { mode: 0o600 }); fs.renameSync(f + ".tmp", f);
+    };
+    rewrite("created.jsonl", (o, l) => (same(o.up) ? null : l));
+    rewrite("relay.jsonl", (o, l) => (same(o.account) ? JSON.stringify({ at: o.at, ops: (o.ops || []).map((x) => String(x).split(":0x")[0]), ok: o.ok }) : l));
+    this.today = null;
+    const all = this.load();
+    for (const [h, i] of Object.entries(all)) if (same(i.up)) all[h] = { state: "used", id: i.id, created: i.created, expires: i.expires, usedAt: i.usedAt, deleted: true };
+    this.save(all);
+    this.setProjects(account, null);
+  }
   // The profile updates already served (the hash of their signed message): each is served once (audit A13).
   updateUsed(hash) {
     try { return fs.readFileSync(path.join(this.dir, "profile-updates.txt"), "utf8").split("\n").includes(hash); }
@@ -530,6 +557,77 @@ function makeService(cfg) {
     return String((e && (e.shortMessage || e.reason)) || "reverted").slice(0, 200);
   }
   const opName = (i) => (i.op === "project" ? `${i.project}:${i.fn.split("(")[0]}` : i.op === "addDevice" ? `addDevice:${i.role}:${i.address}` : i.op === "removeDevice" || i.op === "updateDevice" ? `${i.op}:${i.address}` : i.op);
+
+  // ---- an account deleted by its owner (docs/mobile-onboarding.md, 8; asked in the Android app): the relay's
+  // closeAccount leaves the account with no key; then what this service keeps about it is deleted, and its profiles
+  // and pictures are unpinned from the IPFS node, the earlier versions included (found from the account's own events).
+  // Never ChainIntegrate's own accounts nor the demo's.
+  const closable = (account) => !cfg.operators.includes(account) && !(cfg.demo && cfg.demo.account === account);
+  const DATA_CHANGED = new ethers.Interface(["event DataChanged(bytes32 indexed dataKey, bytes dataValue)"]);
+  const ipfsApi = (what, cid, ms) => fetch(`${cfg.ipfsApi.replace(/\/+$/, "")}/api/v0/${what}?arg=${encodeURIComponent(cid)}`,
+    { method: "POST", headers: cfg.ipfsAuthFile ? { Authorization: secret(cfg.ipfsAuthFile) } : {}, signal: AbortSignal.timeout(ms) });
+  const cidOf = (url) => { const m = /^ipfs:\/\/([a-zA-Z0-9]{46,100})$/.exec(String(url)); return m ? m[1] : null; };
+  // A profile value's files: its JSON and the pictures it names. Throws when the JSON cannot be read.
+  async function profileFiles(value) {
+    const v = UPRelay.profileValue(value), cid = v && cidOf(v.url);
+    if (!cid) return [];
+    const r = await ipfsApi("cat", cid, 20000);
+    if (!r.ok) throw new Error(`cat ${r.status}`);
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    if (ethers.keccak256(bytes) !== v.hash) throw new Error("hash");
+    const p = JSON.parse(ethers.toUtf8String(bytes)).LSP3Profile || {};
+    return [cid, ...[p.profileImage, p.backgroundImage].flatMap((l) => (Array.isArray(l) ? l : [])).map((e) => cidOf(e && e.url)).filter(Boolean)];
+  }
+  const profileNow = async (account) => UP_DATA.decodeFunctionResult("getData", await provider.call({ to: account, data: UP_DATA.encodeFunctionData("getData", [UPDeploy.LSP3_KEY]) }))[0];
+  // Every profile the account had, from its DataChanged events, 50,000 blocks at a time.
+  async function profileHistory(account, from) {
+    const values = new Set(), last = await provider.getBlockNumber();
+    for (let a = from; a <= last; a += 50000) {
+      const logs = await provider.getLogs({ address: account, fromBlock: a, toBlock: Math.min(a + 49999, last), topics: [DATA_CHANGED.getEvent("DataChanged").topicHash, UPDeploy.LSP3_KEY] });
+      for (const l of logs) { const v = DATA_CHANGED.parseLog(l).args.dataValue; if (v && v !== "0x") values.add(v); }
+    }
+    return [...values];
+  }
+  let cleaning = Promise.resolve();
+  const finishDeletions = () => (cleaning = cleaning.then(async () => {
+    for (const [account, d] of Object.entries(store.deletions())) {
+      try {
+        if (!d.data) {
+          // Stopped around the network's operation: done only if the account has no key left.
+          if ((await readControllers(account)).length) { if (Date.now() - Date.parse(d.at) > 2 * 3600000) store.setDeletion(account, null); continue; }
+          store.forget(account); store.setDeletion(account, { data: true });
+        }
+        let cids = d.cids;
+        if (!cids) {
+          cids = [];
+          // A version whose file cannot be read is asked again for some hours, then only the file itself is removed.
+          for (const v of await profileHistory(account, d.from || 0)) {
+            try { cids.push(...await profileFiles(v)); }
+            catch (e) { if ((d.tries || 0) < 5) throw e; cids.push(cidOf(UPRelay.profileValue(v).url)); }
+          }
+          store.setDeletion(account, { cids: (cids = [...new Set(cids)]) });
+        }
+        if (cids.length) {
+          // A file another account's profile uses (the same picture) stays.
+          const kept = new Set();
+          for (const up of new Set(store.created().filter((e) => e.up).map((e) => ethers.getAddress(e.up)))) {
+            let files = [];
+            const now = await profileNow(up);
+            try { files = await profileFiles(now); } catch (e) { /* not on this node: nothing of it to keep here */ }
+            for (const c of files) kept.add(c);
+          }
+          for (const c of cids) {
+            if (kept.has(c)) continue;
+            const r = await ipfsApi("pin/rm", c, 20000);
+            if (!r.ok && !/not pinned/.test(await r.text())) throw new Error(`pin/rm ${r.status}`);
+          }
+        }
+        store.setDeletion(account, null);
+        console.log("an account deleted: its data and files removed");
+      } catch (e) { store.setDeletion(account, { tries: (d.tries || 0) + 1 }); console.error(`deletion not finished, tried again later: ${e.shortMessage || e.message}`); }
+    }
+  }).catch((e) => console.error("deletions:", e.message)));
+  setInterval(finishDeletions, 3600000).unref();
   async function handleRelay(body, ip) {
     rateLimitRelay(ip);
     const { account, keyManager } = await knownAccount(body);
@@ -551,6 +649,13 @@ function makeService(cfg) {
     if (allowed.items[0] && allowed.items[0].op === "project" && !UPCatalog.mayUse(UPCatalog.projectById(allowed.items[0].project), assigned)) throw new HttpError(403, "not_allowed", { reason: "project_not_assigned" });
     // A device authorized or revoked: checked against the account's current list of keys, and the payload must be
     // exactly the one shared/relay.js builds from it (nothing else written).
+    const closing = !!allowed.items[0] && allowed.items[0].op === "closeAccount";
+    if (closing) {
+      if (!closable(account)) throw new HttpError(403, "not_allowed", { reason: "account_kept" });
+      const list = await readControllers(account), me = list.find((c) => c.address === signer);
+      if (!me || roleOf(me.perms) !== "admin") throw new HttpError(403, "not_allowed", { reason: "admin_only" });
+      if (UPRelay.closeAccount({ list: list.map((c) => c.address) }).toLowerCase() !== payload.toLowerCase()) throw new HttpError(409, "not_allowed", { reason: "keys_changed" });
+    }
     const dc = allowed.items[0] && ["addDevice", "removeDevice", "updateDevice"].includes(allowed.items[0].op) ? allowed.items[0] : null;
     if (dc && dc.op === "updateDevice") {
       const it = (await readControllers(account)).find((c) => c.address === dc.address);
@@ -600,11 +705,20 @@ function makeService(cfg) {
         console.error(`LOW BALANCE: ${ethers.formatEther(balance)} on ${wallet.address}`);
         throw new HttpError(503, "unavailable");
       }
+      if (closing) {
+        const made = store.created().find((e) => e.up && ethers.getAddress(e.up) === account);
+        const rc = made && made.tx ? await provider.getTransactionReceipt(made.tx).catch(() => null) : null;
+        store.setDeletion(account, { at: new Date().toISOString(), from: rc ? rc.blockNumber : 0 });
+      }
       const tx = await wallet.sendTransaction({ to: keyManager, data, gasLimit: (gas * 13n) / 10n });
       const rc = await waitReceipt(provider, tx.hash, cfg.confirmSeconds * 1000);
       const ok = !!rc && rc.status === 1;
       store.relayLog({ account, signer, ops: allowed.items.map(opName), tx: tx.hash, ok });
       console.log(`relay ${account} ${allowed.items.map(opName).join("+")} tx ${tx.hash} ${ok ? "ok" : "FAILED"}`);
+      if (closing && rc) {
+        if (ok) { store.forget(account); store.setDeletion(account, { data: true }); finishDeletions(); }
+        else store.setDeletion(account, null);
+      }
       if (!ok) throw new HttpError(502, "failed", { tx: tx.hash });
       return { tx: tx.hash, ops: allowed.items };
     }).finally(release);
@@ -1010,7 +1124,7 @@ function makeService(cfg) {
     if (id !== cfg.chainId) { console.error(`WRONG NETWORK: the node ${cfg.rpcHost} answers chain id ${id}, the configuration says ${cfg.chainId}: stopping`); process.exit(1); }
   }
   let reconciled = false;
-  const startChecks = () => { queue = queue.then(checkNetwork).then(() => { if (!reconciled) { reconciled = true; return reconcile(); } }).catch((e) => console.error("start checks:", e.shortMessage || e.message)); };
+  const startChecks = () => { queue = queue.then(checkNetwork).then(() => { if (!reconciled) { reconciled = true; finishDeletions(); return reconcile(); } }).catch((e) => console.error("start checks:", e.shortMessage || e.message)); };
   // Once at the start, in the queue (the gas wallet's nonces); again every 10 minutes (and the reconciliation, if the
   // node could not be read at the start).
   startChecks();
@@ -1219,6 +1333,22 @@ async function main() {
     console.log(`backup ${out} (${fs.statSync(out).size} bytes); ${Math.min(all.length, cfg.backupKeep)} copies kept in ${cfg.backupDir}`);
     return;
   }
+  if (cmd === "forget") {
+    // A deletion asked by writing to ChainIntegrate (web/elimina-account): what the service keeps about the account
+    // is removed now, its profile's files by the running service within the hour. The account's keys stay: only its owner
+    // can remove them (from the app). Never an operator's account or the demo one.
+    const a = rest[0];
+    if (!a || !ethers.isAddress(a) || !rest.includes("--yes")) { console.error("usage: creator.js forget <account address> --yes   (it cannot be undone)"); process.exit(2); }
+    const account = ethers.getAddress(a), made = store.created().find((e) => e.up && ethers.getAddress(e.up) === account);
+    if (!made) { console.error("not an account of this service"); process.exit(1); }
+    if (cfg.operators.includes(account) || (cfg.demo && cfg.demo.account === account)) { console.error("an operator's account or the demo one: not deleted"); process.exit(1); }
+    const provider = new ethers.JsonRpcProvider(cfg.rpc, cfg.chainId, { staticNetwork: true, cacheTimeout: -1 });
+    const rc = made.tx ? await provider.getTransactionReceipt(made.tx) : null;
+    store.setDeletion(account, { at: new Date().toISOString(), from: rc ? rc.blockNumber : 0, data: true });
+    store.forget(account);
+    console.log("the service's data removed; the profile's files are removed by the service within an hour");
+    return;
+  }
   if (cmd === "rebuild") {
     const dry = rest.includes("--dry-run");
     const provider = new ethers.JsonRpcProvider(cfg.rpc, cfg.chainId, { staticNetwork: true, cacheTimeout: -1 });
@@ -1253,7 +1383,7 @@ async function main() {
       });
       return { args: [[...t.args[0]], [...t.args[1]], t.args[2], t.args[3]], controllers };
     };
-    const UPI = new ethers.Interface(["function owner() view returns (address)"]);
+    const UPI = new ethers.Interface(["function owner() view returns (address)", "function getData(bytes32) view returns (bytes)"]);
     const KMI = new ethers.Interface(["function target() view returns (address)"]);
     const factory = new ethers.Contract(UPDeploy.FACTORY, ["function computeERC1167Addresses((bytes32,uint256,address,bytes),(uint256,address,bytes,bool,bytes),address,bytes) view returns (address,address)"], provider);
     let added = 0;
@@ -1268,6 +1398,9 @@ async function main() {
       const target = KMI.decodeFunctionResult("target", await provider.call({ to: km, data: KMI.encodeFunctionData("target") }))[0];
       if (ethers.getAddress(owner) !== km || ethers.getAddress(target) !== up) { console.log(`${h}: account ${up} not as created (owner ${owner}), skipped`); continue; }
       if (known.has(up)) { console.log(`${up}: already in the list`); continue; }
+      // Deleted by its owner (closeAccount): no key left, so nothing of it comes back here.
+      const left = UPI.decodeFunctionResult("getData", await provider.call({ to: up, data: UPI.encodeFunctionData("getData", [ARRAY_KEY]) }))[0];
+      if (left === "0x" || BigInt(left) === 0n) { console.log(`${up}: deleted, skipped`); continue; }
       const block = await provider.getBlock(rc.blockNumber);
       const entry = { at: new Date(Number(block.timestamp) * 1000).toISOString(), up, km, tx: h, network: cfg.network, keys: c.controllers, rebuilt: true };
       console.log(`${up}: missing, ${dry ? "would be added" : "added"} (tx ${h}, keys ${c.controllers.join(" ")})`);
@@ -1277,7 +1410,7 @@ async function main() {
     console.log(`${hashes.length} creation(s) found by the explorer, ${added} account(s) ${dry ? "missing" : "added"}`);
     return;
   }
-  console.error("usage: creator.js serve | invite [--days N] [--note TEXT] | invites | revoke <code or id> | status | inspect <account> | withdraw <address> [amount] | backup | rebuild [--dry-run]");
+  console.error("usage: creator.js serve | invite [--days N] [--note TEXT] | invites | revoke <code or id> | status | inspect <account> | withdraw <address> [amount] | backup | rebuild [--dry-run] | forget <account> --yes");
   process.exit(2);
 }
 

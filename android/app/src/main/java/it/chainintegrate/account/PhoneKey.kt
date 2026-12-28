@@ -21,8 +21,8 @@ import javax.crypto.spec.GCMParameterSpec
  * of the Android Keystore (StrongBox where the phone has it). That AES key works only right after the owner's
  * fingerprint, face or PIN, once per use (a cipher bound to the prompt): every signature asks. The private key is
  * decrypted in this process only to sign, then wiped; it never reaches the app's page, which only gets the address
- * and signatures of requests built here (pairMessage). App data is not backed up: a lost phone is revoked from the
- * extension.
+ * and signatures of requests built here (pairMessage, createMessage). App data is not backed up: a lost phone is
+ * revoked from the extension, or with the recovery file on a new phone.
  */
 class PhoneKey(private val context: Context) {
     private val prefs = context.getSharedPreferences("phonekey", Context.MODE_PRIVATE)
@@ -118,6 +118,11 @@ class PhoneKey(private val context: Context) {
         fun pairMessage(id: String, address: String): String {
             require(ID.matches(id) && ADDRESS.matches(address))
             return "ChainIntegrate Account: add this phone\nPairing: $id\nKey: ${checksum(address)}"
+        }
+        /** What the phone signs to ask for a new account: shared/request.js signingMessage, built here from the request's hash. */
+        fun createMessage(hash: String): String {
+            require(ID.matches(hash))
+            return "ChainIntegrate account request\n$hash"
         }
         fun isAddress(a: String) = ADDRESS.matches(a)
 

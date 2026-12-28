@@ -22,6 +22,12 @@ class PhoneKeyTest {
             PhoneKey.pairMessage(id, "0x2fed3eabd5613cfa586d7c9905f93876245811de"))
     }
 
+    @Test fun createMessageEqualsSharedRequestJs() {
+        assertEquals("ChainIntegrate account request\n$id", PhoneKey.createMessage(id))
+        assertThrows(IllegalArgumentException::class.java) { PhoneKey.createMessage("$id\nmore") }
+        assertThrows(IllegalArgumentException::class.java) { PhoneKey.createMessage("rossi") }
+    }
+
     @Test fun digestAndSignatureEqualEthers() {
         val m = PhoneKey.pairMessage(id, "0x2fed3eabd5613cfa586d7c9905f93876245811de")
         val digest = PhoneKey.personalDigest(m)

@@ -77,3 +77,16 @@ test("devices: an access brought up to date (permissions and allowed calls), not
   assert.strictEqual(R.accessUpToDate({ perms: R.OLD_ACCESS_PERMS, calls: "0x" }, 42), false, "an access of 0.5.x");
   assert.strictEqual(R.accessUpToDate({ perms: R.ACCESS_PERMS, calls: C.allowedCalls(42).slice(0, -68) }, 42), false, "a new operation in the catalog");
 });
+
+test("closeAccount: every key and the profile cleared, only by one of the account's keys, nothing else in the batch", () => {
+  const phone = ethers.Wallet.createRandom().address, recovery = ethers.Wallet.createRandom().address, urd = "0x7870C5B8BC9572A8001C3f96f7ff59961B23500D";
+  const close = R.closeAccount({ list: [urd, phone, recovery] });
+  const c = R.check(close, { signer: phone, chainId: 42 });
+  assert.strictEqual(c.ok, true); assert.strictEqual(c.items[0].op, "closeAccount"); assert.deepStrictEqual([...c.items[0].addresses], [urd, phone, recovery]);
+  const [keys, values] = R.UP.decodeFunctionData("setDataBatch", close);
+  for (const a of [urd, phone, recovery]) assert.strictEqual(values[keys.indexOf(R.permKey(a))], "0x", "each key's permissions cleared");
+  assert.strictEqual(values[keys.indexOf(R.LSP3_KEY)], "0x");
+  assert.strictEqual(R.check(close, { signer: ethers.Wallet.createRandom().address, chainId: 42 }).ok, false, "not by a stranger");
+  assert.strictEqual(R.check(R.UP.encodeFunctionData("setDataBatch", [[...keys, R.nameKey(phone)], [...values, "0x41"]]), { signer: phone, chainId: 42 }).ok, false, "nothing more");
+  assert.strictEqual(R.check(R.UP.encodeFunctionData("setDataBatch", [keys.slice(0, -1), values.slice(0, -1)]), { signer: phone, chainId: 42 }).ok, false, "nothing less");
+});

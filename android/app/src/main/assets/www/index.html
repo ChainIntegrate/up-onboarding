@@ -10,9 +10,13 @@
 <script src="shared/pair.js"></script>
 <script src="shared/catalog.js"></script>
 <script src="shared/card.js"></script>
+<script src="shared/request.js"></script>
+<script src="shared/relay.js"></script>
+<script src="shared/keystore.js"></script>
 <script src="native.js"></script>
 </head>
 <body>
+<div id="writing" hidden role="alertdialog" aria-modal="true"><div class="wbox"><div class="spin"></div><b id="writingTitle"></b><span id="writingText"></span></div></div>
 <header><img src="icon.png" alt=""><span>ChainIntegrate Account</span><button id="langToggle" class="link" type="button">EN</button></header>
 <main>
   <div id="updateBox" class="update" hidden><span id="updateText"></span> <button id="updateLink" class="link" type="button" data-i18n="updateBtn"></button></div>
@@ -21,10 +25,98 @@
   <section id="sStart" hidden>
     <h1 data-i18n="startTitle"></h1>
     <p data-i18n-html="startText"></p>
-    <button id="createBtn" type="button" data-i18n="createBtn"></button>
+    <button id="newBtn" type="button" data-i18n="newBtn"></button>
+    <button id="createBtn" class="secondary" type="button" data-i18n="haveBtn"></button>
+    <p class="note" data-i18n="startKey"></p>
+  </section>
+
+  <section id="sNew" hidden>
+    <button class="link back" type="button" data-back data-i18n="back"></button>
+    <p class="dim" data-i18n="step1"></p>
+    <h1 data-i18n="newTitle"></h1>
+    <label for="nInvite" data-i18n="inviteLabel"></label>
+    <input id="nInvite" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="XXXX-XXXX-XXXX">
+    <label for="nName" data-i18n="nameLabel"></label>
+    <input id="nName" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="32">
+    <p class="hint" id="nameHint"></p>
+    <label for="nDesc" data-i18n="descLabel"></label>
+    <textarea id="nDesc" rows="2" maxlength="1000"></textarea>
+    <span class="label" data-i18n="picLabel"></span>
+    <div class="pic"><img id="nPic" alt="" hidden><button id="picBtn" class="link" type="button" data-i18n="picBtn"></button><button id="picRemove" class="link" type="button" data-i18n="picRemove" hidden></button></div>
+    <label for="nPhone" data-i18n="phoneLabel"></label>
+    <input id="nPhone" type="text" autocomplete="off" maxlength="64">
+    <p class="note" data-i18n-html="publicNote"></p>
+    <button id="newNext" type="button" data-i18n="next"></button>
+  </section>
+
+  <section id="sFile" hidden>
+    <button class="link back" type="button" data-back data-i18n="back"></button>
+    <p class="dim" data-i18n="step2"></p>
+    <h1 data-i18n="fileTitle"></h1>
+    <p data-i18n-html="fileText"></p>
+    <p class="warnbox" data-i18n-html="fileWarn"></p>
+    <label for="fPw" data-i18n="filePw"></label>
+    <input id="fPw" type="password" autocomplete="off" maxlength="200">
+    <p class="hint" id="pwHint"></p>
+    <label for="fPw2" data-i18n="filePw2"></label>
+    <input id="fPw2" type="password" autocomplete="off" maxlength="200">
+    <button id="fileSave" type="button" data-i18n="fileSave"></button>
+  </section>
+
+  <section id="sTerms" hidden>
+    <button class="link back" type="button" data-back data-i18n="back"></button>
+    <p class="dim" data-i18n="step3"></p>
+    <h1 data-i18n="termsTitle"></h1>
+    <div class="panel"><p id="sumName"></p><p id="sumFile" class="ok"></p></div>
+    <p><button id="termsLink" class="link" type="button" data-i18n="termsLink"></button> · <button id="termsPrivacy" class="link" type="button" data-i18n="privacyLink"></button></p>
+    <label class="check"><input id="termsAck" type="checkbox"> <span data-i18n="termsAck"></span></label>
+    <button id="makeBtn" type="button" data-i18n="makeBtn"></button>
+  </section>
+
+  <section id="sRecover" hidden>
+    <button class="link back" type="button" data-back data-i18n="back"></button>
+    <h1 data-i18n="recTitle"></h1>
+    <p data-i18n="recText"></p>
+    <label for="rPw" data-i18n="recPw"></label>
+    <input id="rPw" type="password" autocomplete="off" maxlength="200">
+    <label for="rPhone" data-i18n="phoneLabel"></label>
+    <input id="rPhone" type="text" autocomplete="off" maxlength="64">
+    <button id="recOpen" type="button" data-i18n="recOpen"></button>
+  </section>
+
+  <section id="sLost" hidden>
+    <h1 id="lostTitle"></h1>
+    <p data-i18n="lostText"></p>
+    <div id="lostList"></div>
+    <button id="recGo" type="button" data-i18n="recGo"></button>
+    <button id="recCancel" class="secondary" type="button" data-i18n="cancel"></button>
+  </section>
+
+  <section id="sRenew" hidden>
+    <button class="link back" type="button" data-back data-i18n="back"></button>
+    <h1 data-i18n="renewTitle"></h1>
+    <p data-i18n-html="renewText"></p>
+    <p class="warnbox" data-i18n-html="fileWarn"></p>
+    <label for="wPw" data-i18n="filePw"></label>
+    <input id="wPw" type="password" autocomplete="off" maxlength="200">
+    <p class="hint" id="renewHint"></p>
+    <label for="wPw2" data-i18n="filePw2"></label>
+    <input id="wPw2" type="password" autocomplete="off" maxlength="200">
+    <button id="renewSave" type="button" data-i18n="fileSave"></button>
+  </section>
+
+  <section id="sClose" hidden>
+    <button id="closeBack" class="link back" type="button" data-i18n="back"></button>
+    <h1 data-i18n="closeTitle"></h1>
+    <p data-i18n="closeText"></p>
+    <ul class="what"><li data-i18n="close1"></li><li data-i18n="close2"></li><li data-i18n="close3"></li></ul>
+    <label for="closeName" id="closeLabel"></label>
+    <input id="closeName" type="text" autocomplete="off" autocapitalize="none" spellcheck="false">
+    <button id="closeGo" class="danger" type="button" data-i18n="closeGo" disabled></button>
   </section>
 
   <section id="sPair" hidden>
+    <button class="link back" type="button" data-back data-i18n="back"></button>
     <h1 data-i18n="pairTitle"></h1>
     <ol>
       <li data-i18n-html="pairStep1"></li>
@@ -32,6 +124,7 @@
       <li data-i18n-html="pairStep3"></li>
     </ol>
     <button id="scanBtn" type="button" data-i18n="scanBtn"></button>
+    <div class="panel"><h2 data-i18n="haveFileTitle"></h2><p data-i18n="haveFileText"></p><button id="recBtn" class="secondary" type="button" data-i18n="haveFileBtn"></button></div>
     <details id="byCode">
       <summary data-i18n="byCodeTitle"></summary>
       <p data-i18n="byCodeText"></p>
@@ -50,6 +143,7 @@
 
   <section id="sMain" hidden>
     <h1 id="homeName"></h1>
+    <div id="notice" class="update" hidden><p id="noticeText"></p><button id="noticeGo" class="link" type="button" data-i18n="noticeGo"></button><button id="noticeLater" class="link" type="button" data-i18n="noticeLater"></button></div>
     <div class="tiles" id="tiles"></div>
   </section>
 
@@ -70,7 +164,20 @@
       <p id="sitesText" class="dim" data-i18n="sitesText"></p>
       <div id="sitesList"></div>
     </div>
+    <div id="recBox" class="panel" hidden>
+      <h2 data-i18n="fileTitle"></h2>
+      <p id="recState" class="dim"></p>
+      <details id="recCheckBox">
+        <summary data-i18n="recCheckTitle"></summary>
+        <label for="cPw" data-i18n="recPw"></label>
+        <input id="cPw" type="password" autocomplete="off" maxlength="200">
+        <button id="recCheck" class="secondary" type="button" data-i18n="recOpen"></button>
+      </details>
+      <p id="recLost" class="dim" data-i18n="recLost"></p>
+      <button id="renewBtn" class="secondary" type="button"></button>
+    </div>
     <button id="profileBtn" class="secondary" type="button" data-i18n="profileBtn"></button>
+    <button id="closeBtn" class="link dangerlink" type="button" data-i18n="closeBtn" hidden></button>
   </section>
 
   <div class="msg" id="msg"></div>

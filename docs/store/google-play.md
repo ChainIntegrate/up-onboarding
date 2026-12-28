@@ -18,7 +18,25 @@ contano solo dopo aver aderito dal link `https://play.google.com/apps/testing/it
 tester"); il link della pagina dell'app serve solo a installarla. GasTrace (`it.chainintegrate.gascylinders`) ha il
 suo test chiuso e i suoi tester.
 
-### Novità della 0.1.11 (da incollare in "Note sulla release")
+### Novità della 0.2.0 (da incollare in "Note sulla release")
+
+Prima di caricarla: il server aggiornato (la pagina `/elimina-account/`, l'informativa, il servizio) e le dichiarazioni
+del punto 3 "dalla 0.2.0". Prima il **test interno**, poi il test chiuso.
+
+```
+<it-IT>
+- Crei il tuo account direttamente dal telefono, con il codice di invito.
+- File di recupero: se perdi il telefono, rientri nel tuo account da un telefono nuovo. Il file e la password li hai solo tu.
+- Puoi eliminare il tuo account dall'app.
+</it-IT>
+<en-US>
+- Create your account directly on the phone, with the invitation code.
+- Recovery file: if you lose the phone, you get back into your account from a new one. Only you have the file and its password.
+- You can delete your account from the app.
+</en-US>
+```
+
+### Novità della 0.1.11
 
 ```
 <it-IT>
@@ -80,15 +98,17 @@ ChainIntegrate Account è l'app del tuo account ChainIntegrate: apri i progetti 
 TraceabilityRegistry, Supplier Trust) e confermi le loro richieste dal telefono, con un solo account e senza parole
 tecniche.
 
-• Colleghi il telefono al tuo account inquadrando il codice QR che mostra l'estensione ChainIntegrate Account sul
+• Crei il tuo account dal telefono con il codice di invito, e salvi un file di recupero per rientrare da un telefono
+  nuovo: il file e la sua password li hai solo tu.
+• Oppure colleghi il telefono al tuo account inquadrando il codice QR che mostra l'estensione ChainIntegrate Account sul
   computer.
 • La chiave del telefono resta nel telefono, protetta dal suo blocco schermo (impronta, volto o PIN).
 • Apri i siti dei progetti dall'app; ogni richiesta si apre in una finestra che la spiega in parole semplici:
   confermi tu, ogni volta.
 • Le operazioni le invia ChainIntegrate: non paghi nulla.
+• Puoi eliminare il tuo account dall'app.
 
-Serve un account ChainIntegrate (si crea con il codice di invito ricevuto da ChainIntegrate) e il computer con
-l'estensione per collegare il telefono la prima volta.
+Serve un codice di invito di ChainIntegrate per creare l'account, oppure un account che hai già.
 
 ### Full description (English)
 
@@ -96,14 +116,16 @@ ChainIntegrate Account is the app of your ChainIntegrate account: open ChainInte
 TraceabilityRegistry, Supplier Trust) and confirm their requests from your phone, with one account and no technical
 words.
 
-• Link the phone to your account by scanning the QR code the ChainIntegrate Account extension shows on your computer.
+• Create your account on the phone with the invitation code, and save a recovery file to get back in from a new phone:
+  only you have the file and its password.
+• Or link the phone to your account by scanning the QR code the ChainIntegrate Account extension shows on your computer.
 • The phone's key stays on the phone, protected by its screen lock (fingerprint, face or PIN).
 • Open the projects' sites from the app; each request opens a window that explains it in plain words: you confirm,
   every time.
 • ChainIntegrate sends the operations: you pay nothing.
+• You can delete your account from the app.
 
-You need a ChainIntegrate account (created with the invitation code ChainIntegrate gives you) and the computer with
-the extension to link the phone the first time.
+You need an invitation code from ChainIntegrate to create the account, or an account you already have.
 
 ## 3. Contenuti dell'app (dichiarazioni)
 
@@ -113,7 +135,7 @@ the extension to link the phone the first time.
   meno di 500 caratteri), senza nome utente né password:
 
   ```
-  No login needed. On a computer, open https://account.chainintegrate.it/demo.html : it shows a QR code for a demo account. In the app, press "Create this phone's key" (confirm with the screen lock), then "Scan the QR" and scan that code. After about a minute the app opens the demo account: its home, the projects' sites and the confirmation window. The code renews itself; the page can be opened any time.
+  No login needed. On a computer, open https://account.chainintegrate.it/demo.html : it shows a QR code for a demo account. In the app, press "I already have an account" (confirm with the screen lock), then "Scan the QR" and scan that code. After about a minute the app opens the demo account: its home, the projects' sites and the confirmation window. The code renews itself; the page can be opened any time.
   ```
 
   La pagina e la conferma automatica: `tools/creator/README.md`, "The demo account". L'account dimostrativo non
@@ -136,11 +158,21 @@ the extension to link the phone the first time.
   - Dalla 0.1.10, con la verifica dell'identità (da dichiarare **prima** di caricarla): **Informazioni personali**, "Nome"
     e "Altre informazioni" (il codice fiscale), nel file firmato con la carta che va a UP CIE Link: raccolti, non
     condivisi, facoltativi; scopo: funzionalità dell'app.
-  - Account: "La mia app non consente agli utenti di creare un account", accesso con account creati fuori dall'app
-    ("Altro": nell'estensione, con un codice di invito).
+  - Account, fino alla 0.1.11: "La mia app non consente agli utenti di creare un account", accesso con account creati
+    fuori dall'app ("Altro": nell'estensione, con un codice di invito).
+  - **Dalla 0.2.0** (da cambiare **prima** di caricarla):
+    - Creazione dell'account: l'app **consente** di creare un account; metodo **"Altro"**: una chiave creata sul telefono,
+      protetta da impronta, volto o PIN, con un codice di invito (nessuna password dell'account).
+    - **URL per eliminare l'account**: `https://account.chainintegrate.it/elimina-account/`. Eliminazione dei soli
+      dati senza eliminare l'account: No.
+    - **Informazioni personali**, "Nome" (il nome del profilo, che può essere quello di una persona) e "Altre
+      informazioni" (la descrizione): raccolti; scopo: funzionalità dell'app, gestione dell'account. Il profilo è
+      pubblico per scelta dell'utente, e l'app lo dice prima della creazione.
+    - **Foto e video**, "Foto" (l'immagine del profilo): raccolta, facoltativa; scopo: funzionalità dell'app.
+    - Il file di recupero e la sua password non lasciano il telefono verso ChainIntegrate: non sono dati raccolti.
   - Nient'altro (la chiave non lascia il telefono; nessuna posizione, contatto, arresti anomali).
   - Crittografati in transito: **Sì** (HTTPS).
-  - Eliminazione: **Sì**, su richiesta a `info@chainintegrate.it` (quello che è già nel registro pubblico non si
+  - Eliminazione: **Sì**, dall'app (dalla 0.2.0) o su richiesta a `info@chainintegrate.it` (quello che è già nel registro pubblico non si
     cancella, come dice l'informativa).
 
 ### Funzioni finanziarie: la scelta

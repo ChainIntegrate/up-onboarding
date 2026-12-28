@@ -2,7 +2,8 @@
 // described again from the catalog (shared/catalog.js) with the extension's words, checked on the network (the
 // registry made by the project, the car is yours, the 10-car limit, a project's administrator-only requests read from
 // the account), and only after "Confirm" and the fingerprint, face or PIN signed by the phone's key (native code,
-// "signDigest": the key never reaches this page). An operation goes through ChainIntegrate's relay, the service paying.
+// "signDigest": the key never reaches this page). The account's deletion and a new recovery file's key are confirmed
+// here too, asked by the home only. An operation goes through ChainIntegrate's relay, the service paying.
 // This page has no network of its own: the service and the readings through the native side (Bridge).
 "use strict";
 (function () {
@@ -27,6 +28,14 @@
       car_not_offered: "❌ Quest'auto non ti è stata offerta: richiesta rifiutata.",
       adminOnly: "❌ Le richieste di {p} si confermano solo da un dispositivo amministratore del tuo account. Questo telefono ha un accesso.",
       network_unreadable: "❌ Non riesco a leggere la rete per controllare la richiesta. Riprova tra poco.",
+      closeTitle: "Eliminare il tuo account?", closeSite: "Lo hai chiesto tu, da questa app",
+      closeLines: ["Questo telefono, il file di recupero e ogni altro dispositivo non potranno più usare l'account. Non si torna indietro: nessuno potrà riaprirlo, nemmeno ChainIntegrate.",
+        "Il nome, la descrizione e l'immagine del profilo vengono tolti.", "Quello che hai già registrato nei servizi resta nei loro registri pubblici."],
+      closeOk: "Elimina l'account", closePrompt: "Elimina per sempre il tuo account ChainIntegrate.",
+      renewTitle: "Collegare il nuovo file di recupero?", fileName: "File di recupero", renewPrompt: "Collega il nuovo file di recupero al tuo account.", renewed: "✅ File collegato.",
+      renewLines: ["Con il file che hai appena salvato e la sua password si potrà rientrare nel tuo account da un telefono nuovo, con tutti i permessi.", "Conferma solo se il file lo hai appena salvato tu, da questa app."],
+      closingTitle: "Sto eliminando il tuo account…", closed: "✅ Account eliminato.",
+      err_not_allowed: "la richiesta è stata rifiutata",
       cancelled: "Conferma annullata.", failed: "❌ Non è andata a buon fine: {e}",
       err_network: "ChainIntegrate non è raggiungibile.", err_refused: "l'operazione è stata rifiutata", err_daily_limit: "troppe operazioni oggi, riprova domani",
       err_no_lock: "il telefono non ha un blocco schermo", err_invalidated: "Android ha disattivato la chiave di questo telefono", err_keystore: "il telefono non ha potuto usare la chiave",
@@ -49,6 +58,14 @@
       car_not_offered: "❌ This car was not offered to you: request refused.",
       adminOnly: "❌ {p}'s requests are confirmed only from an administrator device of your account. This phone has an access.",
       network_unreadable: "❌ The network cannot be read to check the request. Try again shortly.",
+      closeTitle: "Delete your account?", closeSite: "Asked by you, from this app",
+      closeLines: ["This phone, the recovery file and every other device will no longer be able to use the account. There is no way back: nobody can open it again, not even ChainIntegrate.",
+        "The profile's name, description and picture are removed.", "What you already recorded in the services stays in their public registries."],
+      closeOk: "Delete the account", closePrompt: "Delete your ChainIntegrate account for ever.",
+      renewTitle: "Link the new recovery file?", fileName: "Recovery file", renewPrompt: "Link the new recovery file to your account.", renewed: "✅ File linked.",
+      renewLines: ["With the file you just saved and its password one can get back into your account from a new phone, with every permission.", "Confirm only if you have just saved the file yourself, from this app."],
+      closingTitle: "Deleting your account…", closed: "✅ Account deleted.",
+      err_not_allowed: "the request was refused",
       cancelled: "Confirmation cancelled.", failed: "❌ It did not work: {e}",
       err_network: "ChainIntegrate cannot be reached.", err_refused: "the operation was refused", err_daily_limit: "too many operations today, try again tomorrow",
       err_no_lock: "the phone has no screen lock", err_invalidated: "Android disabled this phone's key", err_keystore: "the phone could not use the key",
@@ -76,6 +93,23 @@
       return r.result;
     },
   };
+
+  // The account's deletion, asked by the home of this app (MainActivity "closeAccount"; a site cannot): the relay's
+  // closeAccount built from the account's keys as they are now.
+  const closing = () => !!req && req.internal === "closeAccount";
+  async function closePayload() {
+    const p = await service("/api/profile/read", { account: req.account, signer: phone });
+    if (p.role !== "admin" || !Array.isArray(p.keys)) throw Object.assign(new Error(t("err_not_allowed")), { shown: true });
+    return UPRelay.closeAccount({ list: p.keys });
+  }
+
+  // A new recovery file's key, asked by the home (MainActivity "addRecovery"): one more administrator of the account.
+  const renewing = () => !!req && req.internal === "addRecovery";
+  async function recoveryPayload() {
+    const p = await service("/api/profile/read", { account: req.account, signer: phone });
+    if (p.role !== "admin" || !Array.isArray(p.keys)) throw Object.assign(new Error(t("err_not_allowed")), { shown: true });
+    return UPRelay.addDevice({ length: p.keys.length, address: req.address, role: "admin", name: t("fileName"), chainId: req.chainId });
+  }
 
   // What the request is, from the catalog: { title, lines, kind, digest, needs, call }.
   function describe(current) {
@@ -115,6 +149,20 @@
     $("ok").textContent = t("ok");
     if (!req) return;
     UPCard.render($("acct"), card || { address: ethers.getAddress(req.account), name: "" }, { copy: t("copy"), copied: t("copied"), account: t("account") });
+    if (closing()) {
+      $("site").textContent = t("closeSite"); $("title").textContent = t("closeTitle"); $("ok").textContent = t("closeOk"); $("note").textContent = "";
+      $("writingTitle").textContent = t("closingTitle"); $("writingText").textContent = t("writingText");
+      $("what").textContent = "";
+      I18N[LANG].closeLines.forEach((l, i) => $("what").appendChild(Object.assign(document.createElement("li"), { textContent: l, className: i ? "" : "sensitive" })));
+      return;
+    }
+    if (renewing()) {
+      $("site").textContent = t("closeSite"); $("title").textContent = t("renewTitle"); $("note").textContent = "";
+      $("writingTitle").textContent = t("writingTitle"); $("writingText").textContent = t("writingText");
+      $("what").textContent = "";
+      for (const l of I18N[LANG].renewLines) $("what").appendChild(Object.assign(document.createElement("li"), { textContent: l }));
+      return;
+    }
     $("site").textContent = `${t("site")} ${new URL(req.origin).host}`;
     $("writingTitle").textContent = t("writingTitle"); $("writingText").textContent = t("writingText");
     if (!said || !said.ok) return;
@@ -166,12 +214,14 @@
         }
       }
       // The fingerprint prompt says what is confirmed (the request's first line).
-      const prompt = { title: t("promptTitle"), text: `${said.projectName}: ${said.lines[0] ? said.lines[0][LANG] : said.title[LANG]}` };
+      const prompt = closing() ? { title: t("closeTitle"), text: t("closePrompt") } : renewing() ? { title: t("renewTitle"), text: t("renewPrompt") } : { title: t("promptTitle"), text: `${said.projectName}: ${said.lines[0] ? said.lines[0][LANG] : said.title[LANG]}` };
       let result;
-      if (said.kind === "call") { say(t("sending"), "dim"); result = (await relaySend(UPRelay.projectCall(said.call.to, said.call.data), prompt)).tx; }
+      if (closing()) { say(t("checking"), "dim"); result = (await relaySend(await closePayload(), prompt)).tx; }
+      else if (renewing()) { say(t("checking"), "dim"); result = (await relaySend(await recoveryPayload(), prompt)).tx; }
+      else if (said.kind === "call") { say(t("sending"), "dim"); result = (await relaySend(UPRelay.projectCall(said.call.to, said.call.data), prompt)).tx; }
       else result = await App.call("signDigest", { digest: said.digest, ...prompt });
       await answer({ result });
-      say(t("done"), "ok");
+      say(t(closing() ? "closed" : renewing() ? "renewed" : "done"), "ok");
       setTimeout(close, 900);
     } catch (e) {
       if (e && e.code === "cancelled") { say(t("cancelled")); $("ok").disabled = false; }
@@ -209,6 +259,17 @@
       card = c; render();
       try { await App.store.set("card", c); } catch (e) { /* shown anyway */ }
     });
+    if (closing()) {
+      if (req.lang === "it" || req.lang === "en") LANG = req.lang;
+      said = { ok: true }; render(); $("ok").classList.add("danger"); $("ok").hidden = false;
+      return;
+    }
+    if (renewing()) {
+      if (req.lang === "it" || req.lang === "en") LANG = req.lang;
+      if (!ethers.isAddress(req.address)) return refuse(t("notAllowed", { r: "address" }), "address");
+      said = { ok: true }; render(); $("ok").hidden = false;
+      return;
+    }
     said = describe();
     // A request described from the registry's current values (GasTrace's SetData): read them, describe it again.
     if (said.ok && said.reads && said.reads.length) {

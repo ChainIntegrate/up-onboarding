@@ -10,7 +10,7 @@
     "test:e2e": "node test/e2e.js",
     "test:extension": "node test/extension.js",
     "test:creator": "node test/creator.js",
-    "test:android": "node test/android-app.js",
+    "test:android": "node test/android-app.js && node test/android-onboarding.js",
     "pack:extension": "node tools/pack-extension.js",
     "sync": "node tools/sync-shared.js"
   },

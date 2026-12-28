@@ -1,6 +1,8 @@
 # Onboarding da telefono: documento di progetto
 
-Proposta del 22 dicembre 2026, da rivedere con il maintainer prima di scrivere codice. Oggi un account nasce solo
+Proposta del 22 dicembre 2026, approvata dal maintainer (punto 10). **La prima parte è nell'app 0.2.0** (28 dicembre
+2026, scelta del maintainer: creazione, recupero su un telefono nuovo ed eliminazione insieme): cosa c'è e cosa manca
+al punto 11. Prima della 0.2.0 un account nasce solo
 nell'estensione, su un computer; il telefono si collega dopo, con il QR. Qui: un cliente che ha solo il telefono
 riceve l'invito, crea l'account e lo usa, tutto dall'app ChainIntegrate Account per Android. Generale per ogni
 servizio, presente e futuro; primo caso reale: i privati di CarTrace.
@@ -143,3 +145,19 @@ In tutti e due i casi l'account ha solo il progetto dell'invito; la pagina degli
 5. **Ordine delle tappe**: come al punto 9 (creazione dal telefono, poi recupero e autorizzazione di un computer,
    poi App Links); la tappa 4 sospesa.
 6. **Solo Android**: iPhone resta fuori.
+
+## 11. Com'è fatto nella 0.2.0 (28 dicembre 2026)
+
+- **Creazione**: come ai punti 2-4. Il file di recupero nasce **prima** dell'account (così nessun account resta senza),
+  quindi non contiene l'indirizzo dell'account: al recupero lo trova il servizio dall'indirizzo pubblico della chiave.
+- **Il recupero non passa mai da ChainIntegrate** (confermato con il maintainer il 28 dicembre): il servizio riceve
+  solo l'indirizzo pubblico della chiave di recupero e le operazioni firmate.
+- **Recupero su un telefono nuovo**: file e password, poi l'elenco degli altri dispositivi, da spuntare se persi.
+- **Eliminazione**: `UPRelay.closeAccount` (tutte le chiavi, anche il delegato di LUKSO, e il profilo), firmata da un
+  telefono amministratore; poi il servizio cancella i suoi dati e toglie i file dal nodo IPFS (`finishDeletions`,
+  ripetuta finché riesce). Senza l'app: la pagina `/elimina-account/` e il comando `creator.js forget`.
+- **File di recupero perso, telefono ancora in mano**: l'app ne crea uno nuovo (chiesto dal maintainer il 28 dicembre). Il
+  telefono autorizza la nuova chiave (finestra di conferma, `addRecovery`), poi la nuova chiave toglie la vecchia.
+- **Manca ancora**: aggiungere un computer dal telefono (oggi un computer lo autorizza solo un altro computer
+  amministratore, quindi chi ha solo il telefono non può ancora aggiungerne uno), revocare dispositivi dall'app, il link
+  d'invito che apre l'app.
