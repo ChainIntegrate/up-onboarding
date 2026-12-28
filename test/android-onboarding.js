@@ -112,7 +112,7 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
     phone.at = (id) => phone.page.waitForSelector(`#${id}:not([hidden])`);
     phone.says = (re) => phone.page.waitForFunction((s) => new RegExp(s).test(document.querySelector("#msg").textContent), re.source);
     phone.back = () => phone.page.evaluate(() => window.appBack());
-    phone.shot = async (name) => { if (process.env.SHOTS) await phone.page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage: true }); };
+    phone.shot = async (name) => { if (!process.env.SHOTS) return; await phone.page.evaluate(() => { const m = document.querySelector("#msg"); if (/^❌/.test(m.textContent)) m.textContent = ""; }); await phone.page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage: true }); };
     await phone.open();
     return phone;
   }
