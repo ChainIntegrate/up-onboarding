@@ -19,6 +19,8 @@ import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebViewClientCompat
 import androidx.webkit.WebViewCompat
 import org.json.JSONObject
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
 
 /**
@@ -123,7 +125,7 @@ class SiteActivity : AppCompatActivity() {
             val u = Uri.parse(url)
             if (u.scheme != "https" || originOf(u) !in origins) return@setDownloadListener
             val name = safeName(android.webkit.URLUtil.guessFileName(url, contentDisposition, mimeType))
-            if (CieFile.isStatement(u)) { signWithCard(url, name); return@setDownloadListener }
+            if (CieFile.isStatement(u)) { signWithCard(url); return@setDownloadListener }
             val req = android.app.DownloadManager.Request(u).setMimeType(mimeType).setTitle(name)
                 .addRequestHeader("User-Agent", userAgent)
                 .setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
@@ -187,9 +189,11 @@ class SiteActivity : AppCompatActivity() {
             // The file just signed in CieSign and shared with this app: given at once, to the verification's site only
             // (once: asked again, the person chooses).
             if (Uri.parse(view.url ?: "").let { it.scheme == "https" && it.host == CieFile.HOST }) {
-                val signed = if (cieGiven) null else CieFile.recent(this@SiteActivity)
-                if (signed != null) { cieGiven = true; callback.onReceiveValue(arrayOf(signed)); toast(getString(R.string.cie_given)); return true }
-                if (cieGiven) CieFile.forget(this@SiteActivity)
+                val signed = CieFile.recent(this@SiteActivity)
+                if (signed != null && signed.lastModified() != cieGiven) {
+                    cieGiven = signed.lastModified(); callback.onReceiveValue(arrayOf(CieFile.uriOf(this@SiteActivity, signed))); toast(getString(R.string.cie_given)); return true
+                }
+                if (cieGiven != 0L) CieFile.forget(this@SiteActivity)
             }
             chooserCallback = callback
             val pick = params.createIntent()
@@ -199,21 +203,50 @@ class SiteActivity : AppCompatActivity() {
         }
     }
 
-    // The text the identity card signs: saved, then CieSign opened with it (CieFile).
-    private var cieGiven = false // the signed file already given to the page
-    private fun signWithCard(url: String, name: String) {
-        cieGiven = false
+    // The text the identity card signs: saved, then the steps to do in CieSign (CieFile), with the file's name.
+    private var cieGiven = 0L // the signed file already given to the page (its time), 0 when none
+    private fun signWithCard(url: String) {
+        cieGiven = 0L
         CieFile.forget(this)
+        val it = Locale.getDefault().language == "it"
         bridge.io.execute {
-            val uri = try { CieFile.save(applicationContext, url, name) } catch (e: Exception) { null }
-            runOnUiThread {
-                if (isFinishing) return@runOnUiThread
-                if (uri == null) toast(getString(R.string.download_failed))
-                else if (CieFile.openCieSign(this, uri)) toast(getString(R.string.cie_sign, name))
-                else toast(getString(R.string.cie_no_app, name))
-            }
+            val name = try { CieFile.save(applicationContext, url, CieFile.nameFor(Date(), it)) } catch (e: Exception) { null }
+            runOnUiThread { if (!isFinishing) { if (name == null) toast(getString(R.string.download_failed)) else cieSteps(name, it) } }
         }
     }
+    private fun cieSteps(name: String, it: Boolean) {
+        val there = CieFile.installed(this)
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(if (it) "Firma con la carta" else "Sign with the card")
+            .setMessage(if (it) "Ho salvato nella cartella Download il file:\n\n$name\n\n1. In CieSign premi «Firma» e scegli questo file. I file più vecchi possono comparire per primi.\n\n2. Scegli il formato CAdES (.p7m), appoggia la carta e scrivi il PIN.\n\n3. Alla fine premi «Condividi» e scegli ChainIntegrate Account: il file firmato si allega da solo."
+                else "Saved in the Download folder, the file:\n\n$name\n\n1. In CieSign press «Sign» and choose this file. Older files may be listed first.\n\n2. Choose the CAdES (.p7m) format, hold the card against the phone and type its PIN.\n\n3. At the end press «Share» and choose ChainIntegrate Account: the signed file is attached by itself.")
+            .setNegativeButton(if (it) "Chiudi" else "Close", null)
+        if (there) dialog.setPositiveButton(if (it) "Apri CieSign" else "Open CieSign") { _, _ -> CieFile.openCieSign(this) }
+        else dialog.setPositiveButton(if (it) "Installa CieSign" else "Install CieSign") { _, _ -> try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(CieFile.STORE))) } catch (e: Exception) { /* no browser */ } }
+        dialog.show()
+    }
+
+    // Back from CieSign with the signed file: put in the page's file field, as if chosen there (attach-file.js checks
+    // the page is the verification's and has the field). Tried again every second while this screen is in front, for a
+    // page still loading or at an earlier step. The page sends it only when the person presses its button.
+    private var resumed = false
+    private val attach = Runnable { attachSigned() }
+    private fun attachSigned() {
+        site.removeCallbacks(attach)
+        val f = CieFile.recent(this) ?: return
+        val stamp = f.lastModified()
+        if (!resumed || stamp == cieGiven) return
+        if (Uri.parse(site.url ?: "").let { it.scheme == "https" && it.host == CieFile.HOST }) {
+            val data = try { android.util.Base64.encodeToString(f.readBytes(), android.util.Base64.NO_WRAP) } catch (e: Exception) { return }
+            site.evaluateJavascript(attachScript.replace("/*DATA*/", data)) { r ->
+                if (r == "true") { cieGiven = stamp; toast(getString(R.string.cie_given)) }
+            }
+        }
+        site.postDelayed(attach, 1000)
+    }
+    private val attachScript by lazy { assets.open("www/attach-file.js").bufferedReader().use { it.readText() } }
+    override fun onResume() { super.onResume(); resumed = true; if (::site.isInitialized) attachSigned() }
+    override fun onPause() { resumed = false; if (::site.isInitialized) site.removeCallbacks(attach); super.onPause() }
 
     // A file the page made itself (a CSV, a PDF: a blob: or data: link with a download name), sent by the provider as
     // base64: saved into Download (MediaStore, no permission), at most 20 MB.
@@ -241,7 +274,7 @@ class SiteActivity : AppCompatActivity() {
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     override fun onDestroy() {
-        if (cieGiven) CieFile.forget(this)
+        if (cieGiven != 0L) CieFile.forget(this)
         if (::site.isInitialized) site.destroy()
         if (::engine.isInitialized) engine.destroy()
         super.onDestroy()

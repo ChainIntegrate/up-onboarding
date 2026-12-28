@@ -1,4 +1,4 @@
-# Android app (0.1.10, 2026-12-28)
+# Android app (0.1.11, in development; released: 0.1.10, 2026-12-28)
 
 "ChainIntegrate Account" on the phone: the phone counterpart of the [extension](../extension/), for the client who
 already has an account. Separate from UP Wallet for Android. Agreed with the maintainer on 2026-12-14 (BACKLOG item
@@ -194,17 +194,19 @@ Android's "unknown sources" permission for the browser is asked once; the guide 
   (its logo from its own repository, `assets/www/projects/`, else its initial; CarTrace's opens `/app/`), then "Account" (address, this phone's role, the public profile). A phone revoked from a
   computer says so and goes back to linking.
 - The identity verified with the Italian identity card (0.1.10, `CieFile.kt`): on the "Account" page of the accounts it
-  was given to, the state read from the network and UP CIE Link's site. The text to sign is saved in Download and
-  CieSign (`it.ipzs.ciesign`) opened with it, or just opened; the signed `.p7m` shared from CieSign with this app is
-  kept in the private cache at most 15 minutes and given to that site only, when it asks for a file. Not tried on a
-  phone yet.
+  was given to, the state read from the network and UP CIE Link's site. The text to sign is saved in Download,
+  named by day and time (`DA-FIRMARE-28-12-ore-18-05.txt`); a dialog names it with the steps and opens CieSign
+  (`it.ipzs.ciesign`) empty: CieSign cannot sign a file handed over by another app (tried 2026-12-28 with 0.1.10), only
+  one chosen in it. The signed `.p7m` shared from CieSign with this app is kept in the private cache at most 15 minutes
+  and put in that site's page by itself (0.1.11, `attach-file.js`), or given when it asks for a file. Tried on a phone
+  2026-12-28 (0.1.10) up to the Ministry's revocation service, which was down.
 - The connected sites (0.1.10): on the "Account" page, the projects' sites this phone connected to the account, each
   disconnectable (`engine.js` then gives it no address and refuses its requests until it is connected again).
 - The page `web/telefono/` (2026-12-28): the extension's QR opened with the phone's camera says to use the app, or how
   to get it; the pairing after `#` is dropped from the address, never read nor sent. Its APK link follows
   `web/android/latest.txt` (a unit test checks it): change both after a release.
 - Google Play (0.1.9): the release has the App Bundle (`.aab`) signed with the release key; installed by Google
-  Play the app shows no notice of the APK (the Play Store updates it). Listing and signing: `docs/store/google-play.md`.
+  Play the app's update notice opens its page in the Play Store (0.1.11), never the APK. Listing and signing: `docs/store/google-play.md`.
 - The account's card (0.1.8, `shared/card.js`): in the signing window and on the account's page, "@name#abcd", the
   profile's picture (from the service, checked with its hash) and the full address with "Copy", as the extension.
 - `app/src/main/assets/www/`: the screens in HTML and JavaScript, with the shared code copied by

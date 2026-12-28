@@ -224,8 +224,10 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
     "a newer version is announced; \"Update\" opens its APK (this repository's releases) in the phone's browser, to install over the app");
   native.fromPlay = true;
   await page.reload(); await page.waitForFunction(() => /0\.1\.0/.test(document.querySelector("#appVersion").textContent));
-  await page.waitForTimeout(500);
-  check(await page.isHidden("#updateBox"), "installed from Google Play: no notice of the APK (the Play Store updates the app)");
+  await page.waitForSelector("#updateBox:not([hidden])");
+  await page.click("#updateLink");
+  for (let i = 0; i < 50 && !/play\.google/.test(native.opened); i++) await page.waitForTimeout(20);
+  check(native.opened === "https://play.google.com/store/apps/details?id=it.chainintegrate.account", "installed from Google Play: \"Update\" opens the app's page in the Play Store, never the APK");
   native.fromPlay = false;
 
   // ---- the engine of a project's site in the app (SiteActivity: engine.html), as the extension's background.js
@@ -325,6 +327,28 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
     await g.evaluate(() => { const a = document.createElement("a"); a.href = "#sezione"; a.click(); });
     check((await g.evaluate(() => window.ChainIntegrateAccountApp.sent.length)) === before, "site: an ordinary link is left to the page");
     await pctx.close();
+  }
+
+  // ---- the file signed in CieSign put in the verification's page (attach-file.js), whose field and button are as in
+  // UP CIE Link's page (frontend/js/app.js, stepCie)
+  {
+    const actx = await browser.newContext();
+    await actx.route("https://**/*", (r) => r.fulfill({ status: 200, contentType: "text/html", body: '<!doctype html><div id="x"></div>' }));
+    const p = await actx.newPage();
+    const FILE = Buffer.concat([Buffer.from([0x30, 0x82]), Buffer.alloc(3000, 7)]);
+    const run = () => p.evaluate(fs.readFileSync(path.join(WWW, "attach-file.js"), "utf8").replace("/*DATA*/", FILE.toString("base64")));
+    const field = () => p.evaluate(() => {
+      document.querySelector("#x").innerHTML = '<input type="file" id="p7m" accept=".p7m,application/pkcs7-mime"><button id="send" disabled>Invia</button>';
+      const f = document.querySelector("#p7m"); f.addEventListener("change", () => { document.querySelector("#send").disabled = !f.files[0]; });
+    });
+    await p.goto("https://up-cie-link.chainintegrate.it/collega");
+    check((await run()) === false, "signed file: nothing done while the page has no file field yet");
+    await field();
+    check((await run()) === true && await p.isEnabled("#send"), "signed file: attached by itself, the page's send button ready");
+    check(Buffer.from(await p.evaluate(async () => [...new Uint8Array(await document.querySelector("#p7m").files[0].arrayBuffer())])).equals(FILE), "signed file: its bytes unchanged");
+    await p.goto("https://cartrace.chainintegrate.it/"); await field();
+    check((await run()) === false && (await p.evaluate(() => document.querySelector("#p7m").files.length)) === 0, "signed file: never put in another site's page");
+    await actx.close();
   }
 
   // ---- the signing window (SignerActivity: signer.html): a project's request described, checked, signed by the

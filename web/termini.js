@@ -1,6 +1,6 @@
 // The terms of service of the ChainIntegrate Account extension and of the account service (termini.html), accepted
 // in the extension before an account is created. UPRequest.TERMS, sent with the request, is the date of the latest
-// change to these terms or to the privacy notice (2026-12-27: the privacy notice, the identity verification in the app; the terms, open to adults too).
+// change to these terms or to the privacy notice (2026-12-27: the privacy notice, the identity verification in the app; the terms, open to adults too; 2026-12-28: the privacy notice only).
 // Approved by the maintainer on 2026-11-15 (audit U-13). Static text only: every string is written here.
 (function () {
   "use strict";

@@ -342,12 +342,10 @@
   async function checkVersion() {
     let fromPlay = false;
     try { const i = await App.call("info"); version = i.version; fromPlay = i.store === true; } catch (e) { version = null; }
-    // Installed from Google Play: the Play Store updates the app, no notice of the APK here.
-    if (fromPlay) { latest = null; $("updateBox").hidden = true; applyI18n(); return; }
     try {
       const h = await App.call("health");
       const a = h && h.android;
-      latest = a && /^\d+\.\d+\.\d+$/.test(a.version) && /^https:\/\/github\.com\/ChainIntegrate\/up-onboarding\/releases\/download\/android-v[0-9.]+\/[\w.-]+\.apk$/.test(a.download) && /^[0-9a-f]{64}$/.test(a.sha256 || "") && version && newer(a.version, version) ? a : null;
+      latest = a && /^\d+\.\d+\.\d+$/.test(a.version) && /^https:\/\/github\.com\/ChainIntegrate\/up-onboarding\/releases\/download\/android-v[0-9.]+\/[\w.-]+\.apk$/.test(a.download) && /^[0-9a-f]{64}$/.test(a.sha256 || "") && version && newer(a.version, version) ? { ...a, play: fromPlay } : null;
     } catch (e) { latest = null; }
     $("updateBox").hidden = !latest;
     applyI18n();
@@ -355,8 +353,12 @@
   // The update: the APK of this repository's releases, downloaded by the phone's browser and installed over this
   // version by Android, which accepts it only if it is signed with the same key (the phone's key stays). The app does
   // not install apps itself: no permission to install packages (Play Protect blocks an unknown app that has it).
+  // Installed from Google Play, the button opens the app's page in the Play Store instead, never the APK (as GasTrace's
+  // app): the Play Store's own updates can come days later.
+  const PLAY_URL = "https://play.google.com/store/apps/details?id=it.chainintegrate.account";
   $("updateLink").addEventListener("click", async () => {
     if (!latest) return;
+    if (latest.play) { await App.call("openUrl", { url: PLAY_URL }); return; }
     await App.call("openUrl", { url: latest.download }); say(t("updateReady"));
   });
 
