@@ -9,7 +9,7 @@
     en: {
       lang: "Italiano", title: "ChainIntegrate Account: demo account",
       lead: "For reviewing the ChainIntegrate Account app without a ChainIntegrate account of your own: this page links your phone to a demo account.",
-      steps: ["Install the ChainIntegrate Account app on the phone and open it.", "Press \"Create this phone's key\" and confirm with the phone's screen lock (fingerprint, face or PIN).",
+      steps: ["Install the ChainIntegrate Account app on the phone and open it.", "Press \"I already have an account\" and confirm with the phone's screen lock (fingerprint, face or PIN).",
         "Press \"Scan the QR\" and scan the code below.", "Wait about a minute: the app opens the demo account's home, with the projects' sites and the confirmation window."],
       waiting: "Scan this code with the app. It is valid for 5 minutes; a new one appears by itself.", linking: "Phone linked to the code: authorizing it on the demo account (about a minute)…",
       linked: "✅ Done: the phone is in the demo account. The app opens it by itself.", failed: "❌ The phone could not be authorized now. Press \"New code\" and try again.",
@@ -19,7 +19,7 @@
     it: {
       lang: "English", title: "ChainIntegrate Account: account dimostrativo",
       lead: "Per provare l'app ChainIntegrate Account senza un account ChainIntegrate tuo: questa pagina collega il telefono a un account dimostrativo.",
-      steps: ["Installa l'app ChainIntegrate Account sul telefono e aprila.", "Premi \"Crea la chiave di questo telefono\" e conferma con il blocco schermo (impronta, volto o PIN).",
+      steps: ["Installa l'app ChainIntegrate Account sul telefono e aprila.", "Premi \"Ho già un account\" e conferma con il blocco schermo (impronta, volto o PIN).",
         "Premi \"Inquadra il QR\" e inquadra il codice qui sotto.", "Aspetta circa un minuto: l'app apre la home dell'account dimostrativo, con i siti dei progetti e la finestra di conferma."],
       waiting: "Inquadra questo codice con l'app. Vale 5 minuti; poi ne compare uno nuovo da solo.", linking: "Telefono collegato al codice: lo autorizzo sull'account dimostrativo (circa un minuto)…",
       linked: "✅ Fatto: il telefono è nell'account dimostrativo. L'app lo apre da sola.", failed: "❌ Non è stato possibile autorizzare il telefono ora. Premi \"Nuovo codice\" e riprova.",

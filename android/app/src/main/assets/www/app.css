@@ -59,3 +59,18 @@ button.upcard-copy { display: inline; width: auto; margin: 0; padding: 4px 6px; 
 #acct.upcard { margin-bottom: 10px; }
 #accCard .upcard-pic { width: 72px; height: 72px; }
 #accCard .upcard-tag { font-size: 1.15em; }
+/* Forms: the account made or recovered on the phone. */
+[hidden] { display: none !important; }
+label, .label { display: block; margin-top: 16px; font-weight: 600; }
+input[type="text"], input[type="password"], textarea { display: block; width: 100%; margin-top: 6px; padding: 12px; font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--dim); border-radius: 10px; }
+.hint { margin: 6px 0 0; font-size: .9em; color: var(--dim); }
+.hint.err { color: var(--err); }
+.hint.ok { color: var(--ok); }
+label.check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; }
+label.check input { width: 22px; height: 22px; flex: none; margin: 1px 0 0; }
+.pic { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.pic img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; }
+.warnbox { padding: 10px 12px; border-left: 4px solid var(--err); background: var(--panel); border-radius: 6px; }
+button.danger { background: var(--err); color: #fff; }
+button.dangerlink { display: block; margin: 22px auto 0; color: var(--err); }
+#notice p { margin: 0 0 6px; }

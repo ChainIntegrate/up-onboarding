@@ -1,14 +1,15 @@
-# Android app (0.1.11, 2026-12-28)
+# Android app (0.1.11 released 2026-12-28; 0.2.0 being prepared)
 
 "ChainIntegrate Account" on the phone: the phone counterpart of the [extension](../extension/), for the client who
-already has an account. Separate from UP Wallet for Android. Agreed with the maintainer on 2026-12-14 (BACKLOG item
+already has an account or, from 0.2.0, creates one on the phone. Separate from UP Wallet for Android. Agreed with the maintainer on 2026-12-14 (BACKLOG item
 16). Distributed on [Google Play](https://play.google.com/store/apps/details?id=it.chainintegrate.account) (closed test since 2026-12-22: testers join with
 `https://play.google.com/apps/testing/it.chainintegrate.account`) and as an APK on this repository's releases, both
 signed with the same key, so either installs over the other.
 
 ## The principle
 
-The app installs freely but does nothing until a computer of the account authorizes it. As on LUKSO for every
+The app installs freely but does nothing until a computer of the account authorizes it or, from 0.2.0, until its owner
+creates an account with an invitation or gets back in with the recovery file (below). As on LUKSO for every
 device: the phone is one more key on the account's Key Manager, with the permissions an administrator gives it, and
 revoked the same way. The account, its address and its projects do not change; nothing is copied from the computer
 to the phone.
@@ -131,6 +132,12 @@ have it in the Keystore, and on LUKSO a backup is not needed: the account's real
 
 The extension's own backup file (password-protected) stays as it is, for the computers.
 
+- **From 0.2.0, the recovery file**: not a copy of the phone's key but a second administrator key of the account, made in the
+  home's page when the account is created there, encrypted with its owner's password (`shared/keystore.js`, purpose
+  `recovery`, as the extension's recovery stick) and saved with Android's file chooser. On a new phone it authorizes the
+  new phone's own key and removes the lost devices the owner ticks; then the page forgets it. ChainIntegrate receives
+  neither the file nor the password. [docs/mobile-onboarding.md](../docs/mobile-onboarding.md), sections 4 and 11.
+
 ## What the app does
 
 - **The account**: address, name, this phone's role, the link to the public profile (0.1.3); next, the account's
@@ -200,6 +207,10 @@ Android's "unknown sources" permission for the browser is asked once; the guide 
   one chosen in it. The signed `.p7m` shared from CieSign with this app is kept in the private cache at most 15 minutes
   and put in that site's page by itself (0.1.11, `attach-file.js`), or given when it asks for a file. Tried on a phone
   2026-12-28 (0.1.10) up to the Ministry's revocation service, which was down.
+- Accounts made, recovered and deleted on the phone (0.2.0): `assets/www/app.js`; the native side only signs the
+  creation's message (`signCreate`, the account named in the prompt), saves and reads back a `.json` file, opens one and picks a
+  picture with Android's choosers (`saveFile`, `openFile`, `pickImage`: no permission), and opens the signing window for the
+  deletion (`closeAccount`: only the home may ask it, never a site). Tests: `test/android-onboarding.js`.
 - The connected sites (0.1.10): on the "Account" page, the projects' sites this phone connected to the account, each
   disconnectable (`engine.js` then gives it no address and refuses its requests until it is connected again).
 - The page `web/telefono/` (2026-12-28): the extension's QR opened with the phone's camera says to use the app, or how

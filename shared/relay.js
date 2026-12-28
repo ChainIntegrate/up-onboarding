@@ -18,6 +18,9 @@
 //     what it reads from the payload; the caller compares it with the account on the network (current list of
 //     keys) and rebuilds the payload to compare byte for byte. The Key Manager also requires the signer to be an
 //     administrator (ADDCONTROLLER, EDITPERMISSIONS).
+//   - the account closed (closeAccount): the profile's value, every key of the list with its permissions and names,
+//     cleared in one batch, after which no key opens the account; asked by one of its administrators. The caller
+//     rebuilds it from the account's current list, as for a device.
 //   - execute(CALL, target, 0, data) of a call in the catalog of ChainIntegrate's projects (shared/catalog.js); its
 //     on-chain checks (`needs`, e.g. "a registry made by the project's factory") are the caller's to make.
 //
@@ -142,6 +145,22 @@
     keys.push(nameKey(a)); values.push("0x");
     return UP.encodeFunctionData("setDataBatch", [keys, values]);
   }
+  // The account closed: `list` is the account's whole list of keys, in order (LUKSO's LSP1 delegate included).
+  function closeAccount({ list }) {
+    const all = list.map((x) => ethers.getAddress(x));
+    if (!all.length || new Set(all).size !== all.length) throw new Error("list");
+    const keys = [LSP3_KEY, ARRAY_KEY], values = ["0x", ethers.toBeHex(0, 16)];
+    const clear = (k) => { keys.push(k); values.push("0x"); };
+    all.forEach((a, i) => { clear(indexKey(i)); clear(permKey(a)); clear(dataKeysKey(a)); clear(allowedCallsKey(a)); clear(nameKey(a)); });
+    return UP.encodeFunctionData("setDataBatch", [keys, values]);
+  }
+  // { op: "closeAccount", addresses } when the batch is exactly closeAccount() of the keys it names, else null.
+  function readClose(payload, keys, values) {
+    const ks = keys.map((k) => String(k).toLowerCase());
+    if (ks[0] !== LSP3_KEY || ks[1] !== ARRAY_KEY || values[0] !== "0x") return null;
+    const addresses = ks.filter((k) => k.startsWith("0x4b80742de2bf82acb3630000")).map((k) => ethers.getAddress("0x" + k.slice(26)));
+    try { return closeAccount({ list: addresses }).toLowerCase() === String(payload).toLowerCase() ? { op: "closeAccount", addresses } : null; } catch (e) { return null; }
+  }
   // What a device change says: { op: "addDevice", address, role, name, length } or { op: "removeDevice", address,
   // length } (the list's current length), or null when the batch is not one.
   function readDeviceChange(keys, values) {
@@ -181,6 +200,8 @@
     }
     const lower = d.keys.map((k) => String(k).toLowerCase());
     if (d.fn === "setDataBatch" && lower.includes(ARRAY_KEY)) {
+      const closing = d.keys.length === d.values.length ? readClose(payload, d.keys, d.values) : null;
+      if (closing) return signer && !closing.addresses.includes(ethers.getAddress(signer)) ? { ok: false, error: "not_a_key" } : { ok: true, items: [closing] };
       const c = d.keys.length === d.values.length ? readDeviceChange(d.keys, d.values) : null;
       if (!c) return { ok: false, error: "device_change" };
       if (c.op === "removeDevice" && signer && c.address === ethers.getAddress(signer)) return { ok: false, error: "own_key" };
@@ -239,5 +260,5 @@
 
   return { LSP25_VERSION, LSP3_KEY, nameKey, UP, KM, validity, splitValidity, digest, decode, check, profileValue, setProfile, setName, projectCall,
     ARRAY_KEY, indexKey, permKey, dataKeysKey, allowedCallsKey, ADMIN_PERMS, ACCESS_PERMS, OLD_ACCESS_PERMS, addDevice, removeDevice,
-    updateDevice, accessUpToDate };
+    updateDevice, accessUpToDate, closeAccount };
 });

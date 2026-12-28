@@ -1,8 +1,11 @@
 // ChainIntegrate Account on the phone (android/README.md). This first version: the phone's key, made and kept by
 // the app's native code (PhoneKey.kt: the page only gets its address and the signatures it builds); joining an
 // account by scanning the QR an administrator's extension shows (shared/pair.js, the service's /api/pair),
-// comparing the 4-digit code; the account, found by the service from the phone's key (/api/lookup). The projects'
-// sites come next.
+// comparing the 4-digit code; the account, found by the service from the phone's key (/api/lookup). An account can also
+// be made here with an invitation (docs/mobile-onboarding.md): the phone's key and a recovery key, both administrators;
+// the recovery key exists only in this page's memory and, encrypted with the owner's password (shared/keystore.js, as
+// the extension's recovery stick), in the file the owner saves: ChainIntegrate gets its address, never the file nor
+// the password. The same file brings the account back on a new phone. The account is deleted from its page here.
 "use strict";
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -11,8 +14,67 @@
     it: {
       loading: "Un momento…",
       startTitle: "Benvenuto",
-      startText: "Questa app collega il telefono al tuo <b>account ChainIntegrate</b>. Prima crea la chiave di questo telefono: resta nel telefono, protetta dalla tua impronta, dal volto o dal PIN, e non si può copiare altrove.",
-      createBtn: "Crea la chiave di questo telefono",
+      startText: "Con questa app usi il tuo <b>account ChainIntegrate</b> dal telefono. Come vuoi iniziare?",
+      startKey: "Prima ti chiediamo l'impronta, il volto o il PIN, per creare la chiave di questo telefono: resta nel telefono e non si può copiare altrove.",
+      newBtn: "Ho un invito: crea il mio account", haveBtn: "Ho già un account",
+      step1: "Passo 1 di 3", step2: "Passo 2 di 3", step3: "Passo 3 di 3", next: "Avanti", cancel: "Annulla",
+      newTitle: "Crea il tuo account",
+      inviteLabel: "Codice di invito", nameLabel: "Nome del profilo",
+      nameHint: "Solo lettere minuscole, numeri e trattini, da 3 a 32 caratteri. Per esempio: maria-verdi.",
+      nameBad: "❌ Solo lettere minuscole (a-z), numeri e trattini, da 3 a 32 caratteri, senza trattino all'inizio o alla fine.", nameOk: "✅ Il nome va bene.",
+      descLabel: "Descrizione (facoltativa)", picLabel: "Immagine (facoltativa)", picBtn: "Scegli un'immagine", picRemove: "Togli",
+      phoneLabel: "Nome di questo telefono", phoneDefault: (m) => (m ? "Telefono " + m : "Il mio telefono"),
+      publicNote: "<b>Il profilo è pubblico</b>, anche il nome del telefono: chiunque può vederlo. Potrai modificarlo, ma le versioni precedenti restano consultabili.",
+      noInvite: "❌ Scrivi il codice di invito: sono 12 caratteri.", noPhone: "❌ Scrivi un nome per questo telefono.",
+      fileTitle: "File di recupero",
+      fileText: "Se perdi il telefono, con questo file rientri nel tuo account da un telefono nuovo. Scegli una password e poi dove salvarlo: <b>fuori da questo telefono</b>, per esempio su Google Drive o su una chiavetta.",
+      fileWarn: "Il file e la password li hai <b>solo tu</b>: ChainIntegrate non li riceve. Se perdi il telefono e anche il file, o la sua password, <b>nessuno può restituirti l'account</b>.",
+      filePw: "Password del file (scrivila su un foglio)", filePw2: "Ripeti la password", fileSave: "Salva il file",
+      pwShow: "Mostra la password", pwHide: "Nascondi la password",
+      pwShort: "Una frase di almeno 20 caratteri, oppure almeno 14 con maiuscole, minuscole, numeri o simboli.",
+      pwWeak: "❌ Troppo facile da indovinare: evita ripetizioni e sequenze (aaaa, 123456) e usa caratteri diversi.", pwOk: "✅ La password va bene.",
+      pwDifferent: "❌ Le due password non sono uguali.",
+      sealing: "Preparo il file…", fileBad: "❌ Il file salvato non si rilegge bene. Riprova, scegliendo un altro posto.",
+      fileDone: "✅ File di recupero salvato e controllato.", fileKept: (d) => `✅ File di recupero salvato e controllato il ${d}.`,
+      termsTitle: "Ultimo passo", sumName: (n) => `Stai per creare l'account ${n}.`,
+      termsLink: "Termini di servizio", termsAck: "Ho letto e accetto i termini di servizio e l'informativa privacy, e sono maggiorenne.",
+      termsMissing: "❌ Per creare l'account accetta i termini e l'informativa.", makeBtn: "Crea il mio account",
+      makingTitle: "Sto creando il tuo account…", makingText: "Ci vuole circa un minuto. Non chiudere l'app.",
+      made: "✅ Il tuo account è pronto.",
+      makingUnknown: "Non ho ancora la conferma che l'account sia stato creato. Aspetta un minuto e premi di nuovo \"Crea il mio account\": se è già pronto lo apro.",
+      err_invite_invalid: "❌ Il codice di invito non è valido. Controllalo, o chiedine uno a ChainIntegrate.",
+      err_invite_used: "❌ Questo codice di invito è già stato usato.",
+      err_invite_expired: "❌ Il codice di invito è scaduto: chiedine uno nuovo a ChainIntegrate.",
+      err_rate_limited: "❌ Troppe richieste in poco tempo: riprova tra un minuto.",
+      err_daily_limit: "❌ Per oggi il limite è stato raggiunto: riprova domani, o scrivi a ChainIntegrate.",
+      err_unavailable: "❌ Il servizio non è disponibile in questo momento: riprova tra qualche minuto.",
+      err_bad_request: "❌ Alcuni dati non vanno bene: controlla il nome, la descrizione e l'immagine.",
+      failedRef: (r) => `❌ Qualcosa non è andato a buon fine. Scrivi a ChainIntegrate indicando questo riferimento: ${r || "—"}`,
+      err_file: "❌ Il file non si può leggere o salvare. Riprova, o scegli un altro posto.",
+      haveFileTitle: "Non hai più il vecchio telefono?", haveFileText: "Con il file di recupero rientri nel tuo account da qui, senza computer.", haveFileBtn: "Ho il file di recupero",
+      recTitle: "Recupera il tuo account", recText: "Scrivi la password del file di recupero, poi scegli il file. Il file e la password restano su questo telefono: non li inviamo a nessuno.",
+      recPw: "Password del file di recupero", recOpen: "Scegli il file", opening: "Apro il file…",
+      recWrongPw: "❌ La password non apre questo file.", recNotFile: "❌ Questo non è un file di recupero ChainIntegrate.",
+      recNoAccount: "❌ Questo file non è collegato a nessun account: forse è stato revocato, o l'account è stato eliminato.",
+      lostTitle: (n) => (n ? `Account trovato: ${n}` : "Account trovato"),
+      lostText: "Questo telefono sta per essere aggiunto. Se hai perso uno di questi dispositivi, spuntalo: non potrà più usare il tuo account.",
+      noName: "Senza nome", roleShortAdmin: "amministratore", roleShortAccess: "accesso", lostNone: "Nessun altro dispositivo.",
+      recGo: "Recupera l'account", recoveringTitle: "Sto recuperando il tuo account…", recoveringText: "Ci vuole circa mezzo minuto per ogni dispositivo. Non chiudere l'app.",
+      recovered: "✅ Account recuperato. Rimetti al sicuro il file di recupero: vale ancora.",
+      recoveredPart: "✅ Account recuperato, ma non tutti i dispositivi scelti sono stati tolti. Puoi ripetere il recupero o toglierli dall'estensione sul computer.",
+      recState: (d) => `Controllato il ${d}.`, recOld: (d) => `⚠️ Controllato l'ultima volta il ${d}: controlla che il file ci sia ancora e che ricordi la password.`,
+      recCheckTitle: "Controlla il file", recChecked: "✅ Il file si apre ed è una chiave del tuo account.", recNotOurs: "❌ Questo file non è di questo account.",
+      noticeOne: "Il tuo account è solo su questo telefono. Tieni al sicuro il file di recupero e la sua password: sono l'unico modo per rientrare se lo perdi.",
+      noticeOld: "Sono passati 6 mesi: controlla che il file di recupero ci sia ancora e che ricordi la password.",
+      noticeGo: "Controlla il file", noticeLater: "Più tardi",
+      closeBtn: "Elimina il mio account", closeTitle: "Elimina il tuo account",
+      closeText: "Non si può annullare. Prima di continuare:",
+      close1: "Se nel tuo account hai qualcosa, per esempio un'auto in CarTrace, passala prima a un altro account: dopo nessuno potrà più farlo.",
+      close2: "Tutti i dispositivi e il file di recupero smettono di funzionare. I dati sui nostri server e il profilo vengono cancellati.",
+      close3: "Quello che hai registrato nei servizi resta nei loro registri pubblici, dove non si può cancellare.",
+      closeLabel: (n) => `Per confermare scrivi il nome del tuo account: ${n}`, closeGo: "Continua",
+      goneElsewhere: "L'account che era su questo telefono è stato eliminato.",
+      closed: "✅ Account eliminato.", closeFailed: "❌ L'account non è stato eliminato. Riprova tra qualche minuto.",
       pairTitle: "Collega il telefono al tuo account",
       pairStep1: "Sul computer, apri l'estensione <b>ChainIntegrate Account</b>.",
       pairStep2: "In <b>«Aggiungi un telefono»</b> scrivi un nome per il telefono e premi <b>«Mostra il QR»</b>.",
@@ -68,8 +130,67 @@
     en: {
       loading: "One moment…",
       startTitle: "Welcome",
-      startText: "This app links the phone to your <b>ChainIntegrate account</b>. First create this phone's key: it stays in the phone, guarded by your fingerprint, face or PIN, and cannot be copied elsewhere.",
-      createBtn: "Create this phone's key",
+      startText: "With this app you use your <b>ChainIntegrate account</b> from the phone. How do you want to start?",
+      startKey: "First we ask for your fingerprint, face or PIN, to create this phone's key: it stays in the phone and cannot be copied elsewhere.",
+      newBtn: "I have an invitation: create my account", haveBtn: "I already have an account",
+      step1: "Step 1 of 3", step2: "Step 2 of 3", step3: "Step 3 of 3", next: "Next", cancel: "Cancel",
+      newTitle: "Create your account",
+      inviteLabel: "Invitation code", nameLabel: "Profile name",
+      nameHint: "Lowercase letters, digits and hyphens only, 3 to 32 characters. For example: maria-verdi.",
+      nameBad: "❌ Lowercase letters (a-z), digits and hyphens only, 3 to 32 characters, no hyphen at the start or the end.", nameOk: "✅ The name is fine.",
+      descLabel: "Description (optional)", picLabel: "Picture (optional)", picBtn: "Choose a picture", picRemove: "Remove",
+      phoneLabel: "This phone's name", phoneDefault: (m) => (m ? "Phone " + m : "My phone"),
+      publicNote: "<b>The profile is public</b>, the phone's name too: anyone can see it. You can change it, but earlier versions remain viewable.",
+      noInvite: "❌ Type the invitation code: it has 12 characters.", noPhone: "❌ Type a name for this phone.",
+      fileTitle: "Recovery file",
+      fileText: "If you lose the phone, this file brings you back into your account from a new phone. Choose a password, then where to save it: <b>outside this phone</b>, for example on Google Drive or a USB stick.",
+      fileWarn: "<b>Only you</b> have the file and the password: ChainIntegrate does not receive them. If you lose the phone and also the file, or its password, <b>nobody can give you the account back</b>.",
+      filePw: "The file's password (write it on paper)", filePw2: "Repeat the password", fileSave: "Save the file",
+      pwShow: "Show the password", pwHide: "Hide the password",
+      pwShort: "A sentence of at least 20 characters, or at least 14 with upper and lower case, digits or symbols.",
+      pwWeak: "❌ Too easy to guess: avoid repetitions and sequences (aaaa, 123456) and use different characters.", pwOk: "✅ The password is fine.",
+      pwDifferent: "❌ The two passwords are not the same.",
+      sealing: "Preparing the file…", fileBad: "❌ The saved file does not read back well. Try again, choosing another place.",
+      fileDone: "✅ Recovery file saved and checked.", fileKept: (d) => `✅ Recovery file saved and checked on ${d}.`,
+      termsTitle: "Last step", sumName: (n) => `You are about to create the account ${n}.`,
+      termsLink: "Terms of service", termsAck: "I have read and accept the terms of service and the privacy notice, and I am an adult.",
+      termsMissing: "❌ To create the account accept the terms and the privacy notice.", makeBtn: "Create my account",
+      makingTitle: "Creating your account…", makingText: "It takes about a minute. Do not close the app.",
+      made: "✅ Your account is ready.",
+      makingUnknown: "There is no confirmation yet that the account was created. Wait a minute and press \"Create my account\" again: if it is ready, it opens.",
+      err_invite_invalid: "❌ The invitation code is not valid. Check it, or ask ChainIntegrate for one.",
+      err_invite_used: "❌ This invitation code has already been used.",
+      err_invite_expired: "❌ The invitation code has expired: ask ChainIntegrate for a new one.",
+      err_rate_limited: "❌ Too many requests in a short time: try again in a minute.",
+      err_daily_limit: "❌ Today's limit was reached: try again tomorrow, or write to ChainIntegrate.",
+      err_unavailable: "❌ The service is not available right now: try again in a few minutes.",
+      err_bad_request: "❌ Some details are not right: check the name, the description and the picture.",
+      failedRef: (r) => `❌ Something went wrong. Write to ChainIntegrate with this reference: ${r || "—"}`,
+      err_file: "❌ The file cannot be read or saved. Try again, or choose another place.",
+      haveFileTitle: "No longer have the old phone?", haveFileText: "With the recovery file you get back into your account from here, without a computer.", haveFileBtn: "I have the recovery file",
+      recTitle: "Recover your account", recText: "Type the recovery file's password, then choose the file. The file and the password stay on this phone: we send them to nobody.",
+      recPw: "The recovery file's password", recOpen: "Choose the file", opening: "Opening the file…",
+      recWrongPw: "❌ The password does not open this file.", recNotFile: "❌ This is not a ChainIntegrate recovery file.",
+      recNoAccount: "❌ This file is not linked to any account: perhaps it was revoked, or the account was deleted.",
+      lostTitle: (n) => (n ? `Account found: ${n}` : "Account found"),
+      lostText: "This phone is about to be added. If you lost one of these devices, tick it: it will no longer be able to use your account.",
+      noName: "No name", roleShortAdmin: "administrator", roleShortAccess: "access", lostNone: "No other device.",
+      recGo: "Recover the account", recoveringTitle: "Recovering your account…", recoveringText: "It takes about half a minute for each device. Do not close the app.",
+      recovered: "✅ Account recovered. Put the recovery file back in a safe place: it is still valid.",
+      recoveredPart: "✅ Account recovered, but not every chosen device was removed. You can repeat the recovery, or remove them from the extension on a computer.",
+      recState: (d) => `Checked on ${d}.`, recOld: (d) => `⚠️ Last checked on ${d}: make sure the file is still there and you remember the password.`,
+      recCheckTitle: "Check the file", recChecked: "✅ The file opens and is a key of your account.", recNotOurs: "❌ This file is not this account's.",
+      noticeOne: "Your account is only on this phone. Keep the recovery file and its password safe: they are the only way back in if you lose it.",
+      noticeOld: "6 months have passed: make sure the recovery file is still there and you remember the password.",
+      noticeGo: "Check the file", noticeLater: "Later",
+      closeBtn: "Delete my account", closeTitle: "Delete your account",
+      closeText: "This cannot be undone. Before you continue:",
+      close1: "If your account holds something, for example a car in CarTrace, pass it to another account first: afterwards nobody can.",
+      close2: "Every device and the recovery file stop working. The data on our servers and the profile are deleted.",
+      close3: "What you recorded in the services stays in their public registries, where it cannot be deleted.",
+      closeLabel: (n) => `To confirm, type your account's name: ${n}`, closeGo: "Continue",
+      goneElsewhere: "The account that was on this phone has been deleted.",
+      closed: "✅ Account deleted.", closeFailed: "❌ The account was not deleted. Try again in a few minutes.",
       pairTitle: "Link the phone to your account",
       pairStep1: "On the computer, open the <b>ChainIntegrate Account</b> extension.",
       pairStep2: "In <b>«Add a phone»</b> write a name for the phone and press <b>«Show the QR»</b>.",
@@ -130,29 +251,315 @@
     for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n);
     for (const el of document.querySelectorAll("[data-i18n-html]")) el.innerHTML = t(el.dataset.i18nHtml);
     $("langToggle").textContent = LANG === "it" ? "EN" : "IT";
+    for (const b of document.querySelectorAll("[data-show]")) b.textContent = t($(b.dataset.show.split(",")[0]).type === "password" ? "pwShow" : "pwHide");
+    if (typeof draft !== "undefined") { nameHint(); pwHint(); if (!$("sTerms").hidden) renderTerms(); if (!$("sClose").hidden) $("closeLabel").textContent = t("closeLabel", closeWord()); }
     if (version) $("appVersion").textContent = t("appVersion", version);
     if (latest) $("updateText").textContent = t("updateText", latest.version);
     if (typeof state !== "undefined" && state.account && !$("sMain").hidden) renderTiles();
-    if (typeof state !== "undefined" && state.card && !$("sAccount").hidden) { UPCard.render($("accCard"), state.card, cardLabels()); renderCie(); renderSites(); }
+    if (typeof state !== "undefined" && state.card && !$("sAccount").hidden) { UPCard.render($("accCard"), state.card, cardLabels()); renderCie(); renderSites(); renderRecovery(); }
   }
   const say = (text, cls = "") => { $("msg").textContent = text || ""; $("msg").className = "msg " + cls; };
   const explain = (e) => (e && e.code && I18N[LANG]["err_" + e.code] ? t("err_" + e.code) : t("err_other"));
   const grouped = (a) => a.slice(2).match(/.{4}/g).join(" ");
   function show(id) { for (const s of document.querySelectorAll("main > section")) s.hidden = s.id !== id; }
 
-  let state = { address: null, account: null }, version = null, latest = null;
+  let state = { address: null, account: null, recovery: null, keys: null, devices: null }, version = null, latest = null;
   let pollTimer = null;
   const stopPoll = () => { if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; } };
 
-  // ---- the phone's key: made by the native code, after the fingerprint, face or PIN
-  $("createBtn").addEventListener("click", async () => {
-    $("createBtn").disabled = true; say("");
-    try {
-      state.address = ethers.getAddress(await App.call("create", { lang: LANG }));
-      say(t("created"), "ok"); showPair();
-    } catch (e) { say(explain(e), e.code === "cancelled" ? "" : "err"); }
-    finally { $("createBtn").disabled = false; }
+  // ---- the phone's key: made by the native code, after the fingerprint, face or PIN, when the owner chose how to start
+  async function ensureKey() {
+    if (!state.address) state.address = ethers.getAddress(await App.call("create", { lang: LANG }));
+  }
+  function startWith(btn, then) {
+    $(btn).addEventListener("click", async () => {
+      $("newBtn").disabled = $("createBtn").disabled = true; say("");
+      try { await ensureKey(); then(); } catch (e) { say(explain(e), e.code === "cancelled" ? "" : "err"); }
+      finally { $("newBtn").disabled = $("createBtn").disabled = false; }
+    });
+  }
+  startWith("createBtn", () => showPair());
+  startWith("newBtn", () => showNew());
+
+  // The screens' "Back", and Android's back button (MainActivity: true when the page had a screen to go back to).
+  const BACK = { sNew: "sStart", sFile: "sNew", sTerms: "sFile", sPair: "sStart", sCode: "sPair", sRecover: "sPair", sLost: "sRecover", sAccount: "sMain", sClose: "sAccount" };
+  function goBack() {
+    if (!$("writing").hidden) return true;
+    const now = document.querySelector("main > section:not([hidden])"), to = now && BACK[now.id];
+    if (!to) return false;
+    if (now.id === "sCode") stopPoll();
+    forgetSecrets(); say(""); show(to); scrollTo(0, 0);
+    return true;
+  }
+  window.appBack = goBack;
+  for (const b of document.querySelectorAll("[data-back]")) b.addEventListener("click", goBack);
+  $("closeBack").addEventListener("click", goBack);
+  for (const b of document.querySelectorAll("[data-show]")) b.addEventListener("click", () => {
+    const inputs = b.dataset.show.split(",").map($), hide = inputs[0].type === "text";
+    for (const i of inputs) i.type = hide ? "password" : "text";
+    b.textContent = t(hide ? "pwShow" : "pwHide");
   });
+  // The window over the screen while the service writes.
+  function writing(kind) {
+    $("writing").hidden = !kind;
+    if (kind) { $("writingTitle").textContent = t(kind + "Title"); $("writingText").textContent = t(kind + "Text"); }
+  }
+  // Passwords and an opened recovery key, forgotten when their screen is left.
+  let opened = null; // the recovery being done: { raw, address, up, keys, devices }
+  function forgetSecrets() {
+    for (const id of ["fPw", "fPw2", "rPw", "cPw"]) { $(id).value = ""; $(id).type = "password"; }
+    for (const b of document.querySelectorAll("[data-show]")) b.textContent = t("pwShow");
+    if (opened) { UPKeystore.wipe(opened.raw); opened = null; }
+    pwHint();
+  }
+  const day = (d) => new Date(d).toLocaleDateString(LANG === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "long", year: "numeric" });
+  const shown = (key, v) => Object.assign(new Error(t(key, v)), { shown: true });
+  // The service's answer, or an error already in words.
+  async function service(path, body) {
+    const r = await App.post(path, body);
+    if (r.status === 200 && r.body) return r.body;
+    const code = r.body && r.body.error;
+    if (code === "failed") throw Object.assign(shown("failedRef", String(r.body.tx || "").slice(0, 18)), { service: code });
+    throw Object.assign(shown(I18N.it["err_" + code] ? "err_" + code : "err_unavailable"), { service: code || String(r.status) });
+  }
+  const words = (e) => (e && e.shown ? e.message : explain(e));
+
+  // ---- a new account: the invitation and the profile, the recovery file, the terms; kept in the app's store (never a
+  // password or a key) so that a phone that closes the app meanwhile goes on from there.
+  let draft = { invite: "", name: "", desc: "", phone: "", recovery: null }, picture = null, model = "";
+  const keepDraft = () => App.store.set("draft", draft);
+  const cleanCode = (v) => String(v || "").toUpperCase().replace(/[^0-9A-Z]/g, "");
+  function nameHint() {
+    const v = $("nName").value.trim(), ok = UPRequest.NAME_RE.test(v);
+    $("nameHint").textContent = t(!v ? "nameHint" : ok ? "nameOk" : "nameBad"); $("nameHint").className = "hint " + (!v ? "" : ok ? "ok" : "err");
+  }
+  function pwHint() {
+    const v = $("fPw").value, p = v ? UPKeystore.passwordProblem(v) : "short";
+    $("pwHint").textContent = t(!p ? "pwOk" : p === "weak" ? "pwWeak" : "pwShort"); $("pwHint").className = "hint " + (!p ? "ok" : p === "weak" ? "err" : "");
+  }
+  function showPicture() { $("nPic").hidden = $("picRemove").hidden = !picture; if (picture) $("nPic").src = picture.dataUrl; else $("nPic").removeAttribute("src"); }
+  function showNew() {
+    stopPoll();
+    $("nInvite").value = draft.invite; $("nName").value = draft.name; $("nDesc").value = draft.desc; $("nPhone").value = draft.phone || t("phoneDefault", model);
+    nameHint(); showPicture(); show("sNew"); scrollTo(0, 0);
+  }
+  $("nName").addEventListener("input", nameHint);
+  $("fPw").addEventListener("input", pwHint);
+  $("picBtn").addEventListener("click", async () => {
+    try {
+      const p = await App.call("pickImage");
+      const ok = p && /^data:image\/(png|jpeg);base64,/.test(p.dataUrl);
+      if (!ok) throw Object.assign(new Error("file"), { code: "file" });
+      picture = { dataUrl: p.dataUrl, w: p.w, h: p.h }; say(""); showPicture();
+    } catch (e) { if (e.code !== "cancelled") say(explain(e), "err"); }
+  });
+  $("picRemove").addEventListener("click", () => { picture = null; showPicture(); });
+  $("newNext").addEventListener("click", async () => {
+    const invite = $("nInvite").value.trim(), name = $("nName").value.trim(), phone = UPRequest.oneLine($("nPhone").value, 64);
+    if (cleanCode(invite).length !== 12) { say(t("noInvite"), "err"); return; }
+    if (!UPRequest.NAME_RE.test(name)) { say(t("nameBad"), "err"); return; }
+    if (!phone) { say(t("noPhone"), "err"); return; }
+    draft = { ...draft, invite, name, desc: $("nDesc").value.trim(), phone };
+    await keepDraft(); say("");
+    if (draft.recovery) showTerms(); else { pwHint(); show("sFile"); scrollTo(0, 0); }
+  });
+
+  // The recovery key: made here, encrypted with the password, saved where the owner chooses, read back from there and
+  // opened again; only then its address (public) is kept, and the key wiped.
+  $("fileSave").addEventListener("click", async () => {
+    const pw = $("fPw").value, bad = UPKeystore.passwordProblem(pw);
+    if (bad) { say(t(bad === "weak" ? "pwWeak" : "pwShort"), "err"); return; }
+    if (pw !== $("fPw2").value) { say(t("pwDifferent"), "err"); return; }
+    $("fileSave").disabled = true; say(t("sealing"), "dim");
+    const gen = UPKeystore.generate();
+    try {
+      const record = await UPKeystore.sealWithPassword(gen.privateKey, pw), now = new Date().toISOString();
+      const json = JSON.stringify(UPKeystore.backupFile(record, { name: draft.name, purpose: "recovery" }), null, 1);
+      const back = await App.call("saveFile", { name: `ChainIntegrate-recupero-${draft.name}-${now.slice(0, 10)}.json`, text: json });
+      try {
+        if (back !== json) throw new Error("read back");
+        UPKeystore.wipe(await UPKeystore.open(UPKeystore.readBackupInfo(JSON.parse(back)).record, { password: pw }));
+      } catch (e) { throw shown("fileBad"); }
+      draft.recovery = { address: gen.address, created: now, checkedAt: now }; await keepDraft();
+      forgetSecrets(); showTerms(); say(t("fileDone"), "ok");
+    } catch (e) { say(words(e), e.code === "cancelled" ? "" : "err"); }
+    finally { UPKeystore.wipe(gen.privateKey); $("fileSave").disabled = false; }
+  });
+  function renderTerms() { $("sumName").textContent = t("sumName", draft.name); $("sumFile").textContent = draft.recovery ? t("fileKept", day(draft.recovery.checkedAt)) : ""; }
+  function showTerms() { renderTerms(); show("sTerms"); scrollTo(0, 0); }
+  $("termsLink").addEventListener("click", () => App.call("openUrl", { url: SERVICE + "/termini.html?lang=" + LANG }));
+  $("termsPrivacy").addEventListener("click", () => App.call("openUrl", { url: SERVICE + "/privacy.html?lang=" + LANG }));
+
+  $("makeBtn").addEventListener("click", async () => {
+    if (!$("termsAck").checked) { say(t("termsMissing"), "err"); return; }
+    if (!draft.recovery) { pwHint(); show("sFile"); return; }
+    $("makeBtn").disabled = true; say("");
+    try {
+      // Asked before without an answer: the account may be there already.
+      if (await App.store.get("creating")) { const a = await lookup(); if (a) { await createdAccount(a); return; } }
+      let h = null;
+      try { h = await App.call("health"); } catch (e) { h = null; }
+      if (!h || !UPRequest.NETWORKS.includes(h.network)) throw Object.assign(new Error("network"), { code: "network" });
+      const { request, errors } = UPRequest.create({ network: h.network,
+        profile: { name: draft.name, description: draft.desc, tags: [], links: [] }, images: { avatar: picture, cover: null },
+        controllers: [{ address: state.address, name: draft.phone, role: "admin" }, { address: draft.recovery.address, name: t("fileTitle"), role: "admin" }], terms: UPRequest.TERMS });
+      if (errors.length) throw shown("err_bad_request");
+      const message = UPRequest.signingMessage(request);
+      const signature = await App.call("signCreate", { hash: message.split("\n")[1], name: draft.name, lang: LANG });
+      if (ethers.verifyMessage(message, signature) !== state.address) throw Object.assign(new Error("keystore"), { code: "keystore" });
+      await App.store.set("creating", { at: Date.now() });
+      writing("making");
+      let made = null;
+      try { const b = await service("/api/create", { invite: draft.invite, request, signature }); made = { up: ethers.getAddress(b.up), network: b.network }; }
+      catch (e) {
+        // A refusal is final; anything else (no answer, a doubt) is settled by looking for the account.
+        if (e.service && !["failed", "unavailable", "internal"].includes(e.service) && !/^5/.test(e.service)) { await App.store.set("creating", null); throw e; }
+        for (let i = 0; i < 6 && !made; i++) { try { made = await lookup(); } catch (x) { /* ask again */ } if (!made) await new Promise((r) => setTimeout(r, LOOK_MS)); }
+        if (!made) throw e.service === "failed" ? e : e.service ? e : shown("makingUnknown");
+      }
+      await createdAccount(made);
+    } catch (e) {
+      say(words(e), e.code === "cancelled" ? "" : "err");
+      if (/^invite_/.test(e.service || "")) { showNew(); $("nInvite").focus(); }
+    } finally { writing(null); $("makeBtn").disabled = false; }
+  });
+  $("termsAck").addEventListener("change", () => say(""));
+  const LOOK_MS = 8000; // the service's lookups are limited to 10 a minute
+  async function createdAccount(a) {
+    await App.store.set("recovery", draft.recovery); state.recovery = draft.recovery;
+    await App.store.set("draft", null); await App.store.set("creating", null);
+    draft = { invite: "", name: "", desc: "", phone: "", recovery: null }; picture = null;
+    writing(null);
+    await joined(a); say(t("made"), "ok");
+  }
+
+  // ---- the account back on a new phone: the recovery file's key authorizes this phone's own key as an administrator,
+  // removes the lost devices the owner ticks, then is wiped (as the extension does with the recovery stick).
+  async function openRecovery(pwField) {
+    const text = await App.call("openFile");
+    say(t("opening"), "dim");
+    let info;
+    try { info = UPKeystore.readBackupInfo(JSON.parse(text)); } catch (e) { throw shown("recNotFile"); }
+    if (info.purpose !== "recovery") throw shown("recNotFile");
+    let raw;
+    try { raw = await UPKeystore.open(info.record, { password: $(pwField).value }); } catch (e) { throw shown(e.code === "WRONG_SECRET" ? "recWrongPw" : "recNotFile"); }
+    return { raw, address: ethers.getAddress(info.record.address), created: info.created };
+  }
+  $("recBtn").addEventListener("click", () => { say(""); stopPoll(); $("rPhone").value = draft.phone || t("phoneDefault", model); show("sRecover"); scrollTo(0, 0); });
+  $("recOpen").addEventListener("click", async () => {
+    if (!UPRequest.oneLine($("rPhone").value, 64)) { say(t("noPhone"), "err"); return; }
+    $("recOpen").disabled = true; say("");
+    try {
+      const file = await openRecovery("rPw");
+      try {
+        const l = await App.post("/api/lookup", { address: file.address });
+        if (l.status === 404) throw shown("recNoAccount");
+        if (l.status !== 200 || !l.body || !ethers.isAddress(l.body.up)) throw Object.assign(new Error("network"), { code: "network" });
+        const up = ethers.getAddress(l.body.up), p = await service("/api/profile/read", { account: up, signer: file.address });
+        if (!Array.isArray(p.keys) || !Array.isArray(p.devices)) throw shown("err_unavailable");
+        forgetSecrets();
+        opened = { ...file, up, network: l.body.network, devices: p.devices };
+        $("lostTitle").textContent = t("lostTitle", p.name || "");
+        const list = $("lostList"); list.textContent = "";
+        const others = p.devices.filter((d) => d.address !== file.address && d.address !== state.address);
+        for (const d of others) {
+          const row = Object.assign(document.createElement("label"), { className: "check" }), c = Object.assign(document.createElement("input"), { type: "checkbox", value: d.address });
+          row.append(c, Object.assign(document.createElement("span"), { textContent: `${d.name || t("noName")} (${t(d.role === "admin" ? "roleShortAdmin" : "roleShortAccess")})` }));
+          list.appendChild(row);
+        }
+        if (!others.length) list.appendChild(Object.assign(document.createElement("p"), { className: "dim", textContent: t("lostNone") }));
+        say(""); show("sLost"); scrollTo(0, 0);
+      } catch (e) { if (!opened) UPKeystore.wipe(file.raw); throw e; }
+    } catch (e) { say(words(e), e.code === "cancelled" ? "" : "err"); }
+    finally { $("recOpen").disabled = false; }
+  });
+  $("recCancel").addEventListener("click", goBack);
+  // One operation signed by the recovery key, through the service's relay: `build(keys, chainId)` its payload.
+  async function recoveryRelay(rec, build) {
+    const p = await service("/api/profile/read", { account: rec.up, signer: rec.address });
+    if (!Array.isArray(p.keys)) throw shown("err_unavailable");
+    const n = await service("/api/relay/nonce", { account: rec.up, signer: rec.address });
+    const payload = build(p.keys, Number(n.chainId));
+    if (!payload) return;
+    const base = Number.isInteger(n.time) && n.time > 0 ? n.time : Math.floor(Date.now() / 1000), validity = UPRelay.validity(0, base + 600);
+    const digest = UPRelay.digest({ chainId: n.chainId, keyManager: n.keyManager, nonce: BigInt(n.nonce), validity, payload });
+    const signature = new ethers.SigningKey(ethers.hexlify(rec.raw)).sign(digest).serialized;
+    await service("/api/relay", { account: rec.up, nonce: n.nonce, validity: validity.toString(), payload, signature });
+  }
+  $("recGo").addEventListener("click", async () => {
+    const rec = opened;
+    if (!rec) { show("sRecover"); return; }
+    const lost = [...$("lostList").querySelectorAll("input:checked")].map((c) => c.value), me = state.address, name = UPRequest.oneLine($("rPhone").value, 64);
+    $("recGo").disabled = true; say(""); writing("recovering");
+    try {
+      await recoveryRelay(rec, (keys, chainId) => (keys.includes(me) ? null : UPRelay.addDevice({ length: keys.length, address: me, role: "admin", name, chainId })));
+      let all = true;
+      for (const address of lost) {
+        try { await recoveryRelay(rec, (keys) => (keys.includes(address) ? UPRelay.removeDevice({ list: keys, address }) : null)); } catch (e) { all = false; }
+      }
+      const now = new Date().toISOString();
+      state.recovery = { address: rec.address, created: rec.created || now, checkedAt: now }; await App.store.set("recovery", state.recovery);
+      const account = { up: rec.up, network: rec.network };
+      forgetSecrets(); writing(null);
+      await joined(account); say(t(all ? "recovered" : "recoveredPart"), all ? "ok" : "err");
+    } catch (e) { say(words(e), "err"); }
+    finally { writing(null); $("recGo").disabled = false; }
+  });
+
+  // The recovery file on the account's page: when it was last checked, and the check (the file opened again).
+  const OLD_MS = 182 * 86400000;
+  function renderRecovery() {
+    const r = state.recovery, mine = !!r && state.role === "admin" && Array.isArray(state.keys) && state.keys.includes(r.address);
+    $("recBox").hidden = !mine; $("closeBtn").hidden = state.role !== "admin";
+    if (!mine) return;
+    const old = Date.now() - Date.parse(r.checkedAt) > OLD_MS;
+    $("recState").textContent = t(old ? "recOld" : "recState", day(r.checkedAt));
+  }
+  async function renderNotice() {
+    const r = state.recovery, mine = !!r && Array.isArray(state.keys) && state.keys.includes(r.address), later = await App.store.get("noticeLater");
+    const old = mine && Date.now() - Date.parse(r.checkedAt) > OLD_MS;
+    const alone = mine && Array.isArray(state.devices) && state.devices.filter((d) => d.address !== r.address).length === 1;
+    $("notice").hidden = !(old || alone) || (!!later && Date.now() < later);
+    $("noticeText").textContent = t(old ? "noticeOld" : "noticeOne");
+  }
+  $("noticeLater").addEventListener("click", async () => { await App.store.set("noticeLater", Date.now() + 30 * 86400000); $("notice").hidden = true; });
+  $("noticeGo").addEventListener("click", () => { showAccount(); $("recCheckBox").open = true; $("recBox").scrollIntoView({ block: "center" }); });
+  $("recCheck").addEventListener("click", async () => {
+    $("recCheck").disabled = true; say("");
+    try {
+      const file = await openRecovery("cPw"); UPKeystore.wipe(file.raw);
+      if (file.address !== state.recovery.address) throw shown("recNotOurs");
+      state.recovery = { ...state.recovery, checkedAt: new Date().toISOString() }; await App.store.set("recovery", state.recovery);
+      forgetSecrets(); $("recCheckBox").open = false; renderRecovery(); renderNotice(); say(t("recChecked"), "ok");
+    } catch (e) { say(words(e), e.code === "cancelled" ? "" : "err"); }
+    finally { $("recCheck").disabled = false; }
+  });
+
+  // ---- the account deleted: its name typed, then confirmed with the fingerprint in the signing window
+  // (SignerActivity: signer.html), which has the service close it on the network and delete what it keeps.
+  const closeWord = () => state.profileName || state.account.up.slice(0, 6);
+  $("closeBtn").addEventListener("click", () => {
+    say(""); $("closeName").value = ""; $("closeGo").disabled = true; $("closeLabel").textContent = t("closeLabel", closeWord()); show("sClose"); scrollTo(0, 0);
+  });
+  $("closeName").addEventListener("input", () => { $("closeGo").disabled = $("closeName").value.trim().toLowerCase() !== closeWord().toLowerCase(); });
+  $("closeGo").addEventListener("click", async () => {
+    $("closeGo").disabled = true; say("");
+    try {
+      const network = state.account.network || "lukso";
+      const r = await App.call("closeAccount", { account: state.account.up, chainId: network === "lukso-testnet" ? 4201 : 42, network, lang: LANG });
+      if (r && r.error) { if (r.error.code === 4001) { say(t("err_cancelled")); return; } if (!(await accountGone())) { say(t("closeFailed"), "err"); return; } }
+      await forgetAccount(); say(t("closed"), "ok");
+    } catch (e) { say(explain(e), e.code === "cancelled" ? "" : "err"); }
+    finally { $("closeGo").disabled = $("closeName").value.trim().toLowerCase() !== (state.account ? closeWord() : "").toLowerCase(); }
+  });
+  // No answer from the deletion: whether the service still knows the account.
+  async function accountGone() { try { return !(await lookup()); } catch (e) { return false; } }
+  // The phone forgets the account; its key stays, for a new one.
+  async function forgetAccount() {
+    for (const k of ["account", "pending", "projects", "card", "sites", "recovery", "noticeLater", "creating"]) await App.store.set(k, null);
+    Object.assign(state, { account: null, profileName: "", projects: null, role: null, keys: null, devices: null, recovery: null, card: null });
+    cie = null; show("sStart"); scrollTo(0, 0);
+  }
 
   // ---- joining an account: the QR, the phone's answer signed with its key, the code to compare
   function showPair() { stopPoll(); $("phoneCode").textContent = grouped(state.address); show("sPair"); }
@@ -178,7 +585,7 @@
     } catch (e) { say(explain(e), e.code === "cancelled" ? "" : "err"); }
     finally { $("scanBtn").disabled = false; }
   });
-  $("codeBack").addEventListener("click", () => showPair());
+  $("codeBack").addEventListener("click", goBack);
 
   // The service finds the account from the phone's key once the computer authorized it.
   async function lookup() {
@@ -246,14 +653,14 @@
     const kept = await App.store.get("card");
     state.card = kept && kept.address === up ? kept : { address: up, name: state.profileName || "" };
     UPCard.render($("accCard"), state.card, cardLabels());
-    show("sAccount"); renderSites(); readCie();
+    show("sAccount"); renderSites(); readCie(); renderRecovery();
     const c = await UPCard.refresh(async (path, body) => { const r = await App.post(path, body); if (r.status !== 200) throw new Error(String(r.status)); return r.body; }, up, kept);
     if (!c || !state.account || ethers.getAddress(state.account.up) !== up) return;
     try { await App.store.set("card", c); } catch (e) { /* shown anyway */ }
     state.card = c;
     if (!$("sAccount").hidden) UPCard.render($("accCard"), c, cardLabels());
   }
-  $("accBack").addEventListener("click", () => { say(""); show("sMain"); });
+  $("accBack").addEventListener("click", goBack);
 
   // ---- the projects' sites this phone connected to the account (engine.js keeps them); a site disconnected no longer
   // gets the address nor sends requests, until the owner connects it again.
@@ -311,10 +718,17 @@
   $("cieBtn").addEventListener("click", () => openSite(CIE, cie && cie.state === "valid" ? "/il-mio-bollino" : "/collega", t("cieTitle")));
   // Back from a site (another screen of the app): the state and the connected sites read again.
   document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("sAccount").hidden) { readCie(); renderSites(); } });
+  const DATA = new ethers.Interface(["function getData(bytes32) view returns (bytes)"]);
   // The account's name, this phone's role; a phone revoked from a computer goes back to linking.
   async function readProfile() {
     try {
       const r = await App.post("/api/profile/read", { account: state.account.up, signer: state.address });
+      // Deleted from another device: the service no longer knows it, and this phone's key has no permission left on it.
+      if (r.status === 403 && r.body && r.body.error === "unknown_account") {
+        const x = await App.call("rpc", { method: "eth_call", params: [{ to: state.account.up, data: DATA.encodeFunctionData("getData", [UPRelay.permKey(state.address)]) }, "latest"] });
+        if (x && x.result && DATA.decodeFunctionResult("getData", x.result)[0] === "0x") { await forgetAccount(); say(t("goneElsewhere")); }
+        return;
+      }
       if (r.status !== 200 || !r.body) return;
       // The account's keys read, and this phone's not among them: revoked from a computer.
       if (Array.isArray(r.body.keys) && !r.body.keys.some((k) => ethers.isAddress(k) && ethers.getAddress(k) === state.address)) {
@@ -327,6 +741,9 @@
       if (!$("sMain").hidden) renderTiles();
       if (!$("sAccount").hidden) readCie();
       state.role = r.body.role === "admin" || r.body.role === "access" ? r.body.role : null;
+      state.keys = Array.isArray(r.body.keys) ? r.body.keys.map((k) => ethers.getAddress(k)) : null;
+      state.devices = Array.isArray(r.body.devices) ? r.body.devices : null;
+      renderRecovery(); await renderNotice();
       $("homeName").textContent = state.profileName;
     } catch (e) { /* the address is enough */ }
   }
@@ -341,7 +758,7 @@
   const newer = (a, b) => { const x = a.split(".").map(Number), y = b.split(".").map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
   async function checkVersion() {
     let fromPlay = false;
-    try { const i = await App.call("info"); version = i.version; fromPlay = i.store === true; } catch (e) { version = null; }
+    try { const i = await App.call("info"); version = i.version; model = String(i.model || "").slice(0, 40); fromPlay = i.store === true; } catch (e) { version = null; }
     try {
       const h = await App.call("health");
       const a = h && h.android;
@@ -369,12 +786,20 @@
       const st = await App.call("status");
       state.account = await App.store.get("account");
       state.projects = await App.store.get("projects");
+      state.recovery = await App.store.get("recovery");
+      draft = { ...draft, ...((await App.store.get("draft")) || {}) };
       if (!st || !st.exists || !st.address) { show("sStart"); return; }
       state.address = ethers.getAddress(st.address);
       if (state.account) { await showMain(); return; }
-      showPair();
+      // The app closed while the account was being created: it is looked for, else the last step again.
+      if (await App.store.get("creating")) {
+        const a = await lookup().catch(() => null);
+        if (a && draft.recovery) { await createdAccount(a); return; }
+        if (draft.recovery) { showTerms(); say(t("makingUnknown")); return; }
+      }
       const pending = await App.store.get("pending");
-      if (pending && Date.now() < pending.until) { say(t("waiting")); poll(); }
+      if (pending && Date.now() < pending.until) { showPair(); say(t("waiting")); poll(); return; }
+      show("sStart");
     } catch (e) { show("sStart"); say(explain(e), "err"); }
   })();
 })();

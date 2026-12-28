@@ -19,7 +19,7 @@
         { id: "prima", title: "1. Prima di iniziare", html: `
           <p>Ti servono:</p>
           <ul>
-            <li>un <b>computer</b> con Chrome, Edge o Brave (l'estensione non funziona sul telefono: per il telefono c'è l'app per Android, sezione 14, da collegare dopo aver creato l'account);</li>
+            <li>un <b>computer</b> con Chrome, Edge o Brave (l'estensione non funziona sul telefono: per il telefono c'è l'app per Android, sezione 14, da collegare dopo aver creato l'account; se hai <b>solo il telefono</b>, vai alla sezione 16);</li>
             <li>il <b>codice di invito</b> che ti ha mandato ChainIntegrate (di solito con un link: aprendolo, il codice compare in cima alla pagina);</li>
             <li>un posto sicuro <b>fuori dal computer</b> per la copia di backup: una chiavetta USB, l'archivio documenti dell'azienda.</li>
           </ul>
@@ -159,7 +159,7 @@
           <p>Ti servono un telefono <b>Android 11 o più recente</b>, con il blocco schermo attivo (PIN, sequenza o impronta), e un computer con l'account già pronto, autorizzato come <b>amministratore</b>.</p>
           <ol>
             <li><b>Scarica l'app.</b> Nell'estensione, in <b>Aggiungi un telefono</b>, c'è il link all'ultima versione: aprilo sul telefono (puoi mandartelo per e-mail). Apri il file scaricato: la prima volta Android chiede di consentire l'installazione da quell'app (Chrome o File); se avvisa che l'app è sconosciuta, scegli <b>Altri dettagli</b> e poi <b>Installa comunque</b>. <b>Se ChainIntegrate ti ha invitato al test su Google Play</b>, apri invece il link dell'invito con l'account Google del telefono, premi <b>Diventa un tester</b> e installa l'app dal Play Store.</li>
-            <li><b>Crea la chiave del telefono.</b> Apri l'app, premi ${B("Crea la chiave di questo telefono")} e conferma con impronta o PIN.</li>
+            <li><b>Crea la chiave del telefono.</b> Apri l'app, premi ${B("Ho già un account")} e conferma con impronta o PIN.</li>
             <li><b>Sul computer</b>, in <b>Aggiungi un telefono</b>: scrivi un nome per il telefono (meglio «Telefono ufficio» che il nome di una persona), scegli <b>Accesso</b> (consigliato) o <b>Amministratore</b> e premi ${B("Mostra il QR")}.</li>
             <li><b>Sul telefono</b> premi ${B("Inquadra il QR")} e inquadralo. Il telefono chiede l'impronta e mostra un <b>codice di 4 cifre</b>.</li>
             <li><b>Sul computer</b> compare lo stesso codice: se è uguale, spunta «Il telefono mostra lo stesso codice» e conferma con la password del computer. Se è diverso, annulla.</li>
@@ -168,7 +168,7 @@
           <div class="tip">Inquadra il QR <b>dall'app</b>, non con la fotocamera: la fotocamera apre solo una pagina con le istruzioni. Se il telefono non riesce a inquadrarlo: in «Non riesci a inquadrarlo?» trovi il codice del telefono; scrivilo sul computer in <b>Autorizza un altro computer</b>, come per un secondo computer (sezione 7), poi premi ${B("Controlla")} sul telefono.</div>
           <p><b>La pagina iniziale</b> mostra un'icona per ogni servizio che ChainIntegrate ha attivato per il tuo account, e <b>Account</b> (indirizzo, ruolo del telefono, profilo pubblico e, dalla versione 0.1.10, i <b>siti collegati</b>, che puoi scollegare quando vuoi). Tocca un'icona: il servizio si apre dentro l'app. Come sul computer (sezione 6), la prima volta l'app chiede se collegare il sito; ogni conferma o operazione apre la <b>finestra di conferma</b> dell'app, che dice cosa succede: premi ${B("Conferma")} e poi l'impronta, oppure ${B("Annulla")}. Le richieste riservate agli amministratori si confermano solo da un telefono o computer amministratore.</p>
           <p><b>Aggiornare l'app</b>: installata da Google Play, la aggiorna il Play Store da solo; dalla versione 0.1.11 anche qui compare l'avviso, e ${B("Aggiorna")} apre la sua pagina nel Play Store. Installata dal file: quando esce una nuova versione, in alto compare «È disponibile la versione…»: premi ${B("Aggiorna")}, apri il file scaricato e installalo <b>sopra</b> l'app. La chiave e il collegamento restano; puoi anche passare a Google Play, se sei tra i tester: il Play Store mostra ${B("Aggiorna")} e installa sopra l'app, senza perdere la chiave. <b>Non disinstallare l'app per aggiornarla</b>: la chiave del telefono verrebbe cancellata.</p>
-          <div class="warn"><b>Telefono perso, rubato o da cambiare</b>: dal computer, in <b>I computer del tuo account</b>, premi ${B("Revoca")} accanto al telefono; poi collega il telefono nuovo come sopra. Chi trova il telefono non può confermare nulla senza la tua impronta o il tuo PIN. Anche disinstallare l'app, cancellarne i dati o togliere il blocco schermo elimina la chiave del telefono: revocalo dal computer e collegalo di nuovo.</div>` },
+          <div class="warn"><b>Telefono perso, rubato o da cambiare</b>: dal computer, in <b>I computer del tuo account</b>, premi ${B("Revoca")} accanto al telefono; poi collega il telefono nuovo come sopra. Chi trova il telefono non può confermare nulla senza la tua impronta o il tuo PIN. Anche disinstallare l'app, cancellarne i dati o togliere il blocco schermo elimina la chiave del telefono: revocalo dal computer e collegalo di nuovo. Se non hai un computer ma hai il <b>file di recupero</b>: sezione 16.</div>` },
         { id: "chiavetta", title: "15. La chiavetta di recupero", html: `
           <p>La chiavetta di recupero è una chiavetta USB che contiene una <b>chiave di recupero</b> del tuo account, protetta da una password di recupero. Se perdi tutti i computer (e la copia di backup), su un computer nuovo la chiavetta ti fa rientrare nell'account. La chiave di recupero non resta su nessun computer: sta solo sulla chiavetta.</p>
           <p><b>Crearla</b> (da un computer <b>amministratore</b>):</p>
@@ -186,6 +186,25 @@
             <li>Il computer viene autorizzato come <b>amministratore</b> e l'account compare. Rimetti la chiavetta al suo posto e, in <b>I computer del tuo account</b>, revoca i computer persi.</li>
           </ol>
           <div class="warn">Chi ha la chiavetta <b>e</b> la password di recupero può entrare nel tuo account: tienile separate. Se perdi la chiavetta, revocala da un computer amministratore (in <b>I computer del tuo account</b> si chiama «Chiavetta di recupero») e creane una nuova.</div>` },
+        { id: "solo-telefono", title: "16. Solo con il telefono: creare, recuperare ed eliminare l'account", html: `
+          <p>Dalla versione 0.2.0 dell'app l'account si crea anche <b>senza computer</b>. Ti servono un telefono Android 11 o più recente con il blocco schermo attivo, l'app ChainIntegrate Account e il codice di invito.</p>
+          <p><b>Creare l'account</b>:</p>
+          <ol>
+            <li>Apri l'app, premi ${B("Ho un invito: crea il mio account")} e conferma con l'impronta, il volto o il PIN.</li>
+            <li>Scrivi il codice di invito, il nome del profilo e il nome del telefono; descrizione e immagine sono facoltative. Il profilo è pubblico, come nella sezione 4.</li>
+            <li><b>Salva il file di recupero</b>, obbligatorio: scegli una password, scrivila su un foglio, premi ${B("Salva il file")} e scegli un posto <b>fuori dal telefono</b> (per esempio Google Drive o una chiavetta). L'app lo rilegge e lo controlla prima di andare avanti.</li>
+            <li>Leggi e accetta i termini, premi ${B("Crea il mio account")} e conferma. Ci vuole circa un minuto.</li>
+          </ol>
+          <div class="warn"><b>Il file di recupero e la sua password li hai solo tu.</b> Non passano da ChainIntegrate. Se perdi il telefono e anche il file, o la sua password, nessuno può restituirti l'account. Tieni il file e la password in due posti separati e non mandarli a nessuno.</div>
+          <p><b>Controllarlo</b>: nella pagina <b>Account</b>, in <b>File di recupero</b>, apri ${B("Controlla il file")}. L'app te lo ricorda dopo 6 mesi. Per ora dall'app non si può fare un file nuovo: se lo perdi ma hai ancora il telefono, collega un computer come amministratore, scrivi a ChainIntegrate se ti serve aiuto, e crea la chiavetta di recupero (sezione 15).</p>
+          <p><b>Telefono perso, rotto o cambiato</b>:</p>
+          <ol>
+            <li>Installa l'app sul telefono nuovo, premi ${B("Ho già un account")} e poi ${B("Ho il file di recupero")}.</li>
+            <li>Scrivi la password del file, premi ${B("Scegli il file")} e sceglilo.</li>
+            <li>L'app mostra i dispositivi dell'account: spunta quello perso, così non potrà più usarlo, e premi ${B("Recupera l'account")}. Il file resta valido: rimettilo al sicuro.</li>
+          </ol>
+          <p>Funziona anche la chiavetta di recupero creata sul computer, se il telefono riesce a leggerla. La copia di backup di un computer, invece, si usa solo sul computer.</p>
+          <p><b>Eliminare l'account</b>: da un telefono amministratore, nella pagina <b>Account</b>, premi ${B("Elimina il mio account")}, scrivi il nome dell'account e conferma. <b>Non si può annullare</b>: se l'account contiene qualcosa, per esempio un'auto in CarTrace, passala prima a un altro account. Tutti i dettagli sono nella pagina <a href="elimina-account/">Eliminare l'account</a>.</p>` },
       ],
     },
     en: {
@@ -199,7 +218,7 @@
         { id: "prima", title: "1. Before you start", html: `
           <p>You need:</p>
           <ul>
-            <li>a <b>computer</b> with Chrome, Edge or Brave (the extension does not work on a phone: for the phone there is the Android app, section 14, to link once the account is made);</li>
+            <li>a <b>computer</b> with Chrome, Edge or Brave (the extension does not work on a phone: for the phone there is the Android app, section 14, to link once the account is made; if you have <b>only the phone</b>, go to section 16);</li>
             <li>the <b>invitation code</b> ChainIntegrate sent you (usually with a link: opening it, the code appears at the top of the page);</li>
             <li>a safe place <b>outside the computer</b> for the backup copy: a USB stick, the company's document archive.</li>
           </ul>
@@ -339,7 +358,7 @@
           <p>You need a phone with <b>Android 11 or later</b>, with its screen lock on (PIN, pattern or fingerprint), and a computer with the account ready, authorized as <b>administrator</b>.</p>
           <ol>
             <li><b>Download the app.</b> In the extension, in <b>Add a phone</b>, there is the link to the latest version: open it on the phone (you can e-mail it to yourself). Open the file downloaded: the first time Android asks to allow installing from that app (Chrome or Files); if it warns that the app is unknown, choose <b>More details</b> and then <b>Install anyway</b>. <b>If ChainIntegrate invited you to the test on Google Play</b>, open the invitation's link instead with the phone's Google account, press <b>Become a tester</b> and install the app from the Play Store.</li>
-            <li><b>Create the phone's key.</b> Open the app, press ${B("Create this phone's key")} and confirm with fingerprint or PIN.</li>
+            <li><b>Create the phone's key.</b> Open the app, press ${B("I already have an account")} and confirm with fingerprint or PIN.</li>
             <li><b>On the computer</b>, in <b>Add a phone</b>: write a name for the phone (better "Office phone" than a person's name), choose <b>Access</b> (advised) or <b>Administrator</b> and press ${B("Show the QR")}.</li>
             <li><b>On the phone</b> press ${B("Scan the QR")} and scan it. The phone asks for the fingerprint and shows a <b>4-digit code</b>.</li>
             <li><b>On the computer</b> the same code appears: if it is the same, tick "The phone shows the same code" and confirm with the computer's password. If it differs, cancel.</li>
@@ -348,7 +367,7 @@
           <div class="tip">Scan the QR <b>from the app</b>, not with the camera: the camera only opens a page with the instructions. If the phone cannot scan it: in "Cannot scan it?" you find the phone's code; type it on the computer in <b>Authorize another computer</b>, as for a second computer (section 7), then press ${B("Check")} on the phone.</div>
           <p><b>The home page</b> shows an icon for each service ChainIntegrate turned on for your account, and <b>Account</b> (address, the phone's role, public profile and, from version 0.1.10, the <b>connected sites</b>, which you can disconnect at any time). Tap an icon: the service opens inside the app. As on the computer (section 6), the first time the app asks whether to connect the site; each confirmation or operation opens the app's <b>confirmation window</b>, which says what happens: press ${B("Confirm")} and then the fingerprint, or ${B("Cancel")}. Requests reserved to administrators are confirmed only from an administrator phone or computer.</p>
           <p><b>Updating the app</b>: installed from Google Play, the Play Store updates it by itself; from version 0.1.11 the notice appears here too, and ${B("Update")} opens its page in the Play Store. Installed from the file: when a new version is out, "Version … of the app is available" appears at the top: press ${B("Update")}, open the file downloaded and install it <b>over</b> the app. The key and the link stay; you can also move to Google Play, if you are among the testers: the Play Store shows ${B("Update")} and installs over the app, keeping the key. <b>Do not uninstall the app to update it</b>: the phone's key would be deleted.</p>
-          <div class="warn"><b>A phone lost, stolen or to replace</b>: from the computer, in <b>Your account's computers</b>, press ${B("Revoke")} next to the phone; then link the new phone as above. Whoever finds the phone cannot confirm anything without your fingerprint or PIN. Uninstalling the app, clearing its data or removing the screen lock also deletes the phone's key: revoke it from the computer and link it again.</div>` },
+          <div class="warn"><b>A phone lost, stolen or to replace</b>: from the computer, in <b>Your account's computers</b>, press ${B("Revoke")} next to the phone; then link the new phone as above. Whoever finds the phone cannot confirm anything without your fingerprint or PIN. Uninstalling the app, clearing its data or removing the screen lock also deletes the phone's key: revoke it from the computer and link it again. If you have no computer but have the <b>recovery file</b>: section 16.</div>` },
         { id: "chiavetta", title: "15. The recovery stick", html: `
           <p>The recovery stick is a USB stick holding a <b>recovery key</b> of your account, protected by a recovery password. If you lose every computer (and the backup copy), on a new computer the stick brings you back into the account. The recovery key stays on no computer: only on the stick.</p>
           <p><b>Creating it</b> (from an <b>administrator</b> computer):</p>
@@ -366,6 +385,25 @@
             <li>The computer is authorized as <b>administrator</b> and the account appears. Put the stick back in its place and, in <b>Your account's computers</b>, revoke the lost computers.</li>
           </ol>
           <div class="warn">Whoever has the stick <b>and</b> the recovery password can enter your account: keep them apart. If you lose the stick, revoke it from an administrator computer (in <b>Your account's computers</b> it is called "Recovery stick") and create a new one.</div>` },
+        { id: "solo-telefono", title: "16. With the phone only: creating, recovering and deleting the account", html: `
+          <p>From version 0.2.0 of the app the account can be created <b>without a computer</b> too. You need a phone with Android 11 or later and its screen lock on, the ChainIntegrate Account app and the invitation code.</p>
+          <p><b>Creating the account</b>:</p>
+          <ol>
+            <li>Open the app, press ${B("I have an invitation: create my account")} and confirm with fingerprint, face or PIN.</li>
+            <li>Type the invitation code, the profile's name and the phone's name; description and picture are optional. The profile is public, as in section 4.</li>
+            <li><b>Save the recovery file</b>, required: choose a password, write it on paper, press ${B("Save the file")} and choose a place <b>outside the phone</b> (for example Google Drive or a USB stick). The app reads it back and checks it before going on.</li>
+            <li>Read and accept the terms, press ${B("Create my account")} and confirm. It takes about a minute.</li>
+          </ol>
+          <div class="warn"><b>Only you have the recovery file and its password.</b> They do not go through ChainIntegrate. If you lose the phone and also the file, or its password, nobody can give you the account back. Keep the file and the password in two separate places and send them to nobody.</div>
+          <p><b>Checking it</b>: on the <b>Account</b> page, in <b>Recovery file</b>, open ${B("Check the file")}. The app reminds you after 6 months. For now the app cannot make a new file: if you lose it but still have the phone, link a computer as administrator, write to ChainIntegrate if you need help, and create the recovery stick (section 15).</p>
+          <p><b>Phone lost, broken or replaced</b>:</p>
+          <ol>
+            <li>Install the app on the new phone, press ${B("I already have an account")} and then ${B("I have the recovery file")}.</li>
+            <li>Type the file's password, press ${B("Choose the file")} and choose it.</li>
+            <li>The app shows the account's devices: tick the lost one, so that it can no longer use it, and press ${B("Recover the account")}. The file stays valid: put it back in a safe place.</li>
+          </ol>
+          <p>The recovery stick made on a computer works too, if the phone can read it. A computer's backup copy, instead, is used only on a computer.</p>
+          <p><b>Deleting the account</b>: from an administrator phone, on the <b>Account</b> page, press ${B("Delete my account")}, type the account's name and confirm. <b>It cannot be undone</b>: if the account holds something, for example a car in CarTrace, pass it to another account first. All the details are on the page <a href="elimina-account/">Deleting the account</a>.</p>` },
       ],
     },
   };
@@ -382,7 +420,7 @@
     siti: [["window-connect", "La finestra dell'estensione per collegare un sito.", "The extension's window to connect a site."],
       ["window-request", "Una richiesta di un servizio, descritta in parole semplici: Annulla è selezionato.", "A service's request, described in plain words: Cancel is selected."]],
     telefono: [["phone-qr", "Sul computer: «Aggiungi un telefono», con il link all'app e il QR da inquadrare.", "On the computer: “Add a phone”, with the link to the app and the QR to scan."],
-      ["app-start", "Il primo avvio dell'app: la chiave del telefono.", "The app's first start: the phone's key."],
+      ["app-start", "Il primo avvio dell'app: crei l'account o usi quello che hai già.", "The app's first start: create the account, or use the one you have."],
       ["app-pair", "Collegare il telefono: inquadrare il QR.", "Linking the phone: scanning the QR."],
       ["app-code", "Il codice di 4 cifre da confrontare con quello del computer.", "The 4-digit code to compare with the computer's."],
       ["app-home", "La pagina iniziale: i servizi attivati per il tuo account.", "The home page: the services turned on for your account."],

@@ -89,7 +89,7 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
   const visible = (id) => page.waitForSelector(`#${id}:not([hidden])`, { timeout: 15000 });
   await page.goto(ORIGIN + "/assets/www/index.html");
   await visible("sStart");
-  check(/Crea la chiave di questo telefono/.test(await page.textContent("#sStart")), "first start: create the phone's key");
+  check(/Ho un invito/.test(await page.textContent("#sStart")) && /Ho già un account/.test(await page.textContent("#sStart")), "first start: a new account with an invitation, or an account that exists");
   await page.waitForFunction(() => /versione 0\.1\.0/.test(document.querySelector("#appVersion").textContent));
   check(await page.isHidden("#updateBox"), "the footer shows the app's version; no update notice without a newer release");
 
@@ -203,7 +203,10 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
 
   // the same QR again: used
   native.store = {};
-  await page.reload(); await visible("sPair");
+  await page.reload(); await visible("sStart");
+  const prompts0 = native.prompts.length;
+  await page.click("#createBtn"); await visible("sPair");
+  check(native.prompts.length === prompts0, "a phone whose key exists is not asked to make it again");
   await page.click("#scanBtn");
   await page.waitForFunction(() => /scaduto o è già stato usato/.test(document.querySelector("#msg").textContent));
   check(true, "a QR already used: the phone says to show a new one");
@@ -211,10 +214,10 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
   check(/Link the phone to your account/.test(await page.textContent("#sPair")), "the language toggle works");
   // a newer release announced by the service: only a file of this repository's releases
   native.health = { ok: true, android: { version: "0.2.0", download: "https://example.com/app.apk", sha256: "ab".repeat(32) } };
-  await page.reload(); await visible("sPair"); await page.waitForTimeout(300);
+  await page.reload(); await visible("sStart"); await page.waitForTimeout(300);
   check(await page.isHidden("#updateBox"), "an update link outside this repository's releases is not offered");
   native.health = { ok: true, android: { version: "0.2.0", download: "https://github.com/ChainIntegrate/up-onboarding/releases/download/android-v0.2.0/chainintegrate-account-0.2.0.apk" } };
-  await page.reload(); await visible("sPair"); await page.waitForTimeout(300);
+  await page.reload(); await visible("sStart"); await page.waitForTimeout(300);
   check(await page.isHidden("#updateBox"), "an update without its published SHA-256 is not offered");
   native.health.android.sha256 = "ab".repeat(32);
   await page.reload(); await page.waitForSelector("#updateBox:not([hidden])");

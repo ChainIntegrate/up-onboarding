@@ -169,7 +169,7 @@ const idle = (page, timeout = 60000) => page.waitForFunction(() => !document.get
         const words = await g.evaluate(() => [document.title, document.body.innerText].join("\n"));
         const hit = words.match(BANNED);
         check(!hit, `the guide in ${lang} has no crypto term${hit ? ` (found "${hit[0]}")` : ""}`);
-        check((await g.locator("#toc li").count()) === 15 && (await g.locator("#sections h2").count()) === 15 && /ChainIntegrate Account/.test(words), `the guide in ${lang}: 15 sections and their index`);
+        check((await g.locator("#toc li").count()) === 16 && (await g.locator("#sections h2").count()) === 16 && /ChainIntegrate Account/.test(words), `the guide in ${lang}: 16 sections and their index`);
         await g.evaluate(() => document.querySelectorAll("figure img").forEach((i) => { i.loading = "eager"; }));
         await g.waitForFunction(() => [...document.querySelectorAll("figure img")].every((i) => i.complete), null, { timeout: 10000 });
         const imgs = await g.evaluate(() => [...document.querySelectorAll("figure img")].map((i) => [i.getAttribute("src"), i.naturalWidth]));
@@ -323,6 +323,12 @@ const idle = (page, timeout = 60000) => page.waitForFunction(() => !document.get
     const pvAll = pvIt + pvEn;
     check(/Simone Cavalletti/.test(pvAll) && /6\.1\.b/.test(pvAll) && /nodo IPFS di ChainIntegrate/.test(pvAll) && !/api\.universalprofile\.cloud/.test(pvAll) && /creato tramite ChainIntegrate/.test(pvAll) && /nomi dei computer/.test(pvAll),
       "the privacy notice names the controller, the legal bases, the third parties and what is public (audit P-02, U-12)");
+    // how to delete the account (the page Google Play asks for): both languages, reached from the notice
+    await pv.goto(`http://127.0.0.1:${PORT}/elimina-account/`);
+    const elA = await pv.textContent("body"); await pv.click("#langToggle"); const elB = await pv.textContent("body");
+    check(/Elimina il mio account/.test(elA + elB) && /Delete my account/.test(elA + elB) && elA !== elB && /info@chainintegrate\.it/.test(await pv.getAttribute("#mail", "href")) && (await pv.locator("#what li").count()) === 4 && !BANNED.test(elA + elB) && /elimina-account\//.test(await (await fetch(`http://127.0.0.1:${PORT}/privacy.js`)).text()),
+      "the page on deleting the account: from the app or by e-mail, what is deleted and what stays, in both languages, no crypto term");
+    if (process.env.SHOTS) await pv.screenshot({ path: process.env.SHOTS + "/elimina-account.png", fullPage: true });
     await pv.goto(`http://127.0.0.1:${PORT}/termini.html`);
     const tsA = await pv.textContent("body"); await pv.click("#langToggle"); const tsB = await pv.textContent("body");
     const tsIt = /Termini di servizio/.test(tsA) ? tsA : tsB, tsEn = tsIt === tsA ? tsB : tsA;

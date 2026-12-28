@@ -4,7 +4,7 @@
 //   node alert.js failed <unit>   the service stopped and systemd gave up restarting it (OnFailure=)
 //   node alert.js check           every 10 minutes (up-onboarding-creator-check.timer): the service answers,
 //                                 the gas wallet is above its floor, no code is left in "review" or "creating",
-//                                 the nightly backup is there;
+//                                 the nightly backup is there, no deleted account's files are left after a day;
 //                                 an e-mail for each sign-in to the invitations page (admin.jsonl, audit U-02);
 //                                 an e-mail when a problem appears, when it lasts (every 6 hours), and when
 //                                 it is solved
@@ -72,6 +72,11 @@ async function problems(cfg) {
     const stuck = Object.values(invites).filter((i) => i.state === "review" || (i.state === "creating" && Date.now() - Date.parse(i.startedAt || 0) > 15 * 60000));
     for (const i of stuck) out.push(`Code ${i.id} (${i.note || "no note"}) is "${i.state}"${i.tx ? `, transaction ${i.tx}` : ""}${i.up ? `, account ${i.up}` : ""}: check it with "node creator.js invites".`);
   } catch (e) { if (e.code !== "ENOENT") out.push(`The codes cannot be read: ${e.message}.`); }
+  // An account deleted by its owner whose data or files are not all removed yet (creator.js finishDeletions).
+  try {
+    const late = Object.values(JSON.parse(fs.readFileSync(path.join(cfg.dataDir, "deletions.json"), "utf8"))).filter((d) => Date.now() - Date.parse(d.at) > 24 * 3600000);
+    if (late.length) out.push(`${late.length} deleted account(s) whose files are not all removed after a day: look at "sudo journalctl -u up-onboarding-creator | grep deletion".`);
+  } catch (e) { if (e.code !== "ENOENT") out.push(`The deletions cannot be read: ${e.message}.`); }
   return out;
 }
 

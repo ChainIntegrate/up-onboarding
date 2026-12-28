@@ -22,7 +22,7 @@ import java.util.concurrent.Executors
  *                          said it is on LUKSO (eth_chainId). The service and the engine let only reads pass.
  *   get / set { key, value }   the app's private store (not backed up)
  *   confirm { title, text, ok, cancel }   a native yes/no the page cannot answer itself
- *   info                   { version }
+ *   info                   { version, store, model }
  *   openUrl { url }        an https link in the phone's browser
  * Messages: { id, method, args } → { id, ok: true, result } or { id, ok: false, error }.
  */
@@ -63,7 +63,7 @@ class Bridge(private val activity: androidx.appcompat.app.AppCompatActivity, pri
                     .show()
             }
             // store: installed by Google Play, which updates the app itself (the page shows no update notice then).
-            "info" -> answer(proxy, id, JSONObject().put("version", BuildConfig.VERSION_NAME).put("store", fromPlay()), null)
+            "info" -> answer(proxy, id, JSONObject().put("version", BuildConfig.VERSION_NAME).put("store", fromPlay()).put("model", android.os.Build.MODEL ?: ""), null)
             "openUrl" -> {
                 val u = Uri.parse(args.optString("url"))
                 if (u.scheme == "https") activity.startActivity(Intent(Intent.ACTION_VIEW, u))
@@ -114,7 +114,8 @@ class Bridge(private val activity: androidx.appcompat.app.AppCompatActivity, pri
     // are for browsers.
     private fun post(proxy: JavaScriptReplyProxy, id: Int, path: String, body: String) {
         try {
-            val r = send(BuildConfig.SERVICE + path, body, appHeader = false)
+            // Creating an account, or writing on it, waits for the network: minutes, not seconds.
+            val r = send(BuildConfig.SERVICE + path, body, appHeader = false, readTimeout = if (path in SLOW) 300000 else 30000)
             answer(proxy, id, JSONObject().put("status", r.first).put("body", r.second), null)
         } catch (e: Exception) { answer(proxy, id, null, "network") }
     }
@@ -148,9 +149,9 @@ class Bridge(private val activity: androidx.appcompat.app.AppCompatActivity, pri
         return if (r.optString("result") == "0x2a") { luksoAt = System.currentTimeMillis(); true } else false
     }
 
-    private fun send(url: String, body: String, appHeader: Boolean): Pair<Int, String> {
+    private fun send(url: String, body: String, appHeader: Boolean, readTimeout: Int = 30000): Pair<Int, String> {
         val c = URL(url).openConnection() as HttpURLConnection
-        c.requestMethod = "POST"; c.connectTimeout = 20000; c.readTimeout = 30000; c.doOutput = true; c.instanceFollowRedirects = false
+        c.requestMethod = "POST"; c.connectTimeout = 20000; c.readTimeout = readTimeout; c.doOutput = true; c.instanceFollowRedirects = false
         c.setRequestProperty("content-type", "application/json")
         if (appHeader) c.setRequestProperty("x-chainintegrate-client", "android")
         c.outputStream.use { it.write(body.toByteArray()) }
@@ -163,6 +164,7 @@ class Bridge(private val activity: androidx.appcompat.app.AppCompatActivity, pri
         // What the app asks the account service (besides /api/rpc): the pairing, its account from its key, the
         // account's profile.
         val PATHS = setOf("/api/pair", "/api/lookup", "/api/profile/read")
+        private val SLOW = setOf("/api/create", "/api/relay")
         const val LUKSO_PUBLIC = "https://rpc.mainnet.lukso.network"
         val READ = setOf("eth_chainId", "eth_blockNumber", "eth_call", "eth_estimateGas", "eth_gasPrice", "eth_feeHistory", "eth_maxPriorityFeePerGas",
             "eth_getBalance", "eth_getCode", "eth_getStorageAt", "eth_getTransactionCount", "eth_getTransactionByHash", "eth_getTransactionReceipt",

@@ -53,7 +53,12 @@ ChainIntegrate have **no key and no permission** on the accounts: they belong to
   service's network; a revocation as 0.5.x built it, without clearing the allowed calls, is still accepted); a key
   cannot revoke itself, LUKSO's delegate cannot be removed;
 - an access brought up to date (`UPRelay.updateDevice`: its permissions and allowed calls as the catalog's of today):
-  only for a key of the account with an access role (0.5.x's included) that is not up to date already.
+  only for a key of the account with an access role (0.5.x's included) that is not up to date already;
+- the account deleted (`UPRelay.closeAccount`: every key and the profile cleared): only by one of its administrators, built
+  from the current list of keys, never for an operator's account or the demo one. Then the service forgets the account
+  (`created.jsonl`, `projects.json`, its code's note, its address in `relay.jsonl`) and unpins its profile's files, earlier versions
+  included, unless another account uses them; `deletions.json` keeps what is still to do, tried again every hour and
+  at each start (an alert after 24 hours). The nightly copies expire in 30 days.
 
 Then: the account is one this service created; the request is valid for at most an hour (the key signs a validity
 until ten minutes after the network's time; a validity that starts after the latest block is waited for, up to a
@@ -78,7 +83,10 @@ node creator.js inspect <account>           # the profile: its value on the netw
                                             #   IPFS node and public gateways, LUKSO's index (Universal Everything)
 node creator.js withdraw 0x… [amount]       # the gas wallet's LYX to an address of yours (all of it: nothing left)
 node creator.js backup                      # a dated copy of the data folder (every night by the timer)
-node creator.js rebuild [--dry-run]         # the list of created accounts rebuilt from the network
+node creator.js rebuild [--dry-run]         # the list of created accounts rebuilt from the network (deleted ones left out)
+node creator.js forget <account> --yes      # a deletion asked by e-mail: the service's data and the profile's files; the
+                                            #   account's keys stay (only the owner can remove them), so a later rebuild
+                                            #   would list it again: check who asks before, and repeat it after a rebuild
 ```
 
 The gas wallet's key stays on the server (`gasKeyFile`): the service is the only one that uses it, and `withdraw`

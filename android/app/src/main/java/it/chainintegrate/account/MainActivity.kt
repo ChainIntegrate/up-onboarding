@@ -2,9 +2,15 @@ package it.chainintegrate.account
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.ImageDecoder
+import android.net.Uri
 import android.os.Bundle
+import android.util.Base64
 import android.webkit.WebView
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebViewFeature
@@ -22,6 +28,15 @@ import java.net.URL
  *   create { lang }        the phone's key made, after the owner's fingerprint, face or PIN → its address
  *   signPair { id, account, lang }   the pairing's answer (PhoneKey.pairMessage), built and signed here after the
  *                          prompt, which names the account → the signature. The page never has a digest signed.
+ *   signCreate { hash, name, lang }   the request of a new account (PhoneKey.createMessage), built and signed here
+ *                          after the prompt, which names the account → the signature
+ *   saveFile { name, text }   the recovery file (already encrypted by the page) written where the owner chooses, in
+ *                          Android's "save" screen → the text read back from there
+ *   openFile               the text of a file the owner chooses, in Android's "open" screen (at most 64 KB)
+ *   pickImage              a picture the owner chooses, in Android's photo picker (no permission), made small here →
+ *                          { dataUrl, w, h }
+ *   closeAccount { account, chainId, network }   the signing window (SignerActivity) with the account's deletion →
+ *                          its answer
  *   scan                   a QR's text, by Google's code scanner (no camera permission for the app)
  *   health                 the service's /api/health (the latest released APK, for the update notice)
  *   openSite { name, url, origins }   a project's site in the app (SiteActivity)
@@ -30,10 +45,60 @@ class MainActivity : AppCompatActivity() {
     private lateinit var web: WebView
     private lateinit var bridge: Bridge
 
+    // Android's own screens (save, open, photo picker) and the signing window: one at a time, answered to the page.
+    private var waiting: Pair<JavaScriptReplyProxy, Int>? = null
+    private var toSave: String? = null
+    private fun begin(proxy: JavaScriptReplyProxy, id: Int): Boolean {
+        if (waiting != null) { bridge.answer(proxy, id, null, "busy"); return false }
+        waiting = proxy to id
+        return true
+    }
+    private fun ended(work: (() -> Any)?) {
+        val (proxy, id) = waiting ?: return
+        waiting = null
+        if (work == null) { bridge.answer(proxy, id, null, "cancelled"); return }
+        bridge.io.execute { try { bridge.answer(proxy, id, work(), null) } catch (e: Exception) { bridge.answer(proxy, id, null, "file") } }
+    }
+    private val saver = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val text = toSave; toSave = null
+        ended(if (uri == null || text == null) null else ({
+            (contentResolver.openOutputStream(uri, "wt") ?: throw IllegalStateException("write")).use { it.write(text.toByteArray(Charsets.UTF_8)) }
+            readText(uri)
+        }))
+    }
+    private val opener = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> ended(if (uri == null) null else ({ readText(uri) })) }
+    private val pictures = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> ended(if (uri == null) null else ({ smallPicture(uri) })) }
+    private val signer = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val a = r.data?.getStringExtra("answer")
+        ended(if (a == null) null else ({ JSONObject(a) }))
+    }
+
+    private fun readText(uri: Uri): String {
+        val out = java.io.ByteArrayOutputStream()
+        (contentResolver.openInputStream(uri) ?: throw IllegalStateException("read")).use { s ->
+            val b = ByteArray(8192)
+            while (true) { val n = s.read(b); if (n < 0) break; out.write(b, 0, n); if (out.size() > MAX_FILE) throw IllegalStateException("too large") }
+        }
+        return out.toString("UTF-8")
+    }
+
+    // At most 512 pixels, turned as the photo says; PNG when it may have transparent parts (a logo), else JPEG.
+    private fun smallPicture(uri: Uri): JSONObject {
+        val bmp = ImageDecoder.decodeBitmap(ImageDecoder.createSource(contentResolver, uri)) { d, info, _ ->
+            val k = minOf(1.0, 512.0 / maxOf(info.size.width, info.size.height))
+            d.setTargetSize(maxOf(1, (info.size.width * k).toInt()), maxOf(1, (info.size.height * k).toInt()))
+            d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        }
+        val out = java.io.ByteArrayOutputStream(), png = bmp.hasAlpha()
+        bmp.compress(if (png) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, 88, out)
+        return JSONObject().put("dataUrl", "data:image/${if (png) "png" else "jpeg"};base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)).put("w", bmp.width).put("h", bmp.height)
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        bridge = Bridge(this)
+        // The home asks for a new account, and with the recovery key authorizes this phone: the relay's paths too.
+        bridge = Bridge(this, setOf("/api/create", "/api/relay/nonce", "/api/relay"))
         CieFile.recent(this) // an old signed file left there is deleted
         web = Pages.appWebView(this)
         // A WebView ignores its own padding: a container keeps it clear of the system bars.
@@ -46,7 +111,8 @@ class MainActivity : AppCompatActivity() {
         }
         Pages.listen(web) { proxy, id, method, args -> if (!bridge.handle(proxy, id, method, args)) handle(proxy, id, method, args) }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() { if (web.canGoBack()) web.goBack() else finish() }
+            // The page goes back a screen of its own when there is one, else the app closes.
+            override fun handleOnBackPressed() { web.evaluateJavascript("!!(window.appBack && window.appBack())") { r -> if (r != "true") finish() } }
         })
         web.loadUrl(Pages.page("index.html"))
     }
@@ -75,6 +141,29 @@ class MainActivity : AppCompatActivity() {
                     if (it) "Collega questo telefono all'account $acc. Conferma solo se l'hai chiesto tu dall'estensione sul tuo computer."
                     else "Link this phone to the account $acc. Confirm only if you asked for it from the extension on your computer.") { c -> key.signMessage(c, message) }
             }
+            "signCreate" -> {
+                if (key.address() == null) { bridge.answer(proxy, id, null, "no_key"); return }
+                val message = try { PhoneKey.createMessage(args.optString("hash")) } catch (e: Exception) { bridge.answer(proxy, id, null, "bad_request"); return }
+                val name = args.optString("name").take(40)
+                val cipher = bridge.decryptCipherOr(proxy, id) ?: return
+                bridge.prompt(proxy, id, cipher,
+                    if (it) "Crea il tuo account" else "Create your account",
+                    if (it) "Crea l'account $name con questo telefono." else "Create the account $name with this phone.") { c -> key.signMessage(c, message) }
+            }
+            "saveFile" -> {
+                val text = args.optString("text")
+                if (!FILE_NAME.matches(args.optString("name")) || text.isEmpty() || text.length > MAX_FILE) { bridge.answer(proxy, id, null, "bad_request"); return }
+                launch(proxy, id) { toSave = text; saver.launch(args.optString("name")) }
+            }
+            "openFile" -> launch(proxy, id) { opener.launch(arrayOf("*/*")) }
+            "pickImage" -> launch(proxy, id) { pictures.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+            "closeAccount" -> {
+                val account = args.optString("account")
+                if (!PhoneKey.isAddress(account)) { bridge.answer(proxy, id, null, "bad_request"); return }
+                // "internal" is written only here: the sites' requests (SiteActivity) never carry it.
+                val request = JSONObject().put("internal", "closeAccount").put("account", account).put("chainId", args.optInt("chainId")).put("network", args.optString("network")).put("lang", args.optString("lang"))
+                launch(proxy, id) { signer.launch(Intent(this, SignerActivity::class.java).putExtra("request", request.toString())) }
+            }
             "scan" -> scan(proxy, id)
             "health" -> bridge.io.execute { health(proxy, id) }
             "openSite" -> {
@@ -88,6 +177,11 @@ class MainActivity : AppCompatActivity() {
             }
             else -> bridge.answer(proxy, id, null, "unknown_method")
         }
+    }
+
+    // One of Android's screens opened; a phone without it (no file app) answers "file".
+    private fun launch(proxy: JavaScriptReplyProxy, id: Int, open: () -> Unit) = runOnUiThread {
+        if (begin(proxy, id)) try { open() } catch (e: Exception) { waiting = null; toSave = null; bridge.answer(proxy, id, null, "file") }
     }
 
     // Google's code scanner (Play services) handles the camera: the app has no camera permission and gets the text.
@@ -110,6 +204,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
+        private const val MAX_FILE = 65536
+        private val FILE_NAME = Regex("^[\\w.-]{1,120}\\.json$")
         private val SITE = Regex("^https://[a-z0-9.-]+\\.chainintegrate\\.it$")
     }
 }

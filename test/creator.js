@@ -40,6 +40,7 @@ async function waitFor(url, body) {
   // Kubo's /api/v0/add (one JSON line per file) and /api/v0/cat, as the node answers them; the files are kept.
   const ipfsFiles = new Map();
   const warmed = [];
+  const unpinned = []; let unpinFails = false;
   const ipfs = http.createServer((req, res) => {
     const chunks = []; req.on("data", (c) => chunks.push(c));
     req.on("end", () => {
@@ -53,6 +54,7 @@ async function waitFor(url, body) {
         const f = ipfsFiles.get(u.searchParams.get("arg"));
         res.writeHead(f ? 200 : 404); return res.end(f || "");
       }
+      if (u.pathname === "/api/v0/pin/rm") { unpinned.push(u.searchParams.get("arg")); res.writeHead(unpinFails ? 500 : 200); return res.end(unpinFails ? "busy" : "{}"); }
       const body = Buffer.concat(chunks);
       const boundary = "--" + String(req.headers["content-type"]).split("boundary=")[1];
       const start = body.indexOf("\r\n\r\n") + 4, end = body.indexOf("\r\n" + boundary, start);
@@ -537,6 +539,7 @@ async function waitFor(url, body) {
     const req2 = UPRequest.create({ ...request, controllers: [{ address: admin2.address, name: "", role: "admin" }] }).request;
     r = await post({ invite: code3, request: req2, signature: await sign(admin2, req2) });
     check(r.status === 200, "a second account is created");
+    const second = r.body.up;
     r = await post({ invite: code4, request: req2, signature: await sign(admin2, req2) });
     check(r.status === 429 && r.body.error === "daily_limit", "the daily limit holds");
     check(/created today 2 of 2/.test(cli("status")), "status counts today's accounts");
@@ -669,6 +672,89 @@ async function waitFor(url, body) {
         const w0 = await dpair({ op: "wait", id: p2.o.body.id, token: "00".repeat(32) });
         check(w0.status === 404, "demo: a pairing's state only with its token");
       } finally { svc3.kill(); }
+    }
+    // ---- an account deleted by its owner (closeAccount), then an account made as the phone does: its own key and the
+    // recovery file's, both administrators
+    {
+      svc.kill(); await sleep(500);
+      const EP = PORT + 8, data = (f) => fs.readFileSync(path.join(dir, "data", f), "utf8");
+      fs.writeFileSync(path.join(dir, "config-end.json"), JSON.stringify({ ...config, port: EP, maxPerDay: 50, maxRelayPerDay: 500, operators: [opw.address, created] }));
+      const start = () => spawn(process.execPath, [CREATOR, "serve"], { env: { ...env, CREATOR_CONFIG: path.join(dir, "config-end.json") }, stdio: "ignore" });
+      let svc4 = start(), n = 0;
+      const api = async (p, body) => { const x = await fetch(`http://127.0.0.1:${EP}${p}`, { method: "POST", headers: { "content-type": "application/json", "x-real-ip": `10.5.0.${++n}` }, body: JSON.stringify(body) }); return { status: x.status, body: await x.json() }; };
+      const keysOf = async (up, signer) => (await api("/api/profile/read", { account: up, signer })).body.keys;
+      const send = async (w, up, payload) => {
+        const x = (await api("/api/relay/nonce", { account: up, signer: w.address })).body, validity = UPRelay.validity(0, x.time + 600);
+        const digest = UPRelay.digest({ chainId: 42, keyManager: x.keyManager, nonce: BigInt(x.nonce), validity, payload });
+        return api("/api/relay", { account: up, nonce: x.nonce, validity: validity.toString(), payload, signature: w.signingKey.sign(digest).serialized });
+      };
+      const until = async (f) => { for (let i = 0; i < 60 && !f(); i++) await sleep(250); return f(); };
+      try {
+        await waitFor(`http://127.0.0.1:${EP}/api/health`);
+        // as the phone: a picture of its own, an update of the profile, so two versions to remove
+        const phoneKey = ethers.Wallet.createRandom(), recovery = ethers.Wallet.createRandom(), newPhone = ethers.Wallet.createRandom();
+        const own = "data:image/png;base64," + Buffer.from("\x89PNG own picture", "latin1").toString("base64");
+        const asPhone = UPRequest.create({ network: "lukso", profile: { name: "maria-verdi", description: "", tags: [], links: [] }, images: { avatar: { dataUrl: own, w: 10, h: 10 }, cover: null },
+          controllers: [{ address: phoneKey.address, name: "Telefono di Maria", role: "admin" }, { address: recovery.address, name: "File di recupero", role: "admin" }], terms: UPRequest.TERMS }).request;
+        const phoneCode = cli("invite", "--note", "Maria Verdi", "--projects", "cartrace");
+        const made = await api("/api/create", { invite: phoneCode, request: asPhone, signature: await sign(phoneKey, asPhone) });
+        const mine = made.body.up;
+        let keys = await keysOf(mine, phoneKey.address);
+        check(made.status === 200 && keys.includes(phoneKey.address) && keys.includes(recovery.address) && (await api("/api/lookup", { address: recovery.address })).body.up === mine,
+          "from the phone: the account is created with the phone and the recovery file as administrators; the recovery key finds it");
+        // the recovery file authorizes a new phone, then removes the lost one
+        let x = await send(recovery, mine, UPRelay.addDevice({ length: keys.length, address: newPhone.address, role: "admin", name: "Telefono nuovo", chainId: 42 }));
+        keys = await keysOf(mine, newPhone.address);
+        const gone = await send(recovery, mine, UPRelay.removeDevice({ list: keys, address: phoneKey.address }));
+        keys = await keysOf(mine, newPhone.address);
+        check(x.status === 200 && gone.status === 200 && keys.includes(newPhone.address) && !keys.includes(phoneKey.address), "from the phone: the recovery key authorizes a new phone and removes the lost one");
+
+        const secondKeys = await keysOf(second, admin2.address);
+        x = await send(admin2, second, UPRelay.closeAccount({ list: secondKeys.slice(1) }));
+        check(x.status === 409 && x.body.reason === "keys_changed" && (await keysOf(second, admin2.address)).length === secondKeys.length, "deletion: a list of keys that is not the account's is refused");
+        x = await send(stranger, second, UPRelay.closeAccount({ list: secondKeys }));
+        check(x.status === 400 && x.body.reason === "not_a_key", "deletion: refused to a key that is not the account's");
+        const forged = UPRelay.UP.encodeFunctionData("setDataBatch", [[UPDeploy.LSP3_KEY, UPRelay.ARRAY_KEY, UPRelay.permKey(admin2.address)], ["0x", ethers.toBeHex(0, 16), "0x"]]);
+        x = await send(admin2, second, forged);
+        check(x.status === 400, "deletion: a batch that is not exactly the deletion is refused" + ` [${x.body.reason}]`);
+        x = await send(admin, created, UPRelay.closeAccount({ list: await keysOf(created, admin.address) }));
+        check(x.status === 403 && x.body.reason === "account_kept", "deletion: never an operator's account");
+
+        const lspOf = async (up) => (await new ethers.Contract(up, ["function getData(bytes32) view returns (bytes)"], prov).getData(UPDeploy.LSP3_KEY));
+        const cidOf = (v) => ethers.toUtf8String(ethers.dataSlice(v, 40)).slice(7);
+        const mineCid = cidOf(await lspOf(mine)), pics = (cid) => JSON.parse(ipfsFiles.get(cid).toString()).LSP3Profile.profileImage.map((e) => e.url.slice(7));
+        const minePic = pics(mineCid)[0];
+        // the node refuses at first: what is left is kept and finished at the next start
+        unpinFails = true;
+        x = await send(newPhone, mine, UPRelay.closeAccount({ list: keys }));
+        check(x.status === 200 && x.body.ops[0].op === "closeAccount" && (await lspOf(mine)) === "0x", "deletion: an administrator deletes the account, the service pays; the profile is cleared");
+        const after = new ethers.Contract(mine, ["function getData(bytes32) view returns (bytes)"], prov);
+        const perms = await Promise.all(keys.map((k) => after.getData(UPRelay.permKey(k))));
+        check(perms.every((v) => v === "0x") && BigInt(await after.getData(UPRelay.ARRAY_KEY)) === 0n, "deletion: no key is left on the account, the recovery file's included");
+        check((await api("/api/lookup", { address: newPhone.address })).status === 404 && (await api("/api/profile/read", { account: mine, signer: newPhone.address })).status === 403, "deletion: the service no longer knows the account");
+        await until(() => unpinned.length > 0);
+        check(["created.jsonl", "relay.jsonl", "projects.json", "invites.json"].every((f) => !data(f).includes(mine) && !data(f).includes("Maria Verdi") && !data(f).includes(phoneKey.address)) && data("deletions.json").includes(mine),
+          "deletion: the account, its keys and its code's note are gone from the service's files; the files still to remove are remembered");
+        check((await api("/api/create", { invite: phoneCode, request: asPhone, signature: await sign(phoneKey, asPhone) })).body.error === "invite_used", "deletion: the code stays used");
+        svc4.kill(); await sleep(500); unpinFails = false; unpinned.length = 0;
+        svc4 = start(); await waitFor(`http://127.0.0.1:${EP}/api/health`);
+        await until(() => data("deletions.json").trim() === "{}");
+        check(unpinned.includes(mineCid) && unpinned.includes(minePic) && data("deletions.json").trim() === "{}", "deletion: at the next start the profile and the picture are unpinned, and nothing is left to do");
+        unpinned.length = 0;
+        const secondCid = cidOf(await lspOf(second)), sharedPic = pics(secondCid)[0];
+        // asked by writing to ChainIntegrate: the service's data and the files go, the account's keys are its owner's
+        const copies = ["created.jsonl", "relay.jsonl", "invites.json"].map((f) => [path.join(dir, "data", f), data(f)]);
+        await cliAsync("forget", second).then(() => check(false, "forget without --yes"), (e) => check(/cannot be undone/.test(e.message) && data("created.jsonl").includes(second), "forget: asks for --yes"));
+        await cliAsync("forget", second, "--yes");
+        check(!copies.some(([f]) => fs.readFileSync(f, "utf8").includes(second)) && JSON.parse(data("deletions.json"))[second].data === true, "forget: nothing about the account is kept, its files are to be removed");
+        const back2 = await cliAsync("rebuild", "--dry-run");
+        check(new RegExp(`${mine}: deleted, skipped|not a creation`).test(back2) || !back2.includes(mine), "rebuild: an account deleted by its owner does not come back");
+        for (const [f, text] of copies) fs.writeFileSync(f, text); fs.writeFileSync(path.join(dir, "data", "deletions.json"), "{}");
+        check((await keysOf(second, admin2.address)).length === secondKeys.length, "forget: the account's keys are untouched");
+        x = await send(admin2, second, UPRelay.closeAccount({ list: secondKeys }));
+        await until(() => data("deletions.json").trim() === "{}");
+        check(x.status === 200 && unpinned.includes(secondCid) && unpinned.includes(sharedPic), "deletion: a second account deleted, its files unpinned at once");
+      } finally { svc4.kill(); }
     }
   } finally {
     if (svc) svc.kill();
