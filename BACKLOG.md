@@ -149,6 +149,14 @@ and conversations that cite them stay readable.
     - the maintainer decided on 2026-12-27 to release the app 0.1.10 now, in Google Play's closed test too.
     Later: the same from the extension, with other signing programs; the card read by the app itself (NFC).
 
+25. **Android app 0.1.11** (written 2026-12-28, not released), from the maintainer's try of 0.1.10 on a phone:
+    - CieSign cannot sign a file handed over by another app: the app now saves the text to sign, names it by day and time
+      (CieSign lists the older files first; earlier downloads are not touched, the maintainer's choice), shows the steps
+      and opens CieSign empty; the signed file shared back is attached to the page by itself.
+    - Installed from Google Play, the update notice shows too and opens the app's page in the Play Store (as GasTrace's
+      app). So a version is announced (`web/android/latest.txt`) only once Google Play serves it.
+    To try on a phone before releasing; the release of the badge itself waits for the Ministry's revocation service.
+
 ## Next extension version
 
 - 0.7.2 (not released): the catalog knows UP CIE Link, whose site the extension does not serve.

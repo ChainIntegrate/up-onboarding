@@ -1,7 +1,6 @@
 package it.chainintegrate.account
 
 import android.app.ActivityManager
-import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -12,15 +11,19 @@ import androidx.core.content.FileProvider
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.Executors
 
 /**
  * The identity verification with the Italian identity card (UP CIE Link), between this app and CieSign, the app of the
  * card's issuer that signs a file with it:
  *   out   the text to sign, which the site offers as a download: saved in Download as it is (the card signs its bytes),
- *         then handed to CieSign, or CieSign opened, or only saved when it is not installed;
- *   back  the signed file (.p7m) shared from CieSign with this app (CieFileActivity): kept a few minutes, and given to
- *         the site when it asks for a file. Choosing the file by hand always remains possible.
+ *         with a name that says when, then the steps shown and CieSign opened, where the person chooses that file;
+ *   back  the signed file (.p7m) shared from CieSign with this app (CieFileActivity): kept a few minutes, and put
+ *         in the site's page (attach-file.js), which sends it when the person presses its button. Choosing the file by
+ *         hand always remains possible.
  * The signed file holds the person's name and tax code: it stays in the app's private cache and is deleted when the
  * site it was given to is closed or asks again, when a new text is signed, and at the next start after KEEP_MS.
  */
@@ -32,8 +35,8 @@ object CieFile {
 
     fun isStatement(u: Uri) = u.scheme == "https" && u.host == HOST && u.port == -1 && Regex("^/api/statements/[0-9a-f-]{36}/file$").matches(u.path ?: "")
 
-    /** The text to sign, read from the site and saved in Download; its address there. Not on the main thread. */
-    fun save(context: Context, url: String, name: String): Uri {
+    /** The text to sign, read from the site and saved in Download; the name it has there. Not on the main thread. */
+    fun save(context: Context, url: String, name: String): String {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 15000; c.readTimeout = 15000; c.instanceFollowRedirects = false
         try {
@@ -45,22 +48,23 @@ object CieFile {
             }
             val uri = checkNotNull(context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values))
             checkNotNull(context.contentResolver.openOutputStream(uri)).use { it.write(bytes) }
-            return uri
+            // Android adds " (1)" to a name already there.
+            return context.contentResolver.query(uri, arrayOf(MediaStore.Downloads.DISPLAY_NAME), null, null, null)?.use { q -> if (q.moveToFirst()) q.getString(0) else null } ?: name
         } finally { c.disconnect() }
     }
 
-    /** CieSign with the file, when it takes one; else CieSign opened. False when it is not installed. */
-    fun openCieSign(activity: AppCompatActivity, file: Uri): Boolean {
-        val send = Intent(Intent.ACTION_SEND).setPackage(CIESIGN).setType("text/plain").putExtra(Intent.EXTRA_STREAM, file)
-        val view = Intent(Intent.ACTION_VIEW).setPackage(CIESIGN).setDataAndType(file, "text/plain")
-        for (i in listOf(send, view)) {
-            i.clipData = ClipData.newRawUri("", file)
-            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            try { activity.startActivity(i); return true } catch (e: Exception) { /* CieSign does not take files this way */ }
-        }
+    /** The name the text is saved with: CieSign lists the older files first, so it says what it is and when. */
+    fun nameFor(date: Date, italian: Boolean) =
+        (if (italian) "DA-FIRMARE-" else "TO-SIGN-") + SimpleDateFormat("dd-MM'${if (italian) "-ore-" else "-at-"}'HH-mm", Locale.ROOT).format(date) + ".txt"
+
+    /** CieSign opened as from its icon: it signs only a file chosen in it (a file handed over by another app it opens
+     *  but cannot sign, tried on 2026-12-28). False when it is not installed. */
+    fun openCieSign(activity: AppCompatActivity): Boolean {
         val open = activity.packageManager.getLaunchIntentForPackage(CIESIGN) ?: return false
         return try { activity.startActivity(open); true } catch (e: Exception) { false }
     }
+    fun installed(context: Context) = context.packageManager.getLaunchIntentForPackage(CIESIGN) != null
+    const val STORE = "https://play.google.com/store/apps/details?id=$CIESIGN"
 
     private fun kept(context: Context) = File(File(context.cacheDir, "cie").apply { mkdirs() }, "firmato.p7m")
 
@@ -80,12 +84,13 @@ object CieFile {
     }
 
     /** The signed file received in the last minutes, for the site; null when there is none. */
-    fun recent(context: Context): Uri? {
+    fun recent(context: Context): File? {
         val f = kept(context)
         if (!f.exists()) return null
         if (System.currentTimeMillis() - f.lastModified() > KEEP_MS) { f.delete(); return null }
-        return FileProvider.getUriForFile(context, context.packageName + ".cie", f)
+        return f
     }
+    fun uriOf(context: Context, f: File): Uri = FileProvider.getUriForFile(context, context.packageName + ".cie", f)
 
     fun forget(context: Context) { kept(context).delete() }
 

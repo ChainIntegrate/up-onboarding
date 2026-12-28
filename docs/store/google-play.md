@@ -18,7 +18,20 @@ contano solo dopo aver aderito dal link `https://play.google.com/apps/testing/it
 tester"); il link della pagina dell'app serve solo a installarla. GasTrace (`it.chainintegrate.gascylinders`) ha il
 suo test chiuso e i suoi tester.
 
-### Novità della 0.1.10 (da incollare in "Note sulla release")
+### Novità della 0.1.11 (da incollare in "Note sulla release")
+
+```
+<it-IT>
+- Verifica dell'identità: il file da firmare ha un nome con giorno e ora, i passi per CieSign sono spiegati e il file firmato si allega da solo.
+- L'app avvisa quando c'è una nuova versione e apre la sua pagina nel Play Store.
+</it-IT>
+<en-US>
+- Identity verification: the file to sign is named with day and time, the steps in CieSign are explained and the signed file is attached by itself.
+- The app tells you when a new version is out and opens its page in the Play Store.
+</en-US>
+```
+
+### Novità della 0.1.10
 
 ```
 <it-IT>
