@@ -49,6 +49,9 @@ async function launch(health, extDir = EXT, profile = null, sums = null) {
   let [sw] = ctx.serviceWorkers();
   if (!sw) sw = await ctx.waitForEvent("serviceworker");
   const id = new URL(sw.url()).host;
+  // Nothing reaches the live service: what a test does not answer itself fails, as offline (the live service would
+  // answer that it does not know the accounts made up here).
+  await ctx.route("https://account.chainintegrate.it/**", (r) => r.abort());
   // The published list: the repository's own for this version unless the test gives one (never the live site's,
   // which may hold an earlier build of a version not released yet).
   const published = sums || fs.readFileSync(path.join(__dirname, "..", "web", "extension", JSON.parse(fs.readFileSync(path.join(extDir, "manifest.json"))).version, "SHA256SUMS"), "utf8");
