@@ -113,7 +113,7 @@ load only their own scripts and ethers 6.13.4 from cdnjs with its integrity hash
 | `web/privacy.html` | everyone | The privacy notice of the extension and the account service: the controller, the legal bases, what is kept and for how long, third parties, what becomes public |
 | `web/termini.html` | everyone | The terms of service, accepted in the extension before the creation (`UPRequest.TERMS`) |
 | `web/elimina-account/` | everyone | How to delete the account (the address given to Google Play): from the app or by e-mail, what is deleted and what stays |
-| `web/invites.html` | ChainIntegrate | Signs in (a SIWE message, any key the account accepts to sign) with a ChainIntegrate account allowed by the service (`operators`), for 2 hours, makes an invitation (note, expiry) and gives the message to send the client, in Italian or English, with the link `…/#invito=<code>`; lists the codes and revokes an open one; not indexed |
+| `web/invites.html` | ChainIntegrate | Signs in (a SIWE message, any key the account accepts to sign; with a wallet in the browser, or UP Wallet on a phone through WalletConnect, `lib/wc.js`) with a ChainIntegrate account allowed by the service (`operators`), for 2 hours, makes an invitation (note, expiry) and gives the message to send the client, in Italian or English, with the link `…/#invito=<code>`; lists the codes and revokes an open one; not indexed |
 | `web/operator.html` | ChainIntegrate | Creates an account by hand (a request file or filled in), with the operator's own wallet, and checks it; not indexed |
 
 ## Tests

@@ -10,6 +10,8 @@
 <title>Inviti — ChainIntegrate</title>
 <link rel="icon" href="favicon.ico">
 <script src="lib/ui.js"></script>
+<script src="lib/vendor/qrcode-generator-1.4.4.js"></script>
+<script src="lib/wc.js"></script>
 <style>
   /* ChainIntegrate's look (as operator.html); the dark theme is in lib/theme.js. */
   :root {
@@ -50,6 +52,27 @@
   th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
   th { color: var(--text-dim); font-weight: 600; font-size: 12px; }
   .st-open { color: var(--ok); font-weight: 600; } .st-used { color: var(--accent); } .st-revoked, .st-expired { color: var(--text-dim); } .st-review { color: var(--warn); font-weight: 600; }
+  /* UP Wallet through WalletConnect: the link on a phone, the QR code on a computer, both on a tablet. */
+  #phoneBox { border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-top: 12px; }
+  #phoneBox .note { margin-top: 0; }
+  #phoneOpen { display: none; text-align: center; background: var(--btn); color: white; border-radius: 6px; padding: 12px; font-size: 14px; font-weight: 600; text-decoration: none; margin-top: 12px; }
+  #phoneQr { background: white; border-radius: 8px; padding: 8px; max-width: 260px; margin: 12px auto 0; }
+  #phoneQr svg { display: block; width: 100%; height: auto; }
+  .reown { font-size: 11.5px; color: var(--text-dim); margin-top: 10px; } .reown a { color: inherit; }
+  @media (pointer: coarse) { #phoneOpen { display: block; } }
+  @media (pointer: coarse) and (max-width: 640px) { #phoneQr { display: none; } }
+  /* A phone's width: each row of the tables is a card, each cell under its column's name. */
+  @media (max-width: 640px) {
+    body { padding: 20px 12px 60px; }
+    .panel { padding: 16px 14px; }
+    input, textarea, select { font-size: 16px; }
+    .projects label { padding: 6px 0; font-size: 14px; } .projects input { width: 18px; height: 18px; }
+    button.small { width: 100%; padding: 10px 12px; font-size: 14px; }
+    table, tbody, tr, td { display: block; width: 100%; } thead { display: none; }
+    tr { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-top: 10px; }
+    td { border: none; padding: 4px 0; } td:empty { display: none; }
+    td[data-label]::before { content: attr(data-label); display: block; font-size: 12px; font-weight: 600; color: var(--text-dim); }
+  }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -68,6 +91,17 @@
   <div class="note" data-i18n-html="signInNote"></div>
   <button id="signInBtn" type="button" data-i18n="signInBtn">Collega il wallet e accedi</button>
   <div id="walletPick"></div>
+  <button id="phoneBtn" class="secondary" type="button" data-i18n="phoneBtn">Accedi con UP Wallet sul telefono</button>
+  <div id="phoneBox" hidden>
+    <div class="note" id="phoneNote"></div>
+    <a id="phoneOpen" rel="noopener" data-i18n="phoneOpen">Apri UP Wallet</a>
+    <div id="phoneQr"></div>
+    <div class="row">
+      <button id="phoneCopy" class="secondary" type="button" data-i18n="phoneCopy">Copia il link</button>
+      <button id="phoneCancel" class="secondary" type="button" data-i18n="phoneCancel">Annulla</button>
+    </div>
+    <div class="reown">Portions © 2025 Reown, Inc. All Rights Reserved · <a href="lib/vendor/signclient-2.25.0.LICENSE.txt" target="_blank" rel="noopener">WalletConnect</a></div>
+  </div>
   <div class="msg" id="signInMsg"></div>
 </div>
 

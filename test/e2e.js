@@ -240,7 +240,7 @@ const idle = (page, timeout = 60000) => page.waitForFunction(() => !document.get
       let challenge = null, list = [{ id: "a1b2c3", state: "used", created: "2026-11-01T10:00:00Z", expires: "2026-12-01T10:00:00Z", note: "Rossi Srl", up: "0xC335aFd1d95fA790DE419e9BCe482d9B8BC1D773", projects: null }];
       const CATALOG = [{ id: "traceability", name: "TraceabilityRegistry" }, { id: "supplier-trust", name: "Supplier Trust Registry" }, { id: "gas-cylinders", name: "GasTrace" }, { id: "cartrace", name: "CarTrace" }, { id: "cie-link", name: "Verifica CIE", optIn: true }];
       let accts = [{ up: "0xC335aFd1d95fA790DE419e9BCe482d9B8BC1D773", created: "2026-11-01T10:05:00Z", note: "Rossi Srl", projects: null }];
-      await pg.route(`http://127.0.0.1:${PORT}/api/admin/**`, async (r) => {
+      const admin = async (r) => {
         const route = r.request().url().split("/api/admin/")[1], body = JSON.parse(r.request().postData());
         calls.push([route, body]);
         const ok = (b) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(b) });
@@ -257,7 +257,8 @@ const idle = (page, timeout = 60000) => page.waitForFunction(() => !document.get
         }
         if (body.action === "projects") { accts = accts.map((a) => (a.up === body.account ? { ...a, projects: body.projects, company: body.company } : a)); return ok({ invites: list, accounts: accts, projects: CATALOG }); }
         if (body.action === "revoke") { list = list.map((i) => (i.id === body.id ? { ...i, state: "revoked" } : i)); return ok({ invites: list }); }
-      });
+      };
+      await pg.route(`http://127.0.0.1:${PORT}/api/admin/**`, admin);
       await pg.goto(`http://127.0.0.1:${PORT}/invites.html?lang=it`);
       check(await pg.isVisible("#pSignIn") && !(await pg.isVisible("#pWork")), "invitations page: nothing but the sign-in before signing in");
       await pg.click("#signInBtn");
@@ -316,6 +317,54 @@ const idle = (page, timeout = 60000) => page.waitForFunction(() => !document.get
       await pg.click("#signOut");
       check(await pg.isVisible("#pSignIn"), "invitations page: sign out");
       await pg.close();
+
+      // On a phone, with UP Wallet through WalletConnect (its client simulated; the page's own code is the real one).
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true });
+      const ph = await ctx.newPage();
+      ph.on("pageerror", (e) => check(false, "invitations page on a phone, error: " + e.message));
+      await ph.exposeFunction("testSign", (hex) => opw.signMessage(ethers.getBytes(hex)));
+      await ph.addInitScript((addr) => {
+        const wc = window.__wc = { requests: [], closed: [], proposals: [], telemetry: null };
+        const client = {
+          core: { relayer: { connected: true }, pairing: { disconnect: async ({ topic }) => { wc.closed.push("pairing " + topic); } } },
+          session: { getAll: () => [] },
+          connect: async (p) => { wc.proposals.push(p); return { uri: "wc:" + "a".repeat(64) + "@2?relay-protocol=irn&symKey=" + "b".repeat(64), approval: () => new Promise((ok, no) => { wc.approve = (chain) => ok({ topic: "s1", namespaces: { eip155: { accounts: [`eip155:${chain || 42}:${addr}`] } } }); wc.reject = () => no(Object.assign(new Error("User rejected."), { code: 5000 })); }) }; },
+          request: (r) => { wc.requests.push(r); return new Promise((ok, no) => { wc.sign = async () => ok(await window.testSign(r.request.params[0])); wc.refuse = () => no(Object.assign(new Error("User rejected."), { code: 5000 })); }); },
+          disconnect: async ({ topic }) => { wc.closed.push(topic); },
+        };
+        window.SignClientBundle = { Core: class { constructor(o) { wc.telemetry = o.telemetryEnabled; } }, SignClient: { init: async () => client }, getSdkError: (k) => ({ message: k }) };
+      }, opw.address);
+      list = [{ id: "d4e5f6", state: "open", created: "2026-12-01T10:00:00Z", expires: "2027-01-01T10:00:00Z", note: "Bianchi Spa", up: null, projects: null }, ...list.filter((i) => i.up)];
+      await ph.route(`http://127.0.0.1:${PORT}/api/admin/**`, admin);
+      await ph.goto(`http://127.0.0.1:${PORT}/invites.html?lang=it`);
+      await ph.click("#phoneBtn");
+      await ph.waitForSelector("#phoneOpen[href^='wc:']");
+      const prop = await ph.evaluate(() => ({ p: window.__wc.proposals[0], tel: window.__wc.telemetry }));
+      check(await ph.isVisible("#phoneOpen") && !(await ph.isVisible("#phoneQr")) && prop.p.optionalNamespaces.eip155.chains.join() === "eip155:42" && prop.p.optionalNamespaces.eip155.methods.join() === "personal_sign" && prop.tel === false,
+        "invitations page on a phone: a link opens UP Wallet; the connection asks for LUKSO and a signature only, no telemetry");
+      if (process.env.SHOTS) await ph.screenshot({ path: process.env.SHOTS + "/invites-phone-connect.png", fullPage: true });
+      await ph.click("#phoneCancel");
+      await ph.waitForSelector("#phoneBox", { state: "hidden" });
+      check((await ph.evaluate(() => window.__wc.closed.join())) === "pairing " + "a".repeat(64) && await ph.isEnabled("#phoneBtn"), "invitations page on a phone: cancelled, the pairing is dropped and it can start again");
+      const pair = async (chain) => { await ph.evaluate(() => { window.__wc.approve = null; window.__wc.sign = null; }); await ph.click("#phoneBtn"); await ph.waitForFunction(() => window.__wc.approve); await ph.evaluate((c) => window.__wc.approve(c), chain); };
+      await pair(1);
+      await ph.waitForFunction(() => /rete LUKSO/.test(document.querySelector("#signInMsg").textContent));
+      await pair();
+      await ph.waitForFunction(() => window.__wc.sign);
+      check((await ph.getAttribute("#phoneOpen", "href")) === "upwallet://" && /2 di 2/.test(await ph.textContent("#phoneNote")), "invitations page on a phone: connected, the link brings UP Wallet forward to sign");
+      await ph.evaluate(() => window.__wc.refuse());
+      await ph.waitForFunction(() => /annullata/.test(document.querySelector("#signInMsg").textContent));
+      check(!(await ph.isVisible("#pWork")), "invitations page on a phone: a refused signature does not sign in");
+      await pair();
+      await ph.waitForFunction(() => window.__wc.sign);
+      await ph.evaluate(() => { window.__wc.closed = []; window.__wc.sign(); });
+      await ph.waitForSelector("#pWork:not([hidden])");
+      await ph.waitForSelector("#list button");
+      const seen = await ph.evaluate(() => ({ r: window.__wc.requests.at(-1), closed: window.__wc.closed.join(), fits: document.documentElement.scrollWidth <= innerWidth, tables: [...document.querySelectorAll("table")].every((x) => x.scrollWidth <= x.parentElement.clientWidth), label: document.querySelector("#accounts td").dataset.label }));
+      check(seen.r.request.method === "personal_sign" && seen.r.request.params[1] === opw.address && seen.r.chainId === "eip155:42" && seen.closed === "s1", "invitations page on a phone: signed in with UP Wallet, and the connection closed at once");
+      check(seen.fits && seen.tables && seen.label === "Account", "invitations page on a phone: fits the screen, the tables as cards");
+      if (process.env.SHOTS) await ph.screenshot({ path: process.env.SHOTS + "/invites-phone.png", fullPage: true });
+      await ctx.close();
     }
 
     // ---- the privacy notice: both languages, the link from the client's page

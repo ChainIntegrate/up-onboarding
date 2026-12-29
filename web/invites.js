@@ -19,7 +19,16 @@
       signInNote: "Collega il wallet con un account di ChainIntegrate abilitato (<b>operators</b> nella configurazione del servizio) e firma il messaggio di accesso: non è una transazione. Firma qualsiasi chiave dell'account con il permesso di firmare (anche UP Wallet). L'accesso dura 2 ore, in questa scheda e solo da questo browser; ogni accesso arriva per e-mail.",
       signInBtn: "Collega il wallet e accedi",
       pickWallet: "Scegli il wallet:",
-      noWallet: "❌ Nessun wallet trovato nel browser (estensione LUKSO, UP Wallet o un altro EIP-6963).",
+      noWallet: "❌ Nessun wallet trovato nel browser (estensione LUKSO, UP Wallet o un altro EIP-6963). Dal telefono usa «Accedi con UP Wallet sul telefono».",
+      phoneBtn: "Accedi con UP Wallet sul telefono",
+      phoneOpen: "Apri UP Wallet",
+      phoneCopy: "Copia il link",
+      phoneCancel: "Annulla",
+      phonePair: "1 di 2 · Collega UP Wallet: approva il collegamento con l'account di ChainIntegrate su LUKSO. Dal telefono premi «Apri UP Wallet»; dal computer inquadra il QR con l'app.",
+      phoneSign: "2 di 2 · Firma il messaggio di accesso in UP Wallet, poi torna qui. Se la richiesta non è già comparsa, riapri l'app.",
+      phoneLoading: "Preparo il collegamento…",
+      phoneFail: "❌ Il collegamento con UP Wallet non è riuscito: controlla la connessione e riprova.",
+      phoneNet: "❌ UP Wallet non ha collegato un account su LUKSO: scegli la rete LUKSO nell'app e riprova.",
       signing: "Firma il messaggio nel wallet…",
       err_not_an_operator: "❌ Questo account non è abilitato agli inviti (operators nella configurazione del servizio).",
       err_bad_signature: "❌ La firma non corrisponde all'account.",
@@ -75,7 +84,16 @@
       signInNote: "Connect the wallet with a ChainIntegrate account allowed by the service (<b>operators</b> in its configuration) and sign the sign-in message: it is not a transaction. Any key of the account allowed to sign will do (UP Wallet too). The session lasts 2 hours, in this tab and from this browser only; each sign-in is e-mailed.",
       signInBtn: "Connect the wallet and sign in",
       pickWallet: "Choose the wallet:",
-      noWallet: "❌ No wallet found in the browser (LUKSO's extension, UP Wallet or another EIP-6963 one).",
+      noWallet: "❌ No wallet found in the browser (LUKSO's extension, UP Wallet or another EIP-6963 one). On a phone use \"Sign in with UP Wallet on the phone\".",
+      phoneBtn: "Sign in with UP Wallet on the phone",
+      phoneOpen: "Open UP Wallet",
+      phoneCopy: "Copy the link",
+      phoneCancel: "Cancel",
+      phonePair: "1 of 2 · Connect UP Wallet: approve the connection with ChainIntegrate's account on LUKSO. On the phone press \"Open UP Wallet\"; on a computer scan the QR code with the app.",
+      phoneSign: "2 of 2 · Sign the sign-in message in UP Wallet, then come back here. If the request is not there yet, open the app again.",
+      phoneLoading: "Preparing the connection…",
+      phoneFail: "❌ The connection with UP Wallet failed: check the network and try again.",
+      phoneNet: "❌ UP Wallet connected no account on LUKSO: choose LUKSO in the app and try again.",
       signing: "Sign the message in the wallet…",
       err_not_an_operator: "❌ This account may not make invitations (operators in the service's configuration).",
       err_bad_signature: "❌ The signature does not match the account.",
@@ -138,6 +156,7 @@
     document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.getAttribute("data-i18n")); });
     document.querySelectorAll("[data-i18n-html]").forEach((el) => { el.innerHTML = t(el.getAttribute("data-i18n-html")); });
     $("langToggle").textContent = t("langToggleBtn");
+    phoneTexts();
     render();
   }
   $("langToggle").addEventListener("click", () => { LANG = LANG === "it" ? "en" : "it"; SiteUI.saveLang(LANG); applyI18n(); });
@@ -160,7 +179,7 @@
   const hexUtf8 = (s) => "0x" + [...new TextEncoder().encode(s)].map((b) => b.toString(16).padStart(2, "0")).join("");
   async function signIn(eip1193) {
     $("walletPick").innerHTML = "";
-    $("signInBtn").disabled = true;
+    $("signInBtn").disabled = $("phoneBtn").disabled = true;
     try {
       const accounts = await eip1193.request({ method: "eth_requestAccounts" });
       const address = accounts && accounts[0];
@@ -176,8 +195,47 @@
       await refresh();
     } catch (e) {
       say("signInMsg", e && e.shown ? e.message : e && (e.code === 4001 || e.code === "ACTION_REJECTED") ? t("rejected") : t("err_other"), "line-err");
-    } finally { $("signInBtn").disabled = false; }
+    } finally { $("signInBtn").disabled = $("phoneBtn").disabled = false; }
   }
+  // UP Wallet on the phone (lib/wc.js): the pairing (a link, or a QR code), then the same sign-in; the connection is
+  // closed as soon as the message is signed or refused.
+  let phone = null; // { cancel, uri, step }
+  function phoneTexts() {
+    $("phoneBox").hidden = !phone;
+    if (!phone) return;
+    const pairing = phone.step === "pair";
+    $("phoneNote").textContent = t(phone.step === "sign" ? "phoneSign" : pairing ? "phonePair" : "phoneLoading");
+    $("phoneOpen").hidden = phone.step === "load"; $("phoneQr").hidden = $("phoneCopy").hidden = !pairing;
+    if (phone.step !== "load") $("phoneOpen").href = pairing ? phone.uri : PhoneWallet.APP;
+  }
+  $("phoneBtn").addEventListener("click", async () => {
+    if (phone) return;
+    $("walletPick").innerHTML = ""; say("signInMsg", "", "");
+    $("signInBtn").disabled = $("phoneBtn").disabled = true;
+    const me = phone = { step: "load", uri: "" };
+    const link = PhoneWallet.connect({ onLink: (uri) => {
+      me.uri = uri; me.step = "pair";
+      const qr = qrcode(0, "M"); qr.addData(uri); qr.make();
+      $("phoneQr").innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+      phoneTexts();
+    } });
+    me.cancel = link.cancel;
+    phoneTexts();
+    let wallet = null;
+    try {
+      wallet = await link.ready;
+      me.step = "sign"; phoneTexts();
+      await signIn(wallet);
+    } catch (e) {
+      say("signInMsg", e && e.code === 4001 ? t("rejected") : t(e && e.notOnLukso ? "phoneNet" : "phoneFail"), "line-err");
+    } finally {
+      if (wallet) wallet.close();
+      phone = null; phoneTexts();
+      $("signInBtn").disabled = $("phoneBtn").disabled = false;
+    }
+  });
+  $("phoneCancel").addEventListener("click", () => { if (phone) phone.cancel(); });
+  $("phoneCopy").addEventListener("click", () => { if (phone) copy(phone.uri, $("phoneCopy")); });
   $("signInBtn").addEventListener("click", () => {
     const list = [...announced.values()];
     if (!list.length && window.ethereum) list.push({ info: { name: "Browser wallet" }, provider: window.ethereum });
@@ -264,13 +322,13 @@
     for (const i of invites) {
       const tr = document.createElement("tr");
       const cell = (text, cls) => { const td = document.createElement("td"); td.textContent = text; if (cls) td.className = cls; tr.appendChild(td); return td; };
-      cell(i.note || "—");
-      cell(t("st_" + i.state) || i.state, "st-" + i.state);
-      cell(`${fmtDate(i.created, LANG)} · ${fmtDate(i.expires, LANG)}`);
+      cell(i.note || "—").dataset.label = t("thNote");
+      cell(t("st_" + i.state) || i.state, "st-" + i.state).dataset.label = t("thState");
+      cell(`${fmtDate(i.created, LANG)} · ${fmtDate(i.expires, LANG)}`).dataset.label = t("thDates");
       const now = i.up ? accounts.find((a) => a.up === i.up) : null;
-      cell(names(now ? now.projects : i.projects));
+      cell(names(now ? now.projects : i.projects)).dataset.label = t("thProjects");
       const acc = cell("");
-      if (i.up) { const a = document.createElement("a"); a.href = "https://universaleverything.io/" + i.up; a.target = "_blank"; a.rel = "noopener"; a.textContent = short(i.up); acc.appendChild(a); }
+      if (i.up) { acc.dataset.label = t("thAccount"); const a = document.createElement("a"); a.href = "https://universaleverything.io/" + i.up; a.target = "_blank"; a.rel = "noopener"; a.textContent = short(i.up); acc.appendChild(a); }
       const act = cell("");
       if (i.state === "open") { const b = document.createElement("button"); b.type = "button"; b.className = "secondary small"; b.textContent = t("revoke"); b.addEventListener("click", () => revoke(i)); act.appendChild(b); }
       body.appendChild(tr);
@@ -283,10 +341,10 @@
     if (!accounts.length) { const tr = document.createElement("tr"); const td = document.createElement("td"); td.colSpan = 4; td.className = "note"; td.textContent = t("noAccounts"); tr.appendChild(td); body.appendChild(tr); return; }
     for (const a of accounts) {
       const tr = document.createElement("tr");
-      const cell = () => { const td = document.createElement("td"); tr.appendChild(td); return td; };
-      cell().appendChild(Object.assign(document.createElement("a"), { href: "https://universaleverything.io/" + a.up, target: "_blank", rel: "noopener", textContent: short(a.up) }));
-      cell().textContent = a.note || "—";
-      const box = boxes(a.projects), td = cell(); td.appendChild(box);
+      const cell = (label) => { const td = document.createElement("td"); if (label) td.dataset.label = t(label); tr.appendChild(td); return td; };
+      cell("thAccount").appendChild(Object.assign(document.createElement("a"), { href: "https://universaleverything.io/" + a.up, target: "_blank", rel: "noopener", textContent: short(a.up) }));
+      cell("thNote").textContent = a.note || "—";
+      const box = boxes(a.projects), td = cell("thProjects"); td.appendChild(box);
       // A company's account: outside the projects' boxes, saved with them.
       const mark = document.createElement("div"); mark.className = "projects company";
       const l = document.createElement("label"), company = Object.assign(document.createElement("input"), { type: "checkbox", checked: a.company === true });
