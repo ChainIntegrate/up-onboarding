@@ -13,3 +13,11 @@ test("the extension's ethers is the pages' ethers", () => {
   const file = fs.readFileSync(path.join(__dirname, "../../extension/vendor/ethers-6.13.4.umd.min.js"));
   assert.strictEqual("sha384-" + crypto.createHash("sha384").update(file).digest("base64"), sri);
 });
+
+// The invitations page loads WalletConnect's client with its integrity hash: the file in the repository has it.
+test("WalletConnect's client is the one the invitations page accepts", () => {
+  const web = path.join(__dirname, "../../web");
+  const src = fs.readFileSync(path.join(web, "lib/wc.js"), "utf8");
+  const file = fs.readFileSync(path.join(web, src.match(/const SRC = "([^"]+)"/)[1]));
+  assert.strictEqual("sha384-" + crypto.createHash("sha384").update(file).digest("base64"), src.match(/const SRI = "([^"]+)"/)[1]);
+});

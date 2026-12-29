@@ -149,8 +149,9 @@ The service (`tools/creator`) runs from the same clone, as its own system user, 
 **The invitations page** (`/invites.html`, ChainIntegrate only): in the configuration, `"operators"` lists the
 addresses allowed to use it (your account, as connected in LUKSO's extension or UP Wallet, signing with any of its
 keys allowed to sign; or a key), and `"maxInvitesPerDay"` (default 20); restart the service. Each sign-in is e-mailed
-by `alert.js check`; a session lasts 2 hours, from the browser that signed in. The site file has its location (`connect-src 'self'`), so
-copy it again and reload nginx:
+by `alert.js check`; a session lasts 2 hours, from the browser that signed in. The site file has its location (`connect-src 'self'` and
+WalletConnect's relay, for UP Wallet on a phone: the site's domain must be among the allowed ones of the project at
+Reown, whose public ID is in `web/lib/wc.js`), so copy it again and reload nginx:
 
 ```bash
 sudo node -e 'const f="/etc/up-onboarding/config.json",fs=require("fs"),c=JSON.parse(fs.readFileSync(f));c.operators=["0x…"];fs.writeFileSync(f,JSON.stringify(c,null,2)+"\n");console.log(c.operators)'
@@ -220,8 +221,8 @@ First deploy, 2026-11-12: every check as expected.
 - Content-Security-Policy: scripts only from the site and ethers 6.13.4 from cdnjs (the pages load it with its
   integrity hash). The client's pages connect to nothing (`connect-src 'none'`): they only explain the steps and
   link the extension, which creates the account; the invitation code from a link stays in the page. The operator's
-  page may connect only to LUKSO's two RPCs and to ChainIntegrate's IPFS node, the invitations page and the demo
-  page (`demo.html`, the demo account's pairing QR) only to this site; none of them is indexed (`X-Robots-Tag:
+  page may connect only to LUKSO's two RPCs and to ChainIntegrate's IPFS node, the demo page (`demo.html`,
+  the demo account's pairing QR) only to this site, the invitations page to this site and WalletConnect's relay; none of them is indexed (`X-Robots-Tag:
   noindex`, and `robots.txt`).
 - The web root is `web/`: the rest of the repository (tests, tools, the extension, `.git`) is never served.
 
