@@ -410,6 +410,12 @@ async function waitFor(url, body) {
     rr = await relay(admin, UPRelay.projectCall(BADGE, renounce));
     check(rr.status === 403 && rr.body.reason === "project_not_assigned", "identity: an account with all the projects does not have it");
     check(pj.status === 200 && pj.body.accounts.find((a) => a.up === created).projects === null, "projects: back to all");
+    // ---- a company's account, marked on the invitations page
+    const marked = (r) => r.body.accounts.find((a) => a.up === created).company;
+    const c0 = marked(pj), c1 = await adm("invites", { token: tok, action: "projects", account: created, projects: null, company: true });
+    const c2 = await adm("invites", { token: tok, action: "projects", account: created, projects: null }), c3 = await adm("invites", { token: tok, action: "projects", account: created, projects: null, company: false });
+    check(c0 === false && marked(c1) === true && marked(c2) === true && marked(c3) === false && (await adm("invites", { token: tok, action: "projects", account: created, projects: null, company: "yes" })).status === 400,
+      "company: the invitations page marks an account as a company's and takes the mark off; left as it is when not said");
     rr = await relay(device, UPRelay.projectCall(REG, lots));
     check(rr.status === 200, "catalog: an access key makes the catalog's calls (its allowed calls, any registry)" + ` [${rr.body.reason || ""}]`);
     // What an access key cannot do on the network itself, without the service: the account refuses it (audit A01 / X-01).
@@ -717,6 +723,13 @@ async function waitFor(url, body) {
         check(x.status === 409 && x.body.reason === "keys_changed" && (await keysOf(second, admin2.address)).length === secondKeys.length, "deletion: a list of keys that is not the account's is refused");
         x = await send(stranger, second, UPRelay.closeAccount({ list: secondKeys }));
         check(x.status === 400 && x.body.reason === "not_a_key", "deletion: refused to a key that is not the account's");
+        // a company's account: one administrator alone does not delete it
+        const mark = (company) => { const d = path.join(dir, "data", "companies.json"); fs.writeFileSync(d, JSON.stringify(company ? { [second]: true } : {})); };
+        mark(true);
+        x = await send(admin2, second, UPRelay.closeAccount({ list: secondKeys }));
+        const shown = (await api("/api/profile/read", { account: second, signer: admin2.address })).body.company;
+        check(x.status === 403 && x.body.reason === "company_account" && shown === true && (await keysOf(second, admin2.address)).length === secondKeys.length, "deletion: refused for a company's account, which stays as it was");
+        mark(false);
         const forged = UPRelay.UP.encodeFunctionData("setDataBatch", [[UPDeploy.LSP3_KEY, UPRelay.ARRAY_KEY, UPRelay.permKey(admin2.address)], ["0x", ethers.toBeHex(0, 16), "0x"]]);
         x = await send(admin2, second, forged);
         check(x.status === 400, "deletion: a batch that is not exactly the deletion is refused" + ` [${x.body.reason}]`);
