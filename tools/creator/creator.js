@@ -138,11 +138,12 @@ class Store {
   update(hash, fields) { const all = this.load(); all[hash] = { ...all[hash], ...fields }; this.save(all); return all[hash]; }
   // A new invitation code: only its SHA-256 is stored; the code is returned once.
   // `projects`: the projects the account will see (catalog ids), or null for all of them.
-  newInvite({ days, note = "", by = null, projects = null }) {
+  // `company`: the account will be a company's (setCompany).
+  newInvite({ days, note = "", by = null, projects = null, company = false }) {
     const code = newCode();
     const created = new Date().toISOString(), expires = new Date(Date.now() + days * 86400000).toISOString();
     const id = crypto.randomBytes(3).toString("hex");
-    this.update(hashCode(code), { state: "open", created, expires, note: String(note).slice(0, 80), id, ...(by ? { by } : {}), ...(projects ? { projects } : {}) });
+    this.update(hashCode(code), { state: "open", created, expires, note: String(note).slice(0, 80), id, ...(by ? { by } : {}), ...(projects ? { projects } : {}), ...(company ? { company: true } : {}) });
     return { code, id, created, expires };
   }
   // The projects an account sees (its app's icons) and may use through the relay, chosen by ChainIntegrate
@@ -154,6 +155,18 @@ class Store {
     const all = this.projectsAll(), a = ethers.getAddress(account);
     if (list === null) delete all[a]; else all[a] = list;
     const f = path.join(this.dir, "projects.json"), tmp = f + ".tmp";
+    fs.writeFileSync(tmp, JSON.stringify(all, null, 1), { mode: 0o600 }); fs.renameSync(tmp, f);
+  }
+  // The companies' accounts (companies.json: account -> true), marked by ChainIntegrate: the relay does not delete them
+  // at the request of one administrator alone (maintainer's decision, 2026-12-29); ChainIntegrate takes the mark off
+  // when the company asks.
+  companies() { try { return JSON.parse(fs.readFileSync(path.join(this.dir, "companies.json"), "utf8")); } catch (e) { if (e.code === "ENOENT") return {}; throw e; } }
+  isCompany(account) { return this.companies()[ethers.getAddress(account)] === true; }
+  setCompany(account, on) {
+    const all = this.companies(), a = ethers.getAddress(account);
+    if ((all[a] === true) === on) return;
+    if (on) all[a] = true; else delete all[a];
+    const f = path.join(this.dir, "companies.json"), tmp = f + ".tmp";
     fs.writeFileSync(tmp, JSON.stringify(all, null, 1), { mode: 0o600 }); fs.renameSync(tmp, f);
   }
   // The codes, oldest first, an expired open code shown as "expired".
@@ -221,6 +234,7 @@ class Store {
     for (const [h, i] of Object.entries(all)) if (same(i.up)) all[h] = { state: "used", id: i.id, created: i.created, expires: i.expires, usedAt: i.usedAt, deleted: true };
     this.save(all);
     this.setProjects(account, null);
+    this.setCompany(account, false);
   }
   // The profile updates already served (the hash of their signed message): each is served once (audit A13).
   updateUsed(hash) {
@@ -279,6 +293,7 @@ function makeService(cfg) {
           if (!store.created().some((e) => e.up && ethers.getAddress(e.up) === ethers.getAddress(i.up))) store.log({ up: i.up, km: i.km, tx: i.tx, network: cfg.network, keys: i.keys || [], reconciled: true });
           store.update(h, { state: "used", usedAt: i.usedAt || new Date().toISOString(), raw: undefined, unsent: undefined });
           if (Array.isArray(i.projects) && store.projectsOf(i.up) === null) store.setProjects(i.up, i.projects);
+          if (i.company === true) store.setCompany(i.up, true);
           console.log(`reconciled: ${i.up} created (tx ${i.tx}), code ${i.id} used`);
         } else { store.update(h, { state: "review", raw: undefined, unsent: undefined }); console.error(`reconciled: tx ${i.tx} of code ${i.id} failed: in review`); }
       } catch (e) { console.error(`reconcile ${i.id}: ${e.shortMessage || e.message}`); }
@@ -413,6 +428,7 @@ function makeService(cfg) {
         store.log({ up: sent.up, km: sent.km, tx: sent.tx.hash, network: cfg.network, keys: request.controllers.map((c) => c.address), ...(request.terms ? { terms: request.terms } : {}) });
         const inv = store.load()[hash];
         if (inv && Array.isArray(inv.projects)) store.setProjects(sent.up, inv.projects);
+        if (inv && inv.company === true) store.setCompany(sent.up, true);
         console.log(`created ${sent.up} (${cfg.network}) tx ${sent.tx.hash}`);
         return { up: sent.up, km: sent.km, tx: sent.tx.hash, network: cfg.network };
       } catch (e) {
@@ -663,6 +679,7 @@ function makeService(cfg) {
     const closing = !!allowed.items[0] && allowed.items[0].op === "closeAccount";
     if (closing) {
       if (!closable(account)) throw new HttpError(403, "not_allowed", { reason: "account_kept" });
+      if (store.isCompany(account)) { console.error(`deletion refused: ${account} is a company's account (signer ${signer})`); throw new HttpError(403, "not_allowed", { reason: "company_account" }); }
       const list = await readControllers(account), me = list.find((c) => c.address === signer);
       if (!me || roleOf(me.perms) !== "admin") throw new HttpError(403, "not_allowed", { reason: "admin_only" });
       if (UPRelay.closeAccount({ list: list.map((c) => c.address) }).toLowerCase() !== payload.toLowerCase()) throw new HttpError(409, "not_allowed", { reason: "keys_changed" });
@@ -808,12 +825,14 @@ function makeService(cfg) {
       if (!Array.isArray(v) || !v.length || v.some((x) => !ids.has(x)) || new Set(v).size !== v.length) throw new HttpError(400, "bad_request", { problems: ["projects"] });
       return UPCatalog.PROJECTS.map((p) => p.id).filter((id) => v.includes(id));
     };
-    // The accounts this service created, newest first, with their code's note and their projects.
+    // Whether it is a company's account: true or false, undefined to leave it as it is.
+    const companyIn = (v) => { if (v !== undefined && typeof v !== "boolean") throw new HttpError(400, "bad_request", { problems: ["company"] }); return v; };
+    // The accounts this service created, newest first, with their code's note, their projects and the company's mark.
     const accounts = () => {
       const notes = new Map(store.invites().filter((i) => i.up).map((i) => [ethers.getAddress(i.up), i.note || ""]));
-      const assigned = store.projectsAll();
+      const assigned = store.projectsAll(), companies = store.companies();
       return [...new Map(store.created().filter((e) => e.up && ethers.isAddress(e.up)).map((e) => [ethers.getAddress(e.up), e])).values()].reverse().slice(0, 500)
-        .map((e) => { const up = ethers.getAddress(e.up); return { up, created: e.at, note: notes.get(up) || "", projects: Array.isArray(assigned[up]) ? assigned[up] : null }; });
+        .map((e) => { const up = ethers.getAddress(e.up); return { up, created: e.at, note: notes.get(up) || "", projects: Array.isArray(assigned[up]) ? assigned[up] : null, company: companies[up] === true }; });
     };
     const catalog = () => UPCatalog.PROJECTS.map((p) => ({ id: p.id, name: p.name, ...(p.optIn ? { optIn: true } : {}) }));
     if (body.action === "list") return { invites: list(), accounts: accounts(), projects: catalog() };
@@ -821,9 +840,10 @@ function makeService(cfg) {
       if (typeof body.account !== "string" || !ethers.isAddress(body.account)) throw new HttpError(400, "bad_request", { problems: ["account"] });
       const up = ethers.getAddress(body.account);
       if (!store.created().some((e) => e.up && ethers.isAddress(e.up) && ethers.getAddress(e.up) === up)) throw new HttpError(404, "not_found");
-      const projects = projectsIn(body.projects);
+      const projects = projectsIn(body.projects), company = companyIn(body.company);
       store.setProjects(up, projects);
       console.log(`invitations: ${s.operator} set the projects of ${up}: ${projects ? projects.join(",") : "all"}`);
+      if (company !== undefined && company !== store.isCompany(up)) { store.setCompany(up, company); console.log(`invitations: ${s.operator} marked ${up} as ${company ? "a company's account" : "a person's account"}`); }
       return { invites: list(), accounts: accounts(), projects: catalog() };
     }
     if (body.action === "create") {
@@ -832,7 +852,7 @@ function makeService(cfg) {
       const today = new Date().toISOString().slice(0, 10);
       if (store.invites().filter((i) => i.by && i.created.startsWith(today)).length >= cfg.maxInvitesPerDay) throw new HttpError(429, "daily_limit");
       const note = String(body.note || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 80);
-      const inv = store.newInvite({ days, note, by: s.operator, projects: projectsIn(body.projects) });
+      const inv = store.newInvite({ days, note, by: s.operator, projects: projectsIn(body.projects), company: companyIn(body.company) === true });
       // The code's id only: its note often names the client, and the journal is no place for it (audit U-08).
       console.log(`invitations: ${s.operator} made code ${inv.id}`);
       return { ...inv, link: `${cfg.siteUrl}#invito=${inv.code}`, invites: list(), accounts: accounts(), projects: catalog() };
@@ -985,7 +1005,7 @@ function makeService(cfg) {
     const devices = ctrl && ctrl.filter((c) => roleOf(c.perms)).map((c) => ({ address: c.address, name: c.name, role: roleOf(c.perms), update: toUpdate(c) }));
     const me = devices && typeof body.signer === "string" && ethers.isAddress(body.signer) ? devices.find((d) => d.address === ethers.getAddress(body.signer)) : null;
     return { account, name: text(p.name, 64), description: text(p.description, 1000), picture: pics.length ? pics[0].url : null, deviceName,
-      devices, keys: ctrl && ctrl.map((c) => c.address), role: me ? me.role : null, projects: store.projectsOf(account) };
+      devices, keys: ctrl && ctrl.map((c) => c.address), role: me ? me.role : null, projects: store.projectsOf(account), company: store.isCompany(account) };
   }
 
 
@@ -1224,7 +1244,7 @@ async function main() {
     const ids = UPCatalog.PROJECTS.map((p) => p.id), wanted = opt("projects", null);
     const projects = wanted === null ? null : ids.filter((id) => wanted.split(",").map((x) => x.trim()).includes(id));
     if (wanted !== null && (!projects.length || projects.length !== new Set(wanted.split(",").map((x) => x.trim()).filter(Boolean)).size)) { console.error(`--projects: among ${ids.join(", ")}`); process.exit(2); }
-    const { code, expires } = store.newInvite({ days: Number(opt("days", cfg.inviteDays)), note: opt("note", ""), projects });
+    const { code, expires } = store.newInvite({ days: Number(opt("days", cfg.inviteDays)), note: opt("note", ""), projects, company: rest.includes("--company") });
     console.log(code);
     // The link to send the client: the client's page shows the code (after "#": never sent to the server).
     console.error(`link: ${cfg.siteUrl}#invito=${code}`);

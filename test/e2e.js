@@ -255,7 +255,7 @@ const idle = (page, timeout = 60000) => page.waitForFunction(() => !document.get
           list = [{ id: "d4e5f6", state: "open", created: new Date().toISOString(), expires: new Date(Date.now() + body.days * 86400000).toISOString(), note: body.note, up: null, projects: body.projects }, ...list];
           return ok({ code: "ABCD-EFGH-JK2N", id: "d4e5f6", expires: list[0].expires, link: "https://account.chainintegrate.it/#invito=ABCD-EFGH-JK2N", invites: list, accounts: accts, projects: CATALOG });
         }
-        if (body.action === "projects") { accts = accts.map((a) => (a.up === body.account ? { ...a, projects: body.projects } : a)); return ok({ invites: list, accounts: accts, projects: CATALOG }); }
+        if (body.action === "projects") { accts = accts.map((a) => (a.up === body.account ? { ...a, projects: body.projects, company: body.company } : a)); return ok({ invites: list, accounts: accts, projects: CATALOG }); }
         if (body.action === "revoke") { list = list.map((i) => (i.id === body.id ? { ...i, state: "revoked" } : i)); return ok({ invites: list }); }
       });
       await pg.goto(`http://127.0.0.1:${PORT}/invites.html?lang=it`);
@@ -282,10 +282,16 @@ const idle = (page, timeout = 60000) => page.waitForFunction(() => !document.get
       await pg.waitForFunction(() => /Progetti salvati/.test(document.querySelector("#accountsMsg").textContent));
       check(calls.find((c) => c[1].action === "projects")[1].projects.join() === "gas-cylinders,cartrace" && calls.find((c) => c[1].action === "projects")[1].account === accts[0].up,
         "invitations page: an account's projects changed and saved (GasTrace and CarTrace)");
+      check(calls.find((c) => c[1].action === "create")[1].company === false && calls.find((c) => c[1].action === "projects")[1].company === false, "invitations page: not a company's account unless ticked");
+      const mark = await pg.$("#accounts .company input"); await mark.check(); await pg.click("#accounts button");
+      await pg.waitForFunction(() => { const c = document.querySelector("#accounts .company input"); return c && c.checked && !document.querySelector("#accounts button").disabled; });
+      check(calls.at(-1)[1].company === true && calls.at(-1)[1].projects.join() === "gas-cylinders,cartrace", "invitations page: an account marked as a company's, its projects as they were");
+      await pg.uncheck("#accounts .company input"); await pg.click("#accounts button"); await pg.waitForFunction(() => !document.querySelector("#accounts .company input").checked);
+      const before = calls.filter((c) => c[1].action === "projects").length;
       for (const id of ["traceability", "supplier-trust", "gas-cylinders", "cartrace"]) await pg.uncheck(`#accounts input[value="${id}"]`);
       await pg.click("#accounts button");
       await pg.waitForFunction(() => /almeno un progetto/.test(document.querySelector("#accountsMsg").textContent));
-      check(calls.filter((c) => c[1].action === "projects").length === 1, "invitations page: an account with no project is not saved");
+      check(calls.filter((c) => c[1].action === "projects").length === before, "invitations page: an account with no project is not saved");
       // a project given by name only (UP CIE Link): never among "all"; ticked, the choice is a list
       const saved = async () => { const n = calls.length; await pg.click("#accounts button"); for (let i = 0; i < 100 && calls.length === n; i++) await pg.waitForTimeout(50); return calls.at(-1)[1].projects; };
       for (const id of ["traceability", "supplier-trust", "gas-cylinders", "cartrace"]) await pg.check(`#accounts input[value="${id}"]`);

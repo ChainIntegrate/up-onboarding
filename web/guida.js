@@ -213,7 +213,7 @@
             <li>Il computer diventa <b>amministratore</b> e l'account compare. Cancella il file di recupero dal computer (anche dal Cestino): quello al sicuro resta valido.</li>
           </ol>
           <p><b>Cambiare immagine, nome o descrizione del profilo</b>: per ora si fa dal computer, in <b>Modifica il profilo o il nome di questo computer</b> (sezione 5).</p>
-          <p><b>Eliminare l'account</b>: da un telefono amministratore, nella pagina <b>Account</b>, premi ${B("Elimina il mio account")}, scrivi il nome dell'account e conferma. <b>Non si può annullare</b>: se l'account contiene qualcosa, per esempio un'auto in CarTrace, passala prima a un altro account. Tutti i dettagli sono nella pagina <a href="elimina-account/">Eliminare l'account</a>.</p>` },
+          <p><b>Eliminare l'account</b>: da un telefono amministratore, nella pagina <b>Account</b>, premi ${B("Elimina il mio account")}, scrivi il nome dell'account e conferma. <b>Non si può annullare</b>: se l'account contiene qualcosa, per esempio un'auto in CarTrace, passala prima a un altro account. L'account di un'azienda si elimina solo dopo averlo chiesto a ChainIntegrate. Tutti i dettagli sono nella pagina <a href="elimina-account/">Eliminare l'account</a>.</p>` },
       ],
     },
     en: {
@@ -421,7 +421,7 @@
             <li>The computer becomes an <b>administrator</b> and the account appears. Delete the recovery file from the computer (from the bin too): the one in the safe place stays valid.</li>
           </ol>
           <p><b>Changing the profile's picture, name or description</b>: for now it is done from the computer, in <b>Change the profile or this computer's name</b> (section 5).</p>
-          <p><b>Deleting the account</b>: from an administrator phone, on the <b>Account</b> page, press ${B("Delete my account")}, type the account's name and confirm. <b>It cannot be undone</b>: if the account holds something, for example a car in CarTrace, pass it to another account first. All the details are on the page <a href="elimina-account/">Deleting the account</a>.</p>` },
+          <p><b>Deleting the account</b>: from an administrator phone, on the <b>Account</b> page, press ${B("Delete my account")}, type the account's name and confirm. <b>It cannot be undone</b>: if the account holds something, for example a car in CarTrace, pass it to another account first. A company's account is deleted only after asking ChainIntegrate. All the details are on the page <a href="elimina-account/">Deleting the account</a>.</p>` },
       ],
     },
   };

@@ -35,6 +35,8 @@
       projectsLabel: "Progetti che vedrà nell'app",
       projectsNote: "Con tutti spuntati l'account vede tutti i progetti, anche quelli che arriveranno. I progetti si cambiano quando vuoi, nella sezione «Account e progetti».",
       projectsNone: "❌ Scegli almeno un progetto.",
+      company: "Account aziendale",
+      companyNote: "Un account aziendale non può essere eliminato da un amministratore da solo: chi lo chiede deve contattare ChainIntegrate. Per permetterlo, togli la spunta in «Account e progetti».",
       thProjects: "Progetti",
       allProjects: "tutti",
       accountsTitle: "Account e progetti",
@@ -89,6 +91,8 @@
       projectsLabel: "Projects it will see in the app",
       projectsNote: "With all ticked the account sees every project, the future ones too. The projects can be changed at any time, in \"Accounts and projects\".",
       projectsNone: "❌ Choose at least one project.",
+      company: "Company account",
+      companyNote: "A company account cannot be deleted by one administrator alone: whoever asks must contact ChainIntegrate. To allow it, untick the box in \"Accounts and projects\".",
       thProjects: "Projects",
       allProjects: "all",
       accountsTitle: "Accounts and projects",
@@ -217,12 +221,12 @@
     try {
       const chosen = $("newProjects").firstChild ? ticked($("newProjects").firstChild) : null;
       if (chosen && !chosen.length) throw Object.assign(new Error(t("projectsNone")), { shown: true });
-      const b = await api("invites", { token: session && session.token, action: "create", note: $("note").value, days: Number($("days").value), projects: chosen });
+      const b = await api("invites", { token: session && session.token, action: "create", note: $("note").value, days: Number($("days").value), projects: chosen, company: $("newCompany").checked });
       if (!new RegExp(`^https://${SITE.replace(/\./g, "\\.")}/#invito=[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$`).test(b.link)) throw Object.assign(new Error(t("err_other")), { shown: true });
       last = { code: b.code, link: b.link, expires: b.expires };
       take(b);
       $("note").value = "";
-      $("newProjects").innerHTML = "";
+      $("newProjects").innerHTML = ""; $("newCompany").checked = false;
       say("createMsg", "", "");
       render();
     } catch (e) { say("createMsg", e.shown ? e.message : t("err_other"), "line-err"); } finally { $("createBtn").disabled = false; }
@@ -282,18 +286,22 @@
       const cell = () => { const td = document.createElement("td"); tr.appendChild(td); return td; };
       cell().appendChild(Object.assign(document.createElement("a"), { href: "https://universaleverything.io/" + a.up, target: "_blank", rel: "noopener", textContent: short(a.up) }));
       cell().textContent = a.note || "—";
-      const box = boxes(a.projects); cell().appendChild(box);
+      const box = boxes(a.projects), td = cell(); td.appendChild(box);
+      // A company's account: outside the projects' boxes, saved with them.
+      const mark = document.createElement("div"); mark.className = "projects company";
+      const l = document.createElement("label"), company = Object.assign(document.createElement("input"), { type: "checkbox", checked: a.company === true });
+      l.append(company, document.createTextNode(t("company"))); mark.appendChild(l); td.appendChild(mark);
       const btn = Object.assign(document.createElement("button"), { type: "button", className: "secondary small", textContent: t("saveProjects") });
-      btn.addEventListener("click", () => saveProjects(a, box, btn));
+      btn.addEventListener("click", () => saveProjects(a, box, company, btn));
       cell().appendChild(btn);
       body.appendChild(tr);
     }
   }
-  async function saveProjects(a, box, btn) {
+  async function saveProjects(a, box, company, btn) {
     const chosen = ticked(box);
     if (chosen && !chosen.length) { say("accountsMsg", t("projectsNone"), "line-err"); return; }
     btn.disabled = true;
-    try { take(await api("invites", { token: session && session.token, action: "projects", account: a.up, projects: chosen })); say("accountsMsg", t("savedProjects"), "line-ok"); }
+    try { take(await api("invites", { token: session && session.token, action: "projects", account: a.up, projects: chosen, company: company.checked })); say("accountsMsg", t("savedProjects"), "line-ok"); }
     catch (e) { say("accountsMsg", e.shown ? e.message : t("err_other"), "line-err"); }
     finally { btn.disabled = false; render(); }
   }

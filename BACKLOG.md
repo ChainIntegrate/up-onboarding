@@ -167,6 +167,13 @@ and conversations that cite them stay readable.
   within seconds of `routing/provide`). The service now announces the files itself before the gateway is asked and the
   account written. An account left "anonymous" is read again when its owner presses "Update the profile".
 
+- A company's account is not deleted by one administrator alone (maintainer's decision, 2026-12-29): marked on the
+  invitations page, the relay refuses `closeAccount`. It stops the app and the extension, which only use the relay; the
+  account's own rules on the network do not change. Next, in the app and the extension: the deletion from the
+  extension too, and for a company's account (`company` in `/api/profile/read`) whom to ask instead of the button.
+- `web/operator.html`, the first versions' creation by hand, to be removed with the next app release: the tests of the
+  permissions that go through it kept, its nginx location, `robots.txt` and the documents cleaned.
+
 ## Next extension version
 
 - 0.7.2 (not released): the catalog knows UP CIE Link, whose site the extension does not serve.
