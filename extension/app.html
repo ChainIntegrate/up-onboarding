@@ -155,6 +155,7 @@
   <button id="startNew" type="button" data-i18n="startNewBtn">Inizia: crea il tuo accesso</button>
   <button id="startRestore" class="secondary" type="button" data-i18n="startRestoreBtn">Ho già un accesso: ripristina dalla copia di backup</button>
   <button id="startJoin" class="secondary" type="button" data-i18n="startJoinBtn">Aggiungi questo computer a un account esistente</button>
+  <div class="msg" id="welcomeMsg"></div>
 </div>
 
 <!-- Restore: the backup file and its password -->
@@ -227,6 +228,11 @@
 
 <!-- Ready -->
 <div class="screen" id="sMain" hidden>
+  <div class="panel" id="pGone" hidden style="border:2px solid var(--err);">
+    <h2 data-i18n="goneTitle">Questo computer non può più usare l'account</h2>
+    <div class="lead" id="goneText"></div>
+    <button id="goneBtn" class="secondary" type="button" data-i18n="goneBtn">Togli l'accesso da questo computer</button>
+  </div>
   <div class="panel" id="pJoin" hidden>
     <h2 data-i18n="joinTitle">Aggiungi questo computer al tuo account</h2>
     <div class="lead" data-i18n-html="joinHtml"></div>
@@ -238,6 +244,8 @@
     <details id="joinRecBox" style="margin-top:14px;">
       <summary data-i18n="joinRecTitle" style="cursor:pointer; font-weight:600;">Hai la chiavetta di recupero?</summary>
       <div class="note" style="margin-top:10px;" data-i18n-html="joinRecNote"></div>
+      <label for="joinName" data-i18n="cNameLabel">Nome di questo computer</label>
+      <input type="text" id="joinName" maxlength="64" autocomplete="off">
       <label for="joinRecPw" data-i18n="recPwShort">Password di recupero</label>
       <input type="password" id="joinRecPw" autocomplete="off">
       <button id="joinRecBtn" type="button" data-i18n="joinRecBtn">Autorizza con la chiavetta di recupero</button>
@@ -429,6 +437,26 @@
       <div class="lead" id="removeConfirmText"></div>
       <button id="removeCancel" class="secondary" type="button" data-i18n="removeCancel">Annulla</button>
       <button id="removeYes" class="danger" type="button" data-i18n="removeYes">Sì, togli l'accesso</button>
+    </div>
+  </div>
+  <div class="panel" id="pClose" hidden>
+    <h2 data-i18n="closeTitle">Elimina il mio account</h2>
+    <div class="lead" id="closeCompany" hidden data-i18n-html="closeCompany"></div>
+    <div id="closeBox">
+      <div class="lead" data-i18n-html="closeHtml"></div>
+      <label for="closeName" id="closeLabel"></label>
+      <input type="text" id="closeName" maxlength="64" autocomplete="off" spellcheck="false" autocapitalize="off">
+      <button id="closeBtn" class="danger" type="button" disabled data-i18n="closeBtn">Elimina il mio account</button>
+      <div id="closeConfirm" hidden style="margin-top:14px; padding:14px; border:2px solid var(--err); border-radius:8px;">
+        <div class="lead" id="closeConfirmText"></div>
+        <div id="closePwBox" hidden>
+          <label for="closePw" data-i18n="unlockPwLabel">Password di questo computer</label>
+          <input type="password" id="closePw" autocomplete="current-password">
+        </div>
+        <button id="closeCancel" class="secondary" type="button" data-i18n="removeCancel">Annulla</button>
+        <button id="closeYes" class="danger" type="button" data-i18n="closeYes">Sì, elimina per sempre</button>
+      </div>
+      <div class="msg" id="closeMsg"></div>
     </div>
   </div>
 </div>

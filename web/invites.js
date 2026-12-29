@@ -74,7 +74,7 @@
       who: (v) => `Accesso come ${v.op}, fino alle ${v.until}.`,
       signOut: "Esci",
       // The message for the client: no crypto term (they do not use crypto).
-      text: (v) => `Buongiorno,\n\necco il suo invito per creare l'account ChainIntegrate:\n${v.link}\n\nApra il link dal computer, in Chrome, Edge o Brave, e segua i tre passi: installare l'estensione ChainIntegrate Account, proteggere l'accesso e creare la copia di backup, poi inserire il codice di invito.\n\nCodice di invito: ${v.code}\nVale per un solo account, fino al ${v.date}.\n\nLa guida passo per passo: ${v.guide}\n\nPer qualsiasi dubbio risponda pure a questo messaggio.`,
+      text: (v) => `Buongiorno,\n\necco il suo invito per creare l'account ChainIntegrate:\n${v.link}\n\nPuò crearlo in due modi, come preferisce:\n- dal computer, in Chrome, Edge o Brave, con l'estensione ChainIntegrate Account;\n- dal telefono Android (versione 11 o successiva), con l'app ChainIntegrate Account.\n\nApra il link dal dispositivo che vuole usare: la pagina spiega come installare, inserire il codice di invito e salvare la copia di sicurezza.\n\nCodice di invito: ${v.code}\nVale per un solo account, fino al ${v.date}.\n\nLa guida passo per passo: ${v.guide}\n\nPer qualsiasi dubbio risponda pure a questo messaggio.`,
     },
     en: {
       langToggleBtn: "Italiano",
@@ -138,7 +138,7 @@
       empty: "No invitations.",
       who: (v) => `Signed in as ${v.op}, until ${v.until}.`,
       signOut: "Sign out",
-      text: (v) => `Hello,\n\nhere is your invitation to create your ChainIntegrate account:\n${v.link}\n\nOpen the link on your computer, in Chrome, Edge or Brave, and follow the three steps: install the ChainIntegrate Account extension, protect the access and create the backup copy, then type the invitation code.\n\nInvitation code: ${v.code}\nGood for one account, until ${v.date}.\n\nThe step-by-step guide: ${v.guide}\n\nIf anything is unclear, just reply to this message.`,
+      text: (v) => `Hello,\n\nhere is your invitation to create your ChainIntegrate account:\n${v.link}\n\nYou can create it in two ways, as you prefer:\n- on a computer, in Chrome, Edge or Brave, with the ChainIntegrate Account extension;\n- on an Android phone (version 11 or later), with the ChainIntegrate Account app.\n\nOpen the link on the device you want to use: the page explains how to install, type the invitation code and save the safety copy.\n\nInvitation code: ${v.code}\nGood for one account, until ${v.date}.\n\nThe step-by-step guide: ${v.guide}\n\nIf anything is unclear, just reply to this message.`,
     },
   };
   const t = (k, v) => { const x = I18N[LANG][k]; return typeof x === "function" ? x(v || {}) : x; };

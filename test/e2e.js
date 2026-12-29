@@ -157,6 +157,15 @@ const idle = (page, timeout = 60000) => page.waitForFunction(() => !document.get
     }
     await client.close();
 
+    // on an Android phone the app's steps come before the computer's
+    for (const [name, ua, first] of [["an Android phone", "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/143.0.0.0 Mobile Safari/537.36", "phonePanel"], ["a computer", undefined, "computerPanel"]]) {
+      const c = await browser.newContext({ userAgent: ua, viewport: { width: first === "phonePanel" ? 390 : 1200, height: 800 } }), p = await c.newPage();
+      await p.goto(`http://127.0.0.1:${PORT}/index.html?lang=it#invito=ABCD-EFGH-JK2N`);
+      check((await p.evaluate(() => document.querySelector("#computerPanel, #phonePanel").id)) === first && await p.isVisible("#apk") && await p.isVisible("#installLink") && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `the client's page on ${name}: its own steps first, the other way below`);
+      if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/client-${first}.png`, fullPage: true });
+      await c.close();
+    }
+
     // ---- the guide: every section in both languages, no crypto term, linked from the client's page
     {
       const g = await browser.newPage();
@@ -303,6 +312,7 @@ const idle = (page, timeout = 60000) => page.waitForFunction(() => !document.get
       await pg.selectOption("#lang", "en");
       const textEn = await pg.inputValue("#rText");
       check(/^Hello,/.test(textEn) && textEn.includes("Invitation code: ABCD-EFGH-JK2N") && textEn.includes("https://account.chainintegrate.it/guida.html?lang=en") && textIt.includes("https://account.chainintegrate.it/guida.html"), "invitations page: the message in English; both link the guide");
+      check(/dal computer/.test(textIt) && /dal telefono Android/.test(textIt) && /on a computer/.test(textEn) && /on an Android phone/.test(textEn), "invitations page: the message offers the computer and the phone");
       for (const [lang, text] of [["it", textIt], ["en", textEn]]) {
         const hit = text.match(BANNED);
         check(!hit, `invitations page: the message for the client (${lang}) has no crypto term${hit ? ` (found "${hit[0]}")` : ""}`);

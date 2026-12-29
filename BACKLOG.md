@@ -169,14 +169,22 @@ and conversations that cite them stay readable.
 
 - A company's account is not deleted by one administrator alone (maintainer's decision, 2026-12-29): marked on the
   invitations page, the relay refuses `closeAccount`. It stops the app and the extension, which only use the relay; the
-  account's own rules on the network do not change. Next, in the app and the extension: the deletion from the
-  extension too, and for a company's account (`company` in `/api/profile/read`) whom to ask instead of the button.
+  account's own rules on the network do not change. The extension (0.7.2) says whom to ask instead of the button
+  (`company` in `/api/profile/read`); next, the app.
 - `web/operator.html`, the first versions' creation by hand, to be removed with the next app release: the tests of the
   permissions that go through it kept, its nginx location, `robots.txt` and the documents cleaned.
 
 ## Next extension version
 
-- 0.7.2 (not released): the catalog knows UP CIE Link, whose site the extension does not serve.
+0.7.2 (not released):
+- The catalog knows UP CIE Link, whose site the extension does not serve.
+- "Delete my account" on an administrator's computer, as in the app: the account's name typed, a confirmation, the
+  key unlocked. A company's account: whom to ask.
+- The account deleted, or this computer revoked, from another device: the page says so, with a button to take the
+  access off this computer; nothing is removed by itself.
+- A picture over the service's 200 KB (a logo with transparency) is made smaller until it fits: before, the windows
+  and the app did not show it.
+- A computer added with the recovery stick or file is given a name.
 
 ## Release history
 
