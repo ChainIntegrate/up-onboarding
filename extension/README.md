@@ -43,10 +43,13 @@ technical words, only ChainIntegrate's sites. **Status: 0.7.1** (0.7.0 on the [C
      and checked before the account changes): a recovery key of its own, an administrator of the account, in a file
      on a USB stick sealed with a recovery password (`purpose: "recovery"`), never kept on the computer; "Check the
      recovery stick" with a reminder after 6 months; on a new computer joining the account, "Do you have the
-     recovery stick?" authorizes this computer's own key as administrator with it;
+     recovery stick?" authorizes this computer's own key as administrator with it, under the name typed (0.7.2);
    - this computer's code and name; "Check the backup copy", "Create a new backup copy" (after a check: move the
      copy off the computer; checked more than six months ago: a reminder); "Remove the access from this
-     computer", after a confirmation that names the account.
+     computer", after a confirmation that names the account;
+   - "Delete my account" (0.7.2, administrators): the account's name typed, then a confirmation; every device is taken
+     off the account (`UPRelay.closeAccount`) and the service deletes what it keeps. A company's account: whom to ask;
+   - the account deleted, or this computer revoked, from another device: the page says so (0.7.2).
 6. **On a project's site** (`*.chainintegrate.it`, only the sites of the catalog): the site finds "ChainIntegrate
    Account" among the wallets it offers. Connecting, a sign-in, a signature or an operation opens the extension's
    **confirmation window** (GasTrace's requests: only on an administrator's computer, read from the account; an

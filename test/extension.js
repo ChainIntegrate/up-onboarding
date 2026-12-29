@@ -900,11 +900,12 @@ async function verify(page, file, pw) {
   await page.evaluate(async (text) => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("stick", { create: true });
     const w = await (await d.getFileHandle("ChainIntegrate-recupero-rossi-srl-2026-12-20.json", { create: true })).createWritable(); await w.write(text); await w.close(); }, fs.readFileSync(recFile, "utf8"));
   await page.evaluate(STICK);
-  await page.fill("#joinRecPw", RECPW); await page.click("#joinRecBtn");
+  check((await page.inputValue("#joinName")) === "Computer", "with the recovery stick this computer's name is asked");
+  await page.fill("#joinName", "Portatile nuovo"); await page.fill("#joinRecPw", RECPW); await page.click("#joinRecBtn");
   await visible(page, "sNeedBackup");
   const jr = joinSent[0], jrDigest = UPRelay.digest({ chainId: 42, keyManager: KM2, nonce: 3n, validity: BigInt(jr.validity), payload: jr.payload });
   const jrCheck = UPRelay.check(jr.payload, { signer: recAddr, chainId: 42 });
-  check(jr.account === UP && ethers.recoverAddress(jrDigest, jr.signature) === recAddr && jrCheck.ok && jrCheck.items[0].op === "addDevice" && jrCheck.items[0].address === joinKey && jrCheck.items[0].role === "admin",
+  check(jr.account === UP && ethers.recoverAddress(jrDigest, jr.signature) === recAddr && jrCheck.ok && jrCheck.items[0].op === "addDevice" && jrCheck.items[0].address === joinKey && jrCheck.items[0].role === "admin" && jrCheck.items[0].name === "Portatile nuovo",
     "the recovery stick, on a new computer: its key authorizes this computer's own key as administrator, then the account is found");
   check(!JSON.stringify(await page.evaluate(() => chrome.storage.local.get(null))).includes(JSON.parse(fs.readFileSync(recFile, "utf8")).key.ct) &&
     (await page.evaluate(() => chrome.storage.local.get("account"))).account.record.address === joinKey, "the recovery key does not stay on the new computer: its access is its own key");
@@ -939,6 +940,71 @@ async function verify(page, file, pw) {
   check((await page.getAttribute("#accountCard img", "src")) === PIC_DATA && otherSites === 0 && /#/.test(await page.textContent("#accountCard .tag")),
     "… its picture from the account's card (checked by the service), never from another site");
   await ctx.close();
+
+  // ---- 2d. the account deleted from an administrator's computer; a computer revoked, or an account deleted, elsewhere
+  {
+    ({ ctx, page } = await launch());
+    const KM3 = ethers.Wallet.createRandom().address, OTHER2 = ethers.Wallet.createRandom().address, closed = [];
+    let read = { account: UP, name: "rossi-srl", description: "Vino", picture: null, deviceName: "PC", role: "admin", company: true, keys: [code, OTHER2],
+      devices: [{ address: code, name: "PC", role: "admin" }, { address: OTHER2, name: "Telefono", role: "admin" }] };
+    let relayAnswer = () => ({ status: 200, body: '{"tx":"0x03"}' });
+    const json = (r, status, body) => r.fulfill({ status, contentType: "application/json", body: typeof body === "string" ? body : JSON.stringify(body) });
+    await ctx.route("https://account.chainintegrate.it/api/lookup", (r) => r.abort());
+    await ctx.route("https://account.chainintegrate.it/api/profile/read", (r) => (read ? json(r, 200, read) : json(r, 403, { error: "unknown_account" })));
+    await ctx.route("https://account.chainintegrate.it/api/relay/nonce", (r) => json(r, 200, { account: UP, keyManager: KM3, nonce: "5", chainId: 42, time: Math.floor(Date.now() / 1000) }));
+    await ctx.route("https://account.chainintegrate.it/api/relay", (r) => { closed.push(JSON.parse(r.request().postData())); const a = relayAnswer(); return a ? json(r, a.status, a.body) : r.abort(); });
+    const restore = async () => {
+      await page.click("#startRestore"); await visible(page, "sRestore");
+      await page.setInputFiles("#restoreFile", fileAcc); await page.fill("#restorePw", BK); await page.click("#restoreBtn"); await visible(page, "sProtect");
+      await page.check("input[name=how][value=password]"); await page.fill("#devPw", PW); await page.fill("#devPw2", PW);
+      await page.click("#protectBtn"); await visible(page, "pAccount");
+    };
+    const reopen = async (id) => { await page.reload(); await visible(page, id); };
+    const has = async () => (await page.evaluate(() => chrome.storage.local.get("account"))).account !== undefined;
+    await restore(); await visible(page, "pClose");
+    check(await page.isVisible("#closeCompany") && /info@chainintegrate\.it/.test(await page.textContent("#closeCompany")) && await page.isHidden("#closeBox"), "a company's account: whom to ask, no way to delete it from here");
+    read = { ...read, company: false, role: "access" };
+    await reopen("pDevices"); await page.waitForFunction(() => document.querySelector("#devAddBox").hidden && /Telefono/.test(document.querySelector("#devList").textContent));
+    check(await page.isHidden("#pClose"), "an access computer cannot delete the account");
+    read = { ...read, role: "admin" };
+    await reopen("pClose");
+    for (let i = 0; i < 2; i++) { const hit = (await page.innerText("#pClose")).match(BANNED); check(!hit, `deleting the account: no crypto term${hit ? ` (found "${hit[0]}")` : ""}`); await page.click("#langToggle"); }
+    // a picture over the service's 200 KB is made smaller, still PNG when transparent
+    const noisy = Buffer.from(await page.evaluate(() => { const c = document.createElement("canvas"); c.width = c.height = 512; const x = c.getContext("2d"), d = x.createImageData(512, 512); for (let i = 0; i < d.data.length; i++) d.data[i] = i % 4 === 3 ? (i % 8 === 3 ? 200 : 255) : Math.random() * 256; x.putImageData(d, 0, 0); return c.toDataURL("image/png").split(",")[1]; }), "base64");
+    const noisyPath = path.join(OUT, "noisy.png"); fs.writeFileSync(noisyPath, noisy);
+    await page.click("#editBox summary"); await page.setInputFiles("#eAvatar", noisyPath); await page.waitForSelector("#ePrev img");
+    const small = await page.getAttribute("#ePrev img", "src");
+    check(noisy.length > 200 * 1024 && small.startsWith("data:image/png;") && Buffer.from(small.split(",")[1], "base64").length <= 200 * 1024, "a picture over 200 KB is made smaller, so the services can show it");
+    check(await page.isDisabled("#closeBtn") && /rossi-srl/.test(await page.textContent("#closeLabel")), "deleting the account needs its name typed");
+    await page.fill("#closeName", "rossi"); check(await page.isDisabled("#closeBtn"), "… the whole name");
+    await page.fill("#closeName", "Rossi-srl"); await page.click("#closeBtn"); await visible(page, "closeConfirm");
+    check((await page.evaluate(() => document.activeElement.id)) === "closeCancel" && /per sempre/.test(await page.textContent("#closeConfirmText")) && /rossi-srl/.test(await page.textContent("#closeConfirmText")), "… then a confirmation that names it, with Cancel focused");
+    if (process.env.SHOTS) await page.locator("#pClose").screenshot({ path: process.env.SHOTS + "/ext-close.png" });
+    await page.click("#closeCancel"); check(await page.isDisabled("#closeBtn") && closed.length === 0 && await has(), "Cancel deletes nothing");
+    const go = async (pw) => { await page.fill("#closeName", "rossi-srl"); await page.click("#closeBtn"); await page.fill("#closePw", pw); await page.click("#closeYes"); };
+    await go(PW + "x"); await page.waitForFunction(() => /sbagliata/.test(document.querySelector("#closeMsg").textContent));
+    check(closed.length === 0 && await has(), "a wrong password deletes nothing");
+    relayAnswer = () => ({ status: 403, body: '{"error":"not_allowed","reason":"company_account"}' });
+    await go(PW); await page.waitForFunction(() => /di un'azienda/.test(document.querySelector("#closeMsg").textContent));
+    relayAnswer = () => ({ status: 503, body: '{"error":"unavailable"}' });
+    await go(PW); await page.waitForFunction(() => /non è stato eliminato/.test(document.querySelector("#closeMsg").textContent));
+    check(await has(), "refused by the service, or not done: the access stays, and the page says why");
+    closed.length = 0; relayAnswer = () => { read = null; return null; }; // the answer lost, the account closed
+    await go(PW); await visible(page, "sWelcome");
+    const op = closed[0];
+    check(/eliminato/.test(await msg(page, "welcomeMsg")) && !(await has()) && op.payload.toLowerCase() === UPRelay.closeAccount({ list: [code, OTHER2] }).toLowerCase() &&
+      ethers.recoverAddress(UPRelay.digest({ chainId: 42, keyManager: KM3, nonce: 5n, validity: BigInt(op.validity), payload: op.payload }), op.signature) === code,
+      "the deletion takes every device off, signed by this computer's key; also with the answer lost, this computer then forgets the account");
+    // elsewhere
+    read = { account: UP, name: "rossi-srl", description: "", picture: null, deviceName: null, role: null, company: false, keys: [OTHER2], devices: [{ address: OTHER2, name: "Telefono", role: "admin" }] };
+    await restore(); await visible(page, "pGone");
+    check(/ha revocato questo computer/.test(await page.textContent("#goneText")) && await page.isHidden("#pDevices") && await has(), "revoked from another device: the page says so, and removes nothing by itself");
+    read = null; await reopen("pGone");
+    check(/eliminato da un altro dispositivo/.test(await page.textContent("#goneText")) && await has(), "deleted from another device: the page says so");
+    await page.click("#goneBtn"); await visible(page, "sWelcome");
+    check(!(await has()), "… and its button takes the access off this computer");
+    await ctx.close();
+  }
 
   // ---- 3. setup with the computer's lock (virtual authenticator with PRF)
   const own = JSON.parse(fs.readFileSync(path.join(EXT, "manifest.json"))).version;

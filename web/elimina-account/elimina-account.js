@@ -1,5 +1,5 @@
 // How to delete a ChainIntegrate account (the page Google Play asks of an app that creates accounts): from the app, from
-// a new phone with the recovery file, from a computer, or by writing to ChainIntegrate. What is deleted and what stays: as the
+// a new phone with the recovery file, from the extension on a computer, or by writing to ChainIntegrate. What is deleted and what stays: as the
 // privacy notice says (privacy.js, section 10; tools/creator/creator.js, finishDeletions). Static text only.
 (function () {
   "use strict";
@@ -10,12 +10,12 @@
       firstTitle: "Prima di eliminarlo",
       first: ["L'eliminazione non si può annullare: nessuno potrà riaprire l'account, nemmeno ChainIntegrate.",
         "Se nell'account hai qualcosa, per esempio un'auto in CarTrace, passala prima a un altro account: dopo nessuno potrà più farlo.",
-        "Se l'account è di un'azienda, l'app può rifiutare l'eliminazione: scrivici, e la sblocchiamo dopo aver verificato la richiesta con l'azienda."],
+        "Se l'account è di un'azienda, l'eliminazione non parte da un dispositivo: scrivici, e la sblocchiamo dopo aver verificato la richiesta con l'azienda."],
       appTitle: "Dall'app, sul telefono",
       app: ["Aggiorna l'app alla versione 0.2.0 o successiva e aprila.", "Premi «Account», poi in fondo «Elimina il mio account». Il pulsante c'è se il telefono è amministratore dell'account.",
         "Scrivi il nome dell'account, premi «Continua», leggi il riepilogo e premi «Elimina l'account».", "Conferma con l'impronta, il volto o il PIN."],
       lostTitle: "Non hai più il telefono", lost: "Con il file di recupero rientri nell'account da un telefono nuovo («Ho già un account», poi «Ho il file di recupero») e lo elimini da lì.",
-      pcTitle: "Usi solo il computer", pc: "L'eliminazione si fa dall'app: aggiungi un telefono Android come amministratore («Aggiungi un telefono» nell'estensione) ed elimina l'account da lì, oppure scrivici.",
+      pcTitle: "Dal computer, con l'estensione", pc: "Serve la versione 0.7.2 o successiva dell'estensione, su un computer amministratore. Apri ChainIntegrate Account: in fondo alla pagina, in «Elimina il mio account», scrivi il nome dell'account, premi «Elimina il mio account», leggi il riepilogo e conferma con il blocco del computer o la sua password.",
       writeTitle: "Oppure scrivici", write: "Scrivi a info@chainintegrate.it con l'indirizzo o il nome dell'account. Per essere sicuri che l'account sia tuo, ti chiederemo una conferma. Rispondiamo entro un mese.",
       mail: "Scrivi a info@chainintegrate.it", subject: "Eliminazione del mio account ChainIntegrate",
       writeNote: "Su richiesta cancelliamo i dati che conserviamo noi. Togliere i tuoi dispositivi dall'account puoi farlo solo tu, con la tua chiave: ChainIntegrate non ha nessun accesso al tuo account. Non mandarci mai la password o il file di recupero.",
@@ -32,12 +32,12 @@
       firstTitle: "Before you delete it",
       first: ["Deletion cannot be undone: nobody can open the account again, ChainIntegrate included.",
         "If the account holds something, for example a car in CarTrace, pass it to another account first: afterwards nobody can.",
-        "If the account is a company's, the app may refuse the deletion: write to us, and we allow it after checking the request with the company."],
+        "If the account is a company's, the deletion does not start from a device: write to us, and we allow it after checking the request with the company."],
       appTitle: "From the app, on the phone",
       app: ["Update the app to version 0.2.0 or later and open it.", "Press «Account», then at the bottom «Delete my account». The button is there if the phone is an administrator of the account.",
         "Type the account's name, press «Continue», read the summary and press «Delete the account».", "Confirm with your fingerprint, face or PIN."],
       lostTitle: "You no longer have the phone", lost: "With the recovery file you get back into the account from a new phone («I already have an account», then «I have the recovery file») and delete it from there.",
-      pcTitle: "You use only the computer", pc: "Deletion is done from the app: add an Android phone as administrator («Add a phone» in the extension) and delete the account from there, or write to us.",
+      pcTitle: "From the computer, with the extension", pc: "You need version 0.7.2 or later of the extension, on an administrator computer. Open ChainIntegrate Account: at the bottom of the page, in «Delete my account», type the account's name, press «Delete my account», read the summary and confirm with the computer's lock or its password.",
       writeTitle: "Or write to us", write: "Write to info@chainintegrate.it with the account's address or name. To be sure the account is yours, we will ask you for a confirmation. We answer within one month.",
       mail: "Write to info@chainintegrate.it", subject: "Deletion of my ChainIntegrate account",
       writeNote: "On request we delete the data we keep. Only you, with your key, can remove your devices from the account: ChainIntegrate has no access to it. Never send us the password or the recovery file.",

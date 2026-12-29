@@ -217,6 +217,21 @@
       checkBackupBtn: "Controlla la copia di backup",
       newBackupBtn: "Crea una nuova copia di backup",
       unlockPwLabel: "Password di questo computer",
+      closeTitle: "Elimina il mio account",
+      closeHtml: "<b>Non si può annullare</b>: nessuno potrà riaprire l'account, nemmeno ChainIntegrate.<ul><li>Se nel tuo account hai qualcosa, per esempio un'auto in CarTrace, passala prima a un altro account: dopo nessuno potrà più farlo.</li><li>Tutti i computer e i telefoni, la copia di backup e la chiavetta di recupero smettono di funzionare. I dati sui nostri server e il profilo vengono cancellati.</li><li>Quello che hai registrato nei servizi resta nei loro registri pubblici, dove non si può cancellare.</li></ul>Tutti i dettagli: <a href=\"https://account.chainintegrate.it/elimina-account/\" target=\"_blank\" rel=\"noopener\">Eliminare l'account</a>.",
+      closeLabel: (v) => `Per confermare scrivi il nome del tuo account: ${v.name}`,
+      closeBtn: "Elimina il mio account",
+      closeConfirm: (v) => `Stai per eliminare <b>per sempre</b> l'account <b>${v.name}</b> da tutti i dispositivi, non solo da questo computer.`,
+      closeYes: "Sì, elimina per sempre",
+      closeCompany: "Questo è l'account di un'azienda: per eliminarlo scrivi a <a href=\"mailto:info@chainintegrate.it\">info@chainintegrate.it</a>. ChainIntegrate lo sblocca dopo aver verificato la richiesta con l'azienda.",
+      closeCompanyMsg: "❌ È l'account di un'azienda: per eliminarlo scrivi a info@chainintegrate.it.",
+      closeFailed: "❌ L'account non è stato eliminato. Riprova tra qualche minuto.",
+      closed: "✅ Account eliminato.",
+      closingTitle: "Sto eliminando il tuo account…",
+      goneTitle: "Questo computer non può più usare l'account",
+      goneDeleted: (v) => `L'account <b>${v.name}</b> è stato eliminato da un altro dispositivo. L'accesso rimasto su questo computer non serve più: puoi toglierlo e ricominciare.`,
+      goneRevoked: (v) => `Un amministratore ha revocato questo computer dall'account <b>${v.name}</b>. Se non te lo aspettavi, chiedi a chi amministra l'account. Per usarlo di nuovo va autorizzato come un computer nuovo.`,
+      goneBtn: "Togli l'accesso da questo computer",
       removeTitle: "Togli l'accesso da questo computer",
       removeNote: "Usalo se lasci questo computer. L'accesso resta nella copia di backup: potrai ripristinarlo su un altro computer.",
       removeAck: "Ho la copia di backup e la sua password.",
@@ -453,6 +468,21 @@
       checkBackupBtn: "Check the backup copy",
       newBackupBtn: "Create a new backup copy",
       unlockPwLabel: "This computer's password",
+      closeTitle: "Delete my account",
+      closeHtml: "<b>This cannot be undone</b>: nobody can open the account again, ChainIntegrate included.<ul><li>If your account holds something, for example a car in CarTrace, pass it to another account first: afterwards nobody can.</li><li>Every computer and phone, the backup copy and the recovery stick stop working. The data on our servers and the profile are deleted.</li><li>What you recorded in the services stays in their public registries, where it cannot be deleted.</li></ul>All the details: <a href=\"https://account.chainintegrate.it/elimina-account/?lang=en\" target=\"_blank\" rel=\"noopener\">Deleting the account</a>.",
+      closeLabel: (v) => `To confirm, type your account's name: ${v.name}`,
+      closeBtn: "Delete my account",
+      closeConfirm: (v) => `You are about to delete the account <b>${v.name}</b> <b>for ever</b>, from every device and not only from this computer.`,
+      closeYes: "Yes, delete it for ever",
+      closeCompany: "This is a company's account: to delete it write to <a href=\"mailto:info@chainintegrate.it\">info@chainintegrate.it</a>. ChainIntegrate allows it after checking the request with the company.",
+      closeCompanyMsg: "❌ This is a company's account: to delete it write to info@chainintegrate.it.",
+      closeFailed: "❌ The account was not deleted. Try again in a few minutes.",
+      closed: "✅ Account deleted.",
+      closingTitle: "Deleting your account…",
+      goneTitle: "This computer can no longer use the account",
+      goneDeleted: (v) => `The account <b>${v.name}</b> was deleted from another device. The access left on this computer is of no use: you can remove it and start again.`,
+      goneRevoked: (v) => `An administrator revoked this computer from the account <b>${v.name}</b>. If you did not expect it, ask whoever administers the account. To use it again it has to be authorized as a new computer.`,
+      goneBtn: "Remove the access from this computer",
       removeTitle: "Remove the access from this computer",
       removeNote: "Use it when you leave this computer. The access stays in the backup copy: you can restore it on another computer.",
       removeAck: "I have the backup copy and its password.",
@@ -518,7 +548,7 @@
   function say(id, text, cls) { const m = $(id); m.textContent = text; m.className = "msg " + (cls || ""); }
   function busy(on, id) {
     document.querySelectorAll("button").forEach((b) => { if (b.id !== "removeBtn") b.disabled = on; });
-    if (!on) { $("removeBtn").disabled = !$("removeAck").checked; syncName(); syncEditName(); }
+    if (!on) { $("removeBtn").disabled = !$("removeAck").checked; syncName(); syncEditName(); syncClose(); }
     if (on && id) say(id, t("working"), "line-dim");
   }
   function endPending() { if (pending && pending.privateKey) K.wipe(pending.privateKey); pending = null; }
@@ -820,6 +850,8 @@
   });
   // On a new computer waiting to be authorized: the stick's key authorizes this computer's own key as administrator.
   $("joinRecBtn").addEventListener("click", async () => {
+    const devName = oneLine($("joinName").value);
+    if (!devName) { say("joinRecMsg", t("noDevName"), "line-err"); return; }
     busy(true, "joinRecMsg");
     let raw = null;
     try {
@@ -838,7 +870,7 @@
         say("joinRecMsg", t("updating"), "line-dim"); writing(true);
         try {
           const n = await postJson(CONFIG.relayNonce, { account: up, signer });
-          const payload = UPRelay.addDevice({ length: pr.keys.length, address: me, role: "admin", name: account.name || t("devNoName"), chainId: Number(n.chainId) });
+          const payload = UPRelay.addDevice({ length: pr.keys.length, address: me, role: "admin", name: devName, chainId: Number(n.chainId) });
           const base = Number.isInteger(n.time) && n.time > 0 ? n.time : Math.floor(Date.now() / 1000);
           const validity = UPRelay.validity(0, base + 600);
           const digest = UPRelay.digest({ chainId: n.chainId, keyManager: n.keyManager, nonce: BigInt(n.nonce), validity, payload });
@@ -860,13 +892,19 @@
   let devState = { keys: null, devices: [], role: null };
   const readDevices = async () => {
     const res = await fetch(CONFIG.profileRead, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ account: account.up, signer: account.record.address }) });
-    if (!res.ok) throw Object.assign(new Error(t("err_unavailable")), { shown: true });
+    if (!res.ok) {
+      const no = await res.json().catch(() => ({}));
+      throw Object.assign(new Error(t("err_unavailable")), { shown: true, unknown: res.status === 403 && no.error === "unknown_account" });
+    }
     const b = await res.json();
     if (!b || b.account !== account.up || !Array.isArray(b.keys)) throw Object.assign(new Error(t("err_unavailable")), { shown: true });
     return b;
   };
   async function refreshDevices() {
-    try { const b = await readDevices(); devState = { keys: b.keys, devices: b.devices || [], role: b.role }; } catch (e) { return; }
+    try { const b = await readDevices(); devState = { keys: b.keys, devices: b.devices || [], role: b.role, company: b.company === true }; }
+    catch (e) { if (e.unknown) showGone("goneDeleted"); return; }
+    // Its keys read, and this computer's is no longer among them: revoked from another device.
+    if (devState.keys.length && account && account.record && !devState.keys.includes(ethers.getAddress(account.record.address))) { showGone("goneRevoked"); return; }
     renderDevices();
     await showChanges();
     // This computer's name as written in the account (it may have been changed from another computer, or a restored
@@ -877,6 +915,14 @@
       $("devNameLine").hidden = false; $("devNameLine").innerHTML = t("devNameLine", { name: esc2(me.name) });
     }
   }
+  // The account deleted, or this computer revoked, from another device: said on the page. Nothing is removed by itself:
+  // the access is taken off this computer when the client says so.
+  function showGone(key) {
+    if (!account || !account.up) return;
+    for (const id of ["pDevices", "pRecovery", "pClose", "sitesBox", "termsBox", "pBackupPanel", "editBox"]) $(id).hidden = true;
+    $("goneText").innerHTML = t(key, { name: esc2(closeWord()) }); $("pGone").dataset.why = key; $("pGone").hidden = false;
+  }
+  $("goneBtn").addEventListener("click", () => forgetAccess());
   // The account's computers as this computer last saw them: what changed since is shown until "Seen" (audit U-10).
   // The changes made from here are saved at once (rememberDevices), so only the others' show.
   const deviceList = () => devState.devices.map((d) => ({ address: d.address, name: d.name || "", role: d.role }));
@@ -928,6 +974,8 @@
       box.appendChild(row);
     }
     $("devAddBox").hidden = !admin; $("phoneAddBox").hidden = !admin;
+    $("pClose").hidden = !admin; $("closeBox").hidden = !!devState.company; $("closeCompany").hidden = !devState.company;
+    $("closePwBox").hidden = account.record.method !== "password"; $("closeLabel").textContent = t("closeLabel", { name: closeWord() });
     $("pRecovery").hidden = !admin; $("recKeyBox").hidden = account.record.method !== "password"; showRecovery();
     // One administrator only: a second one advised, never required; "Later" waits 30 days (audit U-09).
     const admins = devState.devices.filter((d) => d.role === "admin").length;
@@ -1114,7 +1162,10 @@
     $("pBackupPanel").hidden = !has;
     const join = !has && !!account.join;
     $("pCreate").hidden = has || join; $("pAccount").hidden = !has; $("pJoin").hidden = !join;
+    if (join && !$("joinName").value.trim()) $("joinName").value = account.name || t("cNameDefault");
     if (join) { $("joinCode").textContent = grouped(account.record.address); startJoinPoll(); } else stopJoinPoll();
+    $("pGone").hidden = true; $("pClose").hidden = true; $("closeConfirm").hidden = true; $("editBox").hidden = false;
+    $("closeName").value = ""; $("closePw").value = ""; syncClose();
     $("pDevices").hidden = !has; if (has) refreshDevices();
     $("createPwBox").hidden = has || account.record.method !== "password";
     if (has) { renderAccount(); refreshCard(); prefillEdit(); if (account.accountFromFile) confirmAccount(); } else if (!join) findAccount();
@@ -1136,8 +1187,16 @@
   // ---- the account: created by ChainIntegrate's service with an invitation code (tools/creator)
   let avatar = null; // { dataUrl, w, h }, at most 512 px
   function loadImage(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("image")); i.src = src; }); }
+  // The service shows pictures up to 200 KB (its CARD_MAX): a larger one is made smaller until it fits.
+  const MAX_PICTURE = 200 * 1024;
   async function resize(src, max) {
     const img = await loadImage(src);
+    for (let side = max; ; side = Math.floor(side * 0.85)) {
+      const p = draw(img, side);
+      if ((p.dataUrl.length - p.dataUrl.indexOf(",") - 1) * 0.75 <= MAX_PICTURE || side < 64) return p;
+    }
+  }
+  function draw(img, max) {
     const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
     const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
     const c = document.createElement("canvas"); c.width = w; c.height = h;
@@ -1349,9 +1408,53 @@
   $("removeCancel").addEventListener("click", () => { $("removeConfirm").hidden = true; $("removeAck").checked = false; $("removeBtn").disabled = true; });
   $("removeYes").addEventListener("click", async () => {
     if (!$("removeAck").checked || $("removeConfirm").hidden) return;
-    await store.del(); await chrome.storage.local.remove("sites"); account = null; endPending();
+    await forgetAccess();
+  });
+  async function forgetAccess() {
+    await store.del(); await chrome.storage.local.remove("sites"); await forgetCard(); account = null; endPending();
+    devState = { keys: null, devices: [], role: null };
     $("removeConfirm").hidden = true;
     show("sWelcome");
+  }
+
+  // ---- the account deleted, from an administrator's computer, as in the app: its name typed, then a confirmation with
+  // "Cancel" focused. The relay's closeAccount built from the account's keys as they are now; the service has it written,
+  // then deletes what it keeps. A company's account: only after asking ChainIntegrate (the service refuses it too).
+  const closeWord = () => account.profileName || account.up.slice(0, 6);
+  function syncClose() { $("closeBtn").disabled = !account || !account.up || $("closeName").value.trim().toLowerCase() !== closeWord().toLowerCase(); }
+  $("closeName").addEventListener("input", () => { $("closeConfirm").hidden = true; syncClose(); });
+  $("closeBtn").addEventListener("click", () => {
+    syncClose(); if ($("closeBtn").disabled) return;
+    $("closeConfirmText").innerHTML = t("closeConfirm", { name: esc2(closeWord()) });
+    $("closeConfirm").hidden = false; $("closeCancel").focus();
+  });
+  $("closeCancel").addEventListener("click", () => { $("closeConfirm").hidden = true; $("closeName").value = ""; $("closePw").value = ""; syncClose(); });
+  $("closeYes").addEventListener("click", async () => {
+    if ($("closeConfirm").hidden) return;
+    $("closeConfirm").hidden = true;
+    if (!(await guard("closeMsg"))) return;
+    busy(true, "closeMsg");
+    let secret = null, sent = false;
+    try {
+      const unlock = account.record.method === "secret" ? { secret: (secret = await Passkey.secret(account.record.meta)) } : { password: $("closePw").value };
+      await K.withKey(account.record, unlock, async (sk) => {
+        writing(true, "close");
+        try {
+          const now = await readDevices();
+          if (now.company === true) throw shown("closeCompanyMsg");
+          const payload = UPRelay.closeAccount({ list: now.keys });
+          sent = true;
+          await relaySend(sk, payload);
+        } finally { writing(false); }
+      });
+      await forgetAccess(); say("welcomeMsg", t("closed"), "line-ok");
+    } catch (e) {
+      // No clear answer after sending it: the service says whether it still knows the account.
+      let gone = false;
+      if (sent && e.reason !== "company_account") { try { await readDevices(); } catch (x) { gone = x.unknown === true; } }
+      if (gone) { await forgetAccess(); say("welcomeMsg", t("closed"), "line-ok"); return; }
+      say("closeMsg", e.reason === "company_account" ? t("closeCompanyMsg") : sent ? t("closeFailed") : explain(e), "line-err");
+    } finally { if (secret) K.wipe(secret); $("closePw").value = ""; busy(false); }
   });
 
   // ---- language
@@ -1366,7 +1469,7 @@
     if (latest) showUpdate();
     showAndroid();
     if (account && !account.up) { syncName(); showAvatar(); }
-    if (account && account.up) { syncEditName(); showEditAvatar(); renderDevices(); }
+    if (account && account.up) { syncEditName(); showEditAvatar(); if ($("pGone").hidden) renderDevices(); else showGone($("pGone").dataset.why); }
     if (account && !$("sMain").hidden) showBackupState();
   }
   $("langToggle").addEventListener("click", () => { LANG = LANG === "it" ? "en" : "it"; SiteUI.saveLang(LANG); applyI18n(); });
@@ -1434,7 +1537,7 @@
       const msg = b.error === "failed" ? t("err_failed", { ref: (b.tx || "").slice(0, 18) })
         : b.error === "bad_request" && Array.isArray(b.problems) && b.problems.includes("profile.nameRule") ? t("nameBad")
         : I18N[LANG][key] ? t(key) : t("err_unavailable");
-      throw Object.assign(new Error(msg), { shown: true });
+      throw Object.assign(new Error(msg), { shown: true, reason: b.reason });
     }
     return b;
   };
@@ -1457,7 +1560,7 @@
   // kind "create": the account's creation, its own words.
   function writing(on, kind) {
     writingNow = on;
-    $("writingTitle").textContent = t(kind === "create" ? "creatingTitle" : "writingTitle"); $("writingText").textContent = t(kind === "create" ? "creatingText" : "writingText");
+    $("writingTitle").textContent = t(kind === "create" ? "creatingTitle" : kind === "close" ? "closingTitle" : "writingTitle"); $("writingText").textContent = t(kind === "create" ? "creatingText" : "writingText");
     $("writing").hidden = !on;
   }
   window.addEventListener("beforeunload", (e) => { if (writingNow) { e.preventDefault(); e.returnValue = t("writingText"); } });
