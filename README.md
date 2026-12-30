@@ -43,7 +43,7 @@ closed in 0.6.0 or decided by the maintainer, as [BACKLOG.md](BACKLOG.md) lists,
 | **The projects' catalog** | What each project's pages may ask of an account and how to say it in plain words: read by the extension (to describe and allow) and by the service (to relay), one file | [`shared/catalog.js`](shared/catalog.js), [`docs/integration.md`](docs/integration.md) |
 | **Web pages** | `index.html`, for the client: the three steps, the extension on the Chrome Web Store, the invitation code from the link. `demo.html`, the demo account for Google's reviewers. `guida.html`, the guide. `invites.html`, for ChainIntegrate only: the invitations. `privacy.html`, `termini.html` | [`web/`](web/) |
 | **Shared code** | The request and its signature, the key store, the creation call, the relay, the catalog, IPFS: one copy used by the extension, the service and the app (`npm run sync` copies it) | [`shared/`](shared/) |
-| **Android app** | On the phone: its own key (fingerprint, face or PIN), linked to an account with the extension's QR, the projects' sites in the app; the signing window; on Google Play (closed test) and as APKs on this repository's releases (0.1.9) | [`android/`](android/) |
+| **Android app** | On the phone: its own key (fingerprint, face or PIN), linked to an account with the extension's QR, the projects' sites in the app; the signing window; on Google Play (closed test) and as APKs on this repository's releases | [`android/`](android/) |
 
 This project is separate from [Cross_Chain](https://github.com/ChainIntegrate/Cross_Chain) and its UP Wallet
 (the extension and the Android app), which serve people who already use crypto.

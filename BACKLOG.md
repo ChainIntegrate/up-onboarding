@@ -184,7 +184,7 @@ and conversations that cite them stay readable.
 
 ## Release history
 
-### Android app 0.3.0 (not released yet)
+### Android app 0.3.0 (released 2026-12-30)
 
 - The account's devices listed on the "Account" page, the others revoked from an administrator phone.
 - The profile's picture, name and description, and this phone's name, changed in the app.
