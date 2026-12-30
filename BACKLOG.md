@@ -113,7 +113,7 @@ and conversations that cite them stay readable.
     maintainer on a real tablet the same day: creation, recovery, a new recovery file, deletion, and a computer
     added with the phone's recovery file through the extension's "Do you have the recovery stick?" (guide,
     section 16).
-    **Next app release** (asked by the maintainer 2026-12-28): the profile (picture, name, description) and this
+    **The app 0.3.0** (asked by the maintainer 2026-12-28, written 2026-12-30; all but the last sentence): the profile (picture, name, description) and this
     device's name changed from the app, as the extension does; the account's authorized devices listed on the
     account's page (name, role, "this device"; `/api/profile/read` already gives them), proposed with "Revoke".
     Also: the profile's picture on the home; the picture always reduced under the card's 200 KB (`CARD_MAX`), a
@@ -170,15 +170,27 @@ and conversations that cite them stay readable.
 - A company's account is not deleted by one administrator alone (maintainer's decision, 2026-12-29): marked on the
   invitations page, the relay refuses `closeAccount`. It stops the app and the extension, which only use the relay; the
   account's own rules on the network do not change. The extension (0.7.2) says whom to ask instead of the button
-  (`company` in `/api/profile/read`); next, the app.
+  (`company` in `/api/profile/read`); the app too from 0.3.0.
 - `web/operator.html`, the first versions' creation by hand, to be removed with the next app release: the tests of the
   permissions that go through it kept, its nginx location, `robots.txt` and the documents cleaned.
 
 ## Next extension version
 
-Nothing yet.
+### 0.7.3 (not released)
+
+- The catalog knows La mia Birra20Venti, whose site the extension does not serve; the privacy notice's new date
+  (`UPRequest.TERMS`). Nothing changes for who uses the extension: to be released with the next real change.
 
 ## Release history
+
+### Android app 0.3.0 (not released yet)
+
+- The account's devices listed on the "Account" page, the others revoked from an administrator phone.
+- The profile's picture, name and description, and this phone's name, changed in the app.
+- The profile's picture on the home; pictures always under the service's 200 KB.
+- A company's account: whom to ask for its deletion, instead of the button.
+- La mia Birra20Venti, the reserved area of a brewery's own site: only for the accounts it is given to (none until the
+  site is online), sign-in only.
 
 ### 0.7.2 (released 2026-12-29; on the Chrome Web Store since 2026-12-30)
 

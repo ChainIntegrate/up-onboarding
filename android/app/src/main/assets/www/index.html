@@ -92,6 +92,28 @@
     <button id="recCancel" class="secondary" type="button" data-i18n="cancel"></button>
   </section>
 
+  <section id="sEdit" hidden>
+    <button class="link back" type="button" data-back data-i18n="back"></button>
+    <div id="eProfileBox">
+      <h1 data-i18n="editTitle"></h1>
+      <label for="eName" data-i18n="nameLabel"></label>
+      <input id="eName" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="32">
+      <p class="hint" id="eNameHint"></p>
+      <label for="eDesc" data-i18n="descLabel"></label>
+      <textarea id="eDesc" rows="3" maxlength="1000"></textarea>
+      <span class="label" data-i18n="ePicLabel"></span>
+      <div class="pic"><img id="ePic" alt="" hidden><button id="ePicBtn" class="link" type="button" data-i18n="ePicBtn"></button><button id="ePicKeep" class="link" type="button" data-i18n="ePicKeep" hidden></button></div>
+      <p class="note" data-i18n-html="editNote"></p>
+      <button id="eSave" type="button" data-i18n="eSave"></button>
+    </div>
+    <div class="panel">
+      <h2 data-i18n="phoneLabel"></h2>
+      <p class="dim" data-i18n="ePhoneText"></p>
+      <input id="ePhone" type="text" autocomplete="off" maxlength="64">
+      <button id="ePhoneSave" class="secondary" type="button" data-i18n="ePhoneSave"></button>
+    </div>
+  </section>
+
   <section id="sRenew" hidden>
     <button class="link back" type="button" data-back data-i18n="back"></button>
     <h1 data-i18n="renewTitle"></h1>
@@ -142,7 +164,7 @@
   </section>
 
   <section id="sMain" hidden>
-    <h1 id="homeName"></h1>
+    <div class="homehead"><img id="homePic" alt="" hidden><h1 id="homeName"></h1></div>
     <div id="notice" class="update" hidden><p id="noticeText"></p><button id="noticeGo" class="link" type="button" data-i18n="noticeGo"></button><button id="noticeLater" class="link" type="button" data-i18n="noticeLater"></button></div>
     <div class="tiles" id="tiles"></div>
   </section>
@@ -152,11 +174,17 @@
     <div id="accCard"></div>
     <h1 id="accName"></h1>
     <p id="accRole" class="dim"></p>
+    <button id="editBtn" class="secondary" type="button" hidden></button>
     <div id="cieBox" class="panel" hidden>
       <h2 data-i18n="cieTitle"></h2>
       <p id="cieState" class="dim"></p>
       <p id="cieText" data-i18n="cieText"></p>
       <button id="cieBtn" type="button"></button>
+    </div>
+    <div id="devBox" class="panel" hidden>
+      <h2 data-i18n="devTitle"></h2>
+      <p id="devText" class="dim"></p>
+      <div id="devList"></div>
     </div>
     <div id="sitesBox" class="panel">
       <h2 data-i18n="sitesTitle"></h2>
@@ -177,6 +205,7 @@
       <button id="renewBtn" class="secondary" type="button"></button>
     </div>
     <button id="profileBtn" class="secondary" type="button" data-i18n="profileBtn"></button>
+    <p id="closeCompany" class="note" data-i18n="closeCompany" hidden></p>
     <button id="closeBtn" class="link dangerlink" type="button" data-i18n="closeBtn" hidden></button>
   </section>
 

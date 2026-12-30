@@ -376,6 +376,18 @@
         } },
       ],
     },
+    {
+      // The reserved area of a brewery's own site: not a ChainIntegrate site (the app allows this exact host,
+      // MainActivity's SITE). Only where assigned by name (`optIn`) and on the phone only (`phoneOnly`); it only signs
+      // in: no contract, no other signature. Decided by the maintainer on 2026-12-30.
+      id: "birra20venti",
+      name: "La mia Birra20Venti",
+      sites: ["area.birra20ventifidelity.it"],
+      optIn: true, phoneOnly: true,
+      signIn: { header: "Ethereum account", statement: (s) => (s === "Sign in to La mia Birra20Venti."
+        ? T("Conferma che sei tu, per accedere a La mia Birra20Venti.", "Confirm it is you, to sign in to La mia Birra20Venti.") : null) },
+      contracts: [],
+    },
   ];
 
   // Selectors of each contract's functions, computed once.

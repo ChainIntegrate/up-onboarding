@@ -15,7 +15,8 @@ import org.json.JSONObject
  * have a 32-byte digest signed ("signDigest"): the home and the sites cannot. Operations go through the account
  * service's relay.
  * The account's deletion comes here too, from the home (MainActivity "closeAccount"): { internal: "closeAccount", … },
- * and so does a new recovery file's key (internal: "addRecovery").
+ * and so do a new recovery file's key (internal: "addRecovery"), a device revoked ("removeDevice"), this phone's name
+ * ("setName") and the profile's change ("setProfile").
  * Extra "request": { origin, method, params, project, account, chainId, network }. Result: "answer", the JSON
  * { result } or { error }; closed without one: the site hears "cancelled" (SiteActivity).
  */
@@ -26,7 +27,7 @@ class SignerActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        bridge = Bridge(this, setOf("/api/relay/nonce", "/api/relay"))
+        bridge = Bridge(this, setOf("/api/relay/nonce", "/api/relay", "/api/profile"))
         val request = intent.getStringExtra("request")
         if (request == null || !Pages.supported()) { finish(); return }
         web = Pages.appWebView(this)

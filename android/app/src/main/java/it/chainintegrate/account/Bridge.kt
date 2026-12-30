@@ -164,7 +164,7 @@ class Bridge(private val activity: androidx.appcompat.app.AppCompatActivity, pri
         // What the app asks the account service (besides /api/rpc): the pairing, its account from its key, the
         // account's profile.
         val PATHS = setOf("/api/pair", "/api/lookup", "/api/profile/read")
-        private val SLOW = setOf("/api/create", "/api/relay")
+        private val SLOW = setOf("/api/create", "/api/relay", "/api/profile")
         const val LUKSO_PUBLIC = "https://rpc.mainnet.lukso.network"
         val READ = setOf("eth_chainId", "eth_blockNumber", "eth_call", "eth_estimateGas", "eth_gasPrice", "eth_feeHistory", "eth_maxPriorityFeePerGas",
             "eth_getBalance", "eth_getCode", "eth_getStorageAt", "eth_getTransactionCount", "eth_getTransactionByHash", "eth_getTransactionReceipt",

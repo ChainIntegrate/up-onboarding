@@ -100,6 +100,16 @@
       roleAdmin: "Questo telefono è un amministratore dell'account.",
       roleAccess: "Questo telefono ha l'accesso all'account.",
       accountTile: "Account", copy: "Copia", copied: "Copiato",
+      editBtn: "Modifica il profilo", editPhoneBtn: "Cambia il nome di questo telefono", editTitle: "Modifica il profilo",
+      ePicLabel: "Immagine", ePicBtn: "Scegli un'altra immagine", ePicKeep: "Tieni quella di adesso",
+      editNote: "<b>Il profilo è pubblico</b>: chiunque può vederlo, e le versioni precedenti restano consultabili. Alla conferma ti chiediamo l'impronta due volte.",
+      eSave: "Salva il profilo", ePhoneText: "È il nome che vedi nell'elenco dei dispositivi. È pubblico.", ePhoneSave: "Cambia il nome",
+      profileUpdated: "✅ Profilo aggiornato.", nameUpdated: (n) => `✅ Questo telefono ora si chiama ${n}.`, nothingNew: "Non hai cambiato nulla.",
+      changeCancelled: "Conferma annullata: non è cambiato nulla.", changeFailed: "❌ La modifica non è confermata. Aspetta un minuto e controlla prima di riprovare.",
+      profileUnread: "❌ Il profilo non si può leggere adesso: riprova tra qualche minuto.",
+      devTitle: "Dispositivi del tuo account", devAdmin: "Se ne hai perso uno o non lo riconosci, revocalo.", devAccess: "Solo un dispositivo amministratore può revocarli.",
+      devThis: "questo telefono", devFile: "si gestisce qui sotto", devRevoke: "Revoca", devRevoked: (n) => `✅ ${n} non può più usare il tuo account.`,
+      closeCompany: "Questo è l'account di un'azienda: per eliminarlo scrivi a info@chainintegrate.it. ChainIntegrate lo sblocca dopo aver verificato la richiesta con l'azienda.",
       cieTitle: "Identità",
       cieText: "Collega questo account alla tua carta d'identità elettronica. Ti servono la carta, il suo PIN e l'app CieSign. Vale per l'account di una persona, non di un'azienda.",
       cie_reading: "Un momento…",
@@ -225,6 +235,16 @@
       roleAdmin: "This phone is an administrator of the account.",
       roleAccess: "This phone has access to the account.",
       accountTile: "Account", copy: "Copy", copied: "Copied",
+      editBtn: "Edit the profile", editPhoneBtn: "Change this phone's name", editTitle: "Edit the profile",
+      ePicLabel: "Picture", ePicBtn: "Choose another picture", ePicKeep: "Keep the current one",
+      editNote: "<b>The profile is public</b>: anyone can see it, and earlier versions remain viewable. When you confirm we ask for your fingerprint twice.",
+      eSave: "Save the profile", ePhoneText: "It is the name you see in the list of devices. It is public.", ePhoneSave: "Change the name",
+      profileUpdated: "✅ Profile updated.", nameUpdated: (n) => `✅ This phone is now called ${n}.`, nothingNew: "You changed nothing.",
+      changeCancelled: "Confirmation cancelled: nothing changed.", changeFailed: "❌ The change is not confirmed. Wait a minute and check before trying again.",
+      profileUnread: "❌ The profile cannot be read now: try again in a few minutes.",
+      devTitle: "Your account's devices", devAdmin: "If you lost one, or do not recognize it, revoke it.", devAccess: "Only an administrator device can revoke them.",
+      devThis: "this phone", devFile: "managed below", devRevoke: "Revoke", devRevoked: (n) => `✅ ${n} can no longer use your account.`,
+      closeCompany: "This is a company's account: to delete it write to info@chainintegrate.it. ChainIntegrate allows it after checking the request with the company.",
       cieTitle: "Identity",
       cieText: "Link this account to your Italian electronic identity card. You need the card, its PIN and the CieSign app. It is for a person's account, not a company's.",
       cie_reading: "One moment…",
@@ -290,7 +310,8 @@
     if (version) $("appVersion").textContent = t("appVersion", version);
     if (latest) $("updateText").textContent = t("updateText", latest.version);
     if (typeof state !== "undefined" && state.account && !$("sMain").hidden) renderTiles();
-    if (typeof state !== "undefined" && state.card && !$("sAccount").hidden) { UPCard.render($("accCard"), state.card, cardLabels()); renderCie(); renderSites(); renderRecovery(); }
+    if (typeof state !== "undefined" && state.card && !$("sAccount").hidden) { UPCard.render($("accCard"), state.card, cardLabels()); renderCie(); renderSites(); renderRecovery(); renderDevices(); }
+    if (typeof state !== "undefined" && !$("sEdit").hidden) editHint();
   }
   const say = (text, cls = "") => { $("msg").textContent = text || ""; $("msg").className = "msg " + cls; };
   const explain = (e) => (e && e.code && I18N[LANG]["err_" + e.code] ? t("err_" + e.code) : t("err_other"));
@@ -316,7 +337,7 @@
   startWith("newBtn", () => showNew());
 
   // The screens' "Back", and Android's back button (MainActivity: true when the page had a screen to go back to).
-  const BACK = { sNew: "sStart", sFile: "sNew", sTerms: "sFile", sPair: "sStart", sCode: "sPair", sRecover: "sPair", sLost: "sRecover", sAccount: "sMain", sClose: "sAccount", sRenew: "sAccount" };
+  const BACK = { sNew: "sStart", sFile: "sNew", sTerms: "sFile", sPair: "sStart", sCode: "sPair", sRecover: "sPair", sLost: "sRecover", sAccount: "sMain", sClose: "sAccount", sRenew: "sAccount", sEdit: "sAccount" };
   function goBack() {
     if (!$("writing").hidden) return true;
     const now = document.querySelector("main > section:not([hidden])"), to = now && BACK[now.id];
@@ -357,10 +378,11 @@
   let draft = { invite: "", name: "", desc: "", phone: "", recovery: null }, picture = null, model = "";
   const keepDraft = () => App.store.set("draft", draft);
   const cleanCode = (v) => String(v || "").toUpperCase().replace(/[^0-9A-Z]/g, "");
-  function nameHint() {
-    const v = $("nName").value.trim(), ok = UPRequest.NAME_RE.test(v);
-    $("nameHint").textContent = t(!v ? "nameHint" : ok ? "nameOk" : "nameBad"); $("nameHint").className = "hint " + (!v ? "" : ok ? "ok" : "err");
+  function nameHint(field = "nName", hint = "nameHint") {
+    const v = $(field).value.trim(), ok = UPRequest.NAME_RE.test(v);
+    $(hint).textContent = t(!v ? "nameHint" : ok ? "nameOk" : "nameBad"); $(hint).className = "hint " + (!v ? "" : ok ? "ok" : "err");
   }
+  const editHint = () => nameHint("eName", "eNameHint");
   function pwHint() {
     for (const [field, hint] of [["fPw", "pwHint"], ["wPw", "renewHint"]]) {
       const v = $(field).value, p = v ? UPKeystore.passwordProblem(v) : "short";
@@ -373,17 +395,18 @@
     $("nInvite").value = draft.invite; $("nName").value = draft.name; $("nDesc").value = draft.desc; $("nPhone").value = draft.phone || t("phoneDefault", model);
     nameHint(); showPicture(); show("sNew"); scrollTo(0, 0);
   }
-  $("nName").addEventListener("input", nameHint);
+  $("nName").addEventListener("input", () => nameHint());
   $("fPw").addEventListener("input", pwHint);
   $("wPw").addEventListener("input", pwHint);
-  $("picBtn").addEventListener("click", async () => {
+  async function pickPicture(then) {
     try {
       const p = await App.call("pickImage");
       const ok = p && /^data:image\/(png|jpeg);base64,/.test(p.dataUrl);
       if (!ok) throw Object.assign(new Error("file"), { code: "file" });
-      picture = { dataUrl: p.dataUrl, w: p.w, h: p.h }; say(""); showPicture();
+      say(""); then({ dataUrl: p.dataUrl, w: p.w, h: p.h });
     } catch (e) { if (e.code !== "cancelled") say(explain(e), "err"); }
-  });
+  }
+  $("picBtn").addEventListener("click", () => pickPicture((p) => { picture = p; showPicture(); }));
   $("picRemove").addEventListener("click", () => { picture = null; showPicture(); });
   $("newNext").addEventListener("click", async () => {
     const invite = $("nInvite").value.trim(), name = $("nName").value.trim(), phone = UPRequest.oneLine($("nPhone").value, 64);
@@ -547,7 +570,9 @@
   const OLD_MS = 182 * 86400000;
   function renderRecovery() {
     const r = state.recovery, mine = !!r && state.role === "admin" && Array.isArray(state.keys) && state.keys.includes(r.address);
-    $("recBox").hidden = $("closeBtn").hidden = state.role !== "admin";
+    $("recBox").hidden = state.role !== "admin";
+    // A company's account is not deleted from a device (the service refuses it): who to write to.
+    $("closeBtn").hidden = state.role !== "admin" || state.company; $("closeCompany").hidden = state.role !== "admin" || !state.company;
     $("recCheckBox").hidden = $("recLost").hidden = !mine; $("renewBtn").textContent = t(mine ? "renewBtn" : "renewFirst");
     if (!mine) { $("recState").textContent = t("recNone"); return; }
     if (r.old && r.old.some((a) => state.keys.includes(a))) { $("recState").textContent = t("recOldValid"); return; }
@@ -622,8 +647,8 @@
   async function accountGone() { try { return !(await lookup()); } catch (e) { return false; } }
   // The phone forgets the account; its key stays, for a new one.
   async function forgetAccount() {
-    for (const k of ["account", "pending", "projects", "card", "sites", "recovery", "noticeLater", "creating"]) await App.store.set(k, null);
-    Object.assign(state, { account: null, profileName: "", projects: null, role: null, keys: null, devices: null, recovery: null, card: null });
+    for (const k of ["account", "pending", "projects", "card", "sites", "recovery", "noticeLater", "creating", "profileEdit"]) await App.store.set(k, null);
+    Object.assign(state, { account: null, profileName: "", profileDesc: "", projects: null, role: null, keys: null, devices: null, recovery: null, card: null, company: false });
     cie = null; show("sStart"); scrollTo(0, 0);
   }
 
@@ -708,25 +733,114 @@
   async function showMain() {
     $("homeName").textContent = state.profileName || "";
     renderTiles(); show("sMain");
+    loadCard();
     await readProfile();
   }
   // The account's card (shared/card.js): its picture, @name#abcd and the address to copy; the last one kept at once,
   // read again through the service (the picture checked with its hash); without it, "#abcd" and the address.
   const cardLabels = () => ({ copy: t("copy"), copied: t("copied"), account: t("accountTile") });
   async function showAccount() {
-    const up = ethers.getAddress(state.account.up);
+    renderIdentity(); show("sAccount"); renderSites(); readCie(); renderRecovery(); renderDevices();
+    await loadCard();
+  }
+  function renderIdentity() {
     $("accName").textContent = state.profileName || ""; $("accRole").textContent = state.role ? t(state.role === "admin" ? "roleAdmin" : "roleAccess") : "";
-    const kept = await App.store.get("card");
+    $("editBtn").hidden = !state.role; $("editBtn").textContent = t(state.role === "admin" ? "editBtn" : "editPhoneBtn");
+  }
+  // The card drawn where it is seen: the account's page, and its picture on the home.
+  function drawCard() {
+    const c = state.card, pic = c && UPCard.isPicture(c.data) ? c.data : null;
+    if (c && !$("sAccount").hidden) UPCard.render($("accCard"), c, cardLabels());
+    $("homePic").hidden = !pic; if (pic) $("homePic").src = pic; else $("homePic").removeAttribute("src");
+  }
+  async function loadCard() {
+    const up = ethers.getAddress(state.account.up), kept = await App.store.get("card");
+    if (!state.account || ethers.getAddress(state.account.up) !== up) return;
     state.card = kept && kept.address === up ? kept : { address: up, name: state.profileName || "" };
-    UPCard.render($("accCard"), state.card, cardLabels());
-    show("sAccount"); renderSites(); readCie(); renderRecovery();
+    drawCard();
     const c = await UPCard.refresh(async (path, body) => { const r = await App.post(path, body); if (r.status !== 200) throw new Error(String(r.status)); return r.body; }, up, kept);
     if (!c || !state.account || ethers.getAddress(state.account.up) !== up) return;
     try { await App.store.set("card", c); } catch (e) { /* shown anyway */ }
-    state.card = c;
-    if (!$("sAccount").hidden) UPCard.render($("accCard"), c, cardLabels());
+    state.card = c; drawCard();
   }
   $("accBack").addEventListener("click", goBack);
+
+  // ---- the account's devices, as the network has them: each one's name and role; an administrator phone may revoke the
+  // others (the signing window). This phone's recovery file has its own box below.
+  function renderDevices() {
+    const list = $("devList"), devices = state.devices || [], admin = state.role === "admin";
+    $("devBox").hidden = !devices.length; list.textContent = "";
+    $("devText").textContent = t(admin ? "devAdmin" : "devAccess");
+    for (const d of devices) {
+      const me = d.address === state.address, file = !!state.recovery && state.recovery.address === d.address, name = d.name || t("noName");
+      const row = Object.assign(document.createElement("div"), { className: "site" }), text = document.createElement("div");
+      text.append(Object.assign(document.createElement("b"), { textContent: name }),
+        Object.assign(document.createElement("small"), { textContent: [t(d.role === "admin" ? "roleShortAdmin" : "roleShortAccess"), me ? t("devThis") : "", file ? t("devFile") : ""].filter(Boolean).join(" · ") }));
+      row.append(text);
+      if (admin && !me && !file) {
+        const b = Object.assign(document.createElement("button"), { type: "button", className: "link", textContent: t("devRevoke") });
+        b.setAttribute("aria-label", t("devRevoke") + " " + name);
+        b.addEventListener("click", () => change(b, "removeDevice", { address: d.address }, () => !state.devices.some((x) => x.address === d.address), t("devRevoked", name)));
+        row.append(b);
+      }
+      list.appendChild(row);
+    }
+  }
+  // One change of the account confirmed in the signing window, then the account read again: `done()` says whether the
+  // change is there, which settles an answer lost on the way.
+  async function change(button, method, args, done, ok) {
+    button.disabled = true; say("");
+    try {
+      const network = state.account.network || "lukso";
+      const r = await App.call(method, { account: state.account.up, chainId: network === "lukso-testnet" ? 4201 : 42, network, lang: LANG, ...args });
+      if (r && r.error && r.error.code === 4001) { say(t("changeCancelled")); return false; }
+      const read = await readProfile();
+      if (!state.account) return false;
+      if (r && r.error && !(read && done())) { say(t("changeFailed"), "err"); return false; }
+      renderIdentity(); say(ok, "ok"); return true;
+    } catch (e) { say(e.code === "cancelled" ? t("changeCancelled") : explain(e), e.code === "cancelled" ? "" : "err"); return false; }
+    finally { button.disabled = false; }
+  }
+
+  // ---- the profile (an administrator phone) and this phone's name (any) changed
+  let newPicture = null;
+  const myDevice = () => (state.devices || []).find((d) => d.address === state.address);
+  function showEditPicture() {
+    const now = state.card && UPCard.isPicture(state.card.data) ? state.card.data : null, src = newPicture ? newPicture.dataUrl : now;
+    $("ePic").hidden = !src; if (src) $("ePic").src = src; else $("ePic").removeAttribute("src");
+    $("ePicKeep").hidden = !newPicture;
+  }
+  $("editBtn").addEventListener("click", async () => {
+    $("editBtn").disabled = true; say("");
+    // The profile as it is now: never an edit that starts from an old or unread one, and would write over it.
+    const read = await readProfile();
+    $("editBtn").disabled = false;
+    if (!state.account) return;
+    if (!read || (state.role === "admin" && !state.profileName)) { say(t("profileUnread"), "err"); return; }
+    newPicture = null; $("eProfileBox").hidden = state.role !== "admin";
+    $("eName").value = state.profileName; $("eDesc").value = state.profileDesc; $("ePhone").value = (myDevice() || {}).name || "";
+    editHint(); showEditPicture(); show("sEdit"); scrollTo(0, 0);
+  });
+  $("eName").addEventListener("input", editHint);
+  $("ePicBtn").addEventListener("click", () => pickPicture((p) => { newPicture = p; showEditPicture(); }));
+  $("ePicKeep").addEventListener("click", () => { newPicture = null; showEditPicture(); });
+  $("eSave").addEventListener("click", async () => {
+    const name = $("eName").value.trim(), description = $("eDesc").value.trim();
+    if (!UPRequest.NAME_RE.test(name)) { say(t("nameBad"), "err"); return; }
+    if (name === state.profileName && description === state.profileDesc && !newPicture) { say(t("nothingNew")); return; }
+    const picked = newPicture;
+    await App.store.set("profileEdit", { name, description, picture: picked }); // read by the signing window
+    // A new picture alone cannot be told from the reading: without the answer it stays unconfirmed.
+    const ok = await change($("eSave"), "setProfile", {}, () => !picked && state.profileName === name && state.profileDesc === description, t("profileUpdated"));
+    await App.store.set("profileEdit", null);
+    if (ok) { show("sAccount"); scrollTo(0, 0); await loadCard(); }
+  });
+  $("ePhoneSave").addEventListener("click", async () => {
+    const name = UPRequest.oneLine($("ePhone").value, 64);
+    if (!name) { say(t("noPhone"), "err"); return; }
+    if (name === (myDevice() || {}).name) { say(t("nothingNew")); return; }
+    if (await change($("ePhoneSave"), "setName", { name }, () => (myDevice() || {}).name === name, t("nameUpdated", name))) { show("sAccount"); scrollTo(0, 0); }
+  });
 
   // ---- the projects' sites this phone connected to the account (engine.js keeps them); a site disconnected no longer
   // gets the address nor sends requests, until the owner connects it again.
@@ -785,7 +899,7 @@
   // Back from a site (another screen of the app): the state and the connected sites read again.
   document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("sAccount").hidden) { readCie(); renderSites(); } });
   const DATA = new ethers.Interface(["function getData(bytes32) view returns (bytes)"]);
-  // The account's name, this phone's role; a phone revoked from a computer goes back to linking.
+  // The account's name, this phone's role; a phone revoked from a computer goes back to linking. True when read.
   async function readProfile() {
     try {
       const r = await App.post("/api/profile/read", { account: state.account.up, signer: state.address });
@@ -793,15 +907,15 @@
       if (r.status === 403 && r.body && r.body.error === "unknown_account") {
         const x = await App.call("rpc", { method: "eth_call", params: [{ to: state.account.up, data: DATA.encodeFunctionData("getData", [UPRelay.permKey(state.address)]) }, "latest"] });
         if (x && x.result && DATA.decodeFunctionResult("getData", x.result)[0] === "0x") { await forgetAccount(); say(t("goneElsewhere")); }
-        return;
+        return false;
       }
-      if (r.status !== 200 || !r.body) return;
+      if (r.status !== 200 || !r.body) return false;
       // The account's keys read, and this phone's not among them: revoked from a computer.
       if (Array.isArray(r.body.keys) && !r.body.keys.some((k) => ethers.isAddress(k) && ethers.getAddress(k) === state.address)) {
         state.account = null; await App.store.set("account", null);
-        showPair(); say(t("revoked")); return;
+        showPair(); say(t("revoked")); return false;
       }
-      state.profileName = r.body.name || "";
+      state.profileName = r.body.name || ""; state.profileDesc = typeof r.body.description === "string" ? r.body.description : ""; state.company = r.body.company === true;
       state.projects = Array.isArray(r.body.projects) ? r.body.projects : null;
       await App.store.set("projects", state.projects);
       if (!$("sMain").hidden) renderTiles();
@@ -809,9 +923,11 @@
       state.role = r.body.role === "admin" || r.body.role === "access" ? r.body.role : null;
       state.keys = Array.isArray(r.body.keys) ? r.body.keys.map((k) => ethers.getAddress(k)) : null;
       state.devices = Array.isArray(r.body.devices) ? r.body.devices : null;
-      renderRecovery(); await renderNotice();
+      if (state.devices) for (const d of state.devices) d.address = ethers.getAddress(d.address);
+      renderIdentity(); renderDevices(); renderRecovery(); await renderNotice();
       $("homeName").textContent = state.profileName;
-    } catch (e) { /* the address is enough */ }
+      return !!state.devices;
+    } catch (e) { return false; /* the address is enough */ }
   }
   $("profileBtn").addEventListener("click", () => App.call("openUrl", { url: "https://universaleverything.io/" + state.account.up }));
 

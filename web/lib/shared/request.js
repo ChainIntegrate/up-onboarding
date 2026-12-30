@@ -42,7 +42,8 @@
   // 2026-12-22: the privacy notice: the Chrome Web Store and Google Play as third parties (extension 0.7.1).
   // 2026-12-27: the privacy notice: the identity verified with the identity card, in the app (app 0.1.10); the terms: adults too, not only companies and professionals.
   // 2026-12-28: the privacy notice: how the text to sign and the signed file pass through the app, updates from Google Play (app 0.1.11).
-  const TERMS = "2026-12-29";
+  // 2026-12-30: the privacy notice: a site that is not ChainIntegrate's, opened in the app (app 0.3.0).
+  const TERMS = "2026-12-30";
 
   // One line: no control, zero-width or bidi characters, spaces collapsed, at most `max` characters.
   const BAD = "[\\u0000-\\u0008\\u000b-\\u001f\\u007f-\\u009f\\u200b-\\u200f\\u2028-\\u202e\\u2060-\\u206f\\ufeff]";

@@ -1,4 +1,4 @@
-# Android app (0.2.0, 2026-12-28)
+# Android app (0.3.0)
 
 "ChainIntegrate Account" on the phone: the phone counterpart of the [extension](../extension/), for the client who
 already has an account or, from 0.2.0, creates one on the phone. Separate from UP Wallet for Android. Agreed with the maintainer on 2026-12-14 (BACKLOG item
@@ -211,6 +211,13 @@ Android's "unknown sources" permission for the browser is asked once; the guide 
   creation's message (`signCreate`, the account named in the prompt), saves and reads back a `.json` file, opens one and picks a
   picture with Android's choosers (`saveFile`, `openFile`, `pickImage`: no permission), and opens the signing window for the
   deletion and for a new recovery file's key (`closeAccount`, `addRecovery`: only the home may ask them, never a site). Tests: `test/android-onboarding.js`.
+- The account's own changes (0.3.0), on the "Account" page: every device of the account listed (`/api/profile/read`), the
+  others revoked by an administrator phone; the profile's picture, name and description (administrator) and this
+  phone's name (any phone). Each is asked by the home (`removeDevice`, `setProfile`, `setName`, never by a site), said
+  again and confirmed in the signing window, and sent through the relay; the account is then read again, which settles an
+  answer lost on the way. The profile takes two fingerprints: one for the service to store it (`/api/profile`), one to
+  write it. The home shows the profile's picture; a picture is made smaller until it is under the service's 200 KB. A
+  company's account has no "Delete my account": it says who to write to.
 - The connected sites (0.1.10): on the "Account" page, the projects' sites this phone connected to the account, each
   disconnectable (`engine.js` then gives it no address and refuses its requests until it is connected again).
 - The page `web/telefono/` (2026-12-28): the extension's QR opened with the phone's camera says to use the app, or how
@@ -227,7 +234,7 @@ Android's "unknown sources" permission for the browser is asked once; the guide 
   `PhoneKeyTest` and `Secp256k1Test` (JUnit, against ethers) in `.github/workflows/android.yml`.
 
 Not yet: authorizing a
-new phone from an administrator phone, the account's devices in the app.
+new device from an administrator phone.
 
 ## To decide later
 

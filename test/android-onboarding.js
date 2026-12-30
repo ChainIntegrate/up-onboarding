@@ -22,7 +22,7 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
 (async () => {
   const browser = await chromium.launch();
   // The service: one account, its keys, one invitation.
-  const world = { created: null, keys: [], nonce: new Map(), requests: [], relays: [], createAnswer: null, saved: null, saveAs: null };
+  const world = { created: null, keys: [], nonce: new Map(), requests: [], relays: [], updates: [], company: false, createAnswer: null, saved: null, saveAs: null };
   const lookup = (a) => (world.keys.some((k) => k.address === ethers.getAddress(a)) ? UP : null);
   function answer(p, body) {
     if (p === "/api/create") {
@@ -36,9 +36,17 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
     if (p === "/api/lookup") { const up = lookup(body.address); return up ? [200, { up, network: "lukso" }] : [404, { error: "not_found" }]; }
     if (p === "/api/profile/read") {
       if (!world.keys.length) return [403, { error: "unknown_account" }];
-      if (body.card) return [200, { account: UP, readable: true, name: world.created.profile.name, picture: null }];
+      if (body.card) { const pic = world.created.images.avatar; return [200, { account: UP, readable: true, name: world.created.profile.name, picture: pic ? "ipfs://" + ethers.id(pic.dataUrl).slice(2) : null, pictureData: pic ? pic.dataUrl : null }]; }
       const me = world.keys.find((k) => k.address === ethers.getAddress(body.signer));
-      return [200, { account: UP, name: world.created.profile.name, role: me ? me.role : null, keys: [URD, ...world.keys.map((k) => k.address)], devices: world.keys, projects: ["cartrace"] }];
+      return [200, { account: UP, name: world.unread ? "" : world.created.profile.name, description: world.created.profile.description, company: world.company, role: me ? me.role : null, keys: [URD, ...world.keys.map((k) => k.address)], devices: world.keys, projects: ["cartrace"] }];
+    }
+    if (p === "/api/profile") {
+      const { update, errors } = UPRequest.profileUpdate(body.update);
+      const me = world.keys.find((k) => k.address === ethers.verifyMessage(UPRequest.updateMessage(update), body.signature));
+      if (errors.length || !me || me.role !== "admin" || Math.abs(Date.now() / 1000 - update.at) > 3600) return [400, { error: "bad_request" }];
+      world.updates.push(update);
+      const cid = "b" + ethers.id(JSON.stringify(update)).slice(2);
+      return [200, { value: ethers.concat(["0x00006f357c6a0020", ethers.id(cid), ethers.toUtf8Bytes("ipfs://" + cid)]), url: "ipfs://" + cid }];
     }
     if (p === "/api/relay/nonce") return [200, { account: UP, keyManager: KM, chainId: 42, nonce: String(world.nonce.get(ethers.getAddress(body.signer)) || 0), time: Math.floor(Date.now() / 1000) }];
     if (p === "/api/relay") {
@@ -49,6 +57,8 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
       if (i.op === "addDevice") world.keys.push({ address: i.address, name: i.name, role: i.role });
       if (i.op === "removeDevice") world.keys = world.keys.filter((k) => k.address !== i.address);
       if (i.op === "closeAccount") world.keys = [];
+      if (i.op === "deviceName") world.keys.find((k) => k.address === signer).name = i.name;
+      if (i.op === "profile") { const u = world.updates.at(-1); world.created = { ...world.created, profile: u.profile, images: u.keepPicture ? world.created.images : u.images }; }
       return [200, { tx: "0x" + "cd".repeat(32) }];
     }
     return [404, { error: "not_found" }];
@@ -74,18 +84,18 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
         case "create": phone.key = ethers.Wallet.createRandom(); return ok(phone.key.address);
         case "signCreate": return ok(await phone.key.signMessage("ChainIntegrate account request\n" + a.hash)); // PhoneKey.createMessage
         case "signDigest": return ok(phone.key.signingKey.sign(a.digest).serialized);
-        case "info": return ok({ version: "0.2.0", store: true, model: "Pixel 7" });
+        case "info": return ok({ version: "0.3.0", store: true, model: "Pixel 7" });
         case "health": return ok({ ok: true, network: "lukso", android: null });
         case "get": return ok(phone.store[a.key] ?? null);
         case "set": if (a.value == null) delete phone.store[a.key]; else phone.store[a.key] = a.value; return ok(true);
-        case "pickImage": return ok({ dataUrl: PNG, w: 192, h: 192 });
+        case "pickImage": return ok({ dataUrl: phone.pick || PNG, w: 192, h: 192 });
         case "saveFile": if (world.saveAs === "cancel") return no("cancelled"); world.saved = { name: a.name, text: a.text }; return ok(world.saveAs === "broken" ? a.text.slice(0, 40) : a.text);
         case "openFile": return ok(phone.file || world.saved.text);
         case "openUrl": phone.url = a.url; return ok(true);
         case "rpc": return ok({ result: ethers.AbiCoder.defaultAbiCoder().encode(["bytes"], [world.keys.length ? "0x01" : "0x"]) });
         case "post": { const [status, b] = answer(a.path, JSON.parse(a.body)); if (phone.dropAnswer === a.path) { phone.dropAnswer = null; return no("network"); } return ok({ status, body: JSON.stringify(b) }); }
         // the signing window, in a page of its own
-        case "closeAccount": case "addRecovery": {
+        case "closeAccount": case "addRecovery": case "removeDevice": case "setName": case "setProfile": {
           phone.request = { internal: method, ...a }; phone.signed = null;
           const w = await ctx.newPage(); w.on("pageerror", (e) => errors.push("signer: " + e.message));
           await w.goto(ORIGIN + "/assets/www/signer.html"); phone.window = w;
@@ -215,11 +225,70 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
   check(true, "on another phone: the old file refused, the new one accepted");
   await p.click("#accBack"); await b.at("sMain");
 
+  // ---- the devices, the phone's name and the profile, from the account's page
+  const PC = ethers.Wallet.createRandom(), LOGO = "data:image/png;base64," + fs.readFileSync(path.join(__dirname, "..", "web", "logo.png")).toString("base64");
+  world.keys.push({ address: PC.address, name: "PC <b>vecchio</b>", role: "admin" }, { address: ethers.Wallet.createRandom().address, name: "", role: "access" });
+  await b.open(); p = b.page; await b.at("sMain");
+  await p.waitForFunction((s) => document.querySelector("#homePic").getAttribute("src") === s && !document.querySelector("#homePic").hidden, PNG);
+  check(true, "the home shows the profile's picture"); await b.shot("12-home-foto");
+  await p.click("#tiles .tile:last-child"); await b.at("sAccount"); await p.waitForFunction(() => document.querySelectorAll("#devList .site").length === 4);
+  const rows = await p.$$eval("#devList .site", (x) => x.map((r) => [r.querySelector("b").textContent, r.querySelector("small").textContent, !!r.querySelector("button")]));
+  const row = (n) => rows.find((r) => r[0] === n);
+  check(/questo telefono/.test(row("Telefono Pixel 7")[1]) && !row("Telefono Pixel 7")[2] && !row("File di recupero")[2] && /si gestisce qui sotto/.test(row("File di recupero")[1]) && row("PC <b>vecchio</b>")[2] && row("Senza nome")[1] === "accesso" && row("Senza nome")[2],
+    "every device listed with its role; the others can be revoked, not this phone nor its recovery file");
+  await b.shot("13-dispositivi");
+  const revoke = () => p.click('#devList button[aria-label="Revoca PC <b>vecchio</b>"]');
+  await revoke(); let ow = await windowOf(b)();
+  check(/Revocare questo dispositivo/.test(await ow.textContent("#title")) && /PC <b>vecchio<\/b> \(amministratore\)/.test(await ow.textContent("#what")) && !/unico amministratore/.test(await ow.textContent("#what")), "revoking: the window names the device as the account does");
+  if (process.env.SHOTS) await ow.screenshot({ path: process.env.SHOTS + "/14-revoca.png", fullPage: true });
+  await ow.click("#cancel"); await b.says(/nulla|non è cambiato/); check(!!lookup(PC.address), "cancelled: the device stays");
+  b.dropAnswer = "/api/relay"; await revoke(); ow = await windowOf(b)(); await ow.click("#ok"); await b.says(/non può più usare/);
+  check(!lookup(PC.address) && world.keys.length === 3 && (await p.$$("#devList .site")).length === 3, "revoked, also when the answer is lost on the way: the account read again says so");
+  // the phone's name
+  await p.click("#editBtn"); await b.at("sEdit");
+  check((await p.inputValue("#eName")) === "maria-verdi" && (await p.inputValue("#ePhone")) === "Telefono Pixel 7" && (await p.getAttribute("#ePic", "src")) === PNG, "editing starts from the profile as it is");
+  await b.shot("15-modifica");
+  await p.click("#eSave"); await b.says(/Non hai cambiato nulla/);
+  await p.fill("#ePhone", "  Tablet   di casa "); await p.click("#ePhoneSave"); ow = await windowOf(b)();
+  check(/Nuovo nome: Tablet di casa/.test(await ow.textContent("#what")), "the phone's new name, on one line, said before confirming");
+  await ow.click("#ok"); await b.says(/ora si chiama Tablet di casa/); await b.at("sAccount");
+  check(world.keys.find((k) => k.address === b.key.address).name === "Tablet di casa" && /Tablet di casa/.test(await p.textContent("#devList")), "the phone's name changed, in the list too");
+  // the profile: the name and the description, the picture kept; then the picture
+  await p.click("#editBtn"); await b.at("sEdit");
+  await p.fill("#eName", "Maria"); await p.click("#eSave"); await b.says(/Solo lettere minuscole/);
+  await p.fill("#eName", "maria-neri"); await p.fill("#eDesc", "Ciao <i>a tutti</i>"); await p.click("#eSave"); ow = await windowOf(b)();
+  check(/Nome: maria-neri/.test(await ow.textContent("#what")) && /<i>a tutti<\/i>/.test(await ow.textContent("#what")) && /resta quella di adesso/.test(await ow.textContent("#what")) && await ow.isHidden("#newPic"), "the new profile described in the window, as text");
+  const pr0 = b.prompts.length, up0 = world.updates.length;
+  await ow.click("#ok"); await b.says(/Profilo aggiornato/); await b.at("sAccount");
+  check(b.prompts.length === pr0 + 2 && /1 di 2/.test(b.prompts[pr0][1].text) && /2 di 2/.test(b.prompts[pr0 + 1][1].text) && world.updates.at(-1).keepPicture === true && world.relays.at(-1)[1].op === "profile" && /maria-neri/.test(await p.textContent("#accName")),
+    "the profile stored by the service, then written on the account: two fingerprints, the picture kept");
+  b.pick = LOGO; await p.click("#editBtn"); await b.at("sEdit"); await p.click("#ePicBtn"); await p.waitForSelector("#ePicKeep:not([hidden])");
+  await p.click("#eSave"); ow = await windowOf(b)(); await ow.waitForSelector("#newPic:not([hidden])");
+  check((await ow.getAttribute("#newPic", "src")) === LOGO, "a new picture shown before confirming");
+  if (process.env.SHOTS) await ow.screenshot({ path: process.env.SHOTS + "/16-profilo.png", fullPage: true });
+  // the second fingerprint cancelled, then given: the profile is not stored twice
+  const up1 = world.updates.length;
+  await ow.evaluate(() => { const c = App.call; let n = 0; App.call = (m, a) => (m === "signDigest" && ++n === 2 ? Promise.reject(Object.assign(new Error("cancelled"), { code: "cancelled" })) : c(m, a)); });
+  await ow.click("#ok"); await ow.waitForFunction(() => /annullata/.test(document.querySelector("#msg").textContent)); await ow.click("#ok");
+  await b.says(/Profilo aggiornato/); await p.waitForFunction((s) => document.querySelector("#homePic").getAttribute("src") === s, LOGO);
+  check(world.updates.length === up1 + 1 && up1 === up0 + 1 && world.created.images.avatar.dataUrl === LOGO && !b.store.profileEdit, "the picture changed, on the home too; stored once even with a fingerprint cancelled in between");
+  // the profile not readable: no edit that would write over it
+  world.unread = true; await p.click("#editBtn"); await b.says(/non si può leggere/); check(await p.isVisible("#sAccount"), "a profile that cannot be read is not edited"); world.unread = false;
+  // an access phone: its own name only, no revoking; a company's account: no deletion from here
+  const mine = world.keys.find((k) => k.address === b.key.address);
+  mine.role = "access"; await b.open(); p = b.page; await b.at("sMain"); await p.waitForFunction(() => /maria-neri/.test(document.querySelector("#homeName").textContent)); await p.click("#tiles .tile:last-child"); await b.at("sAccount");
+  check((await p.$$("#devList button")).length === 0 && (await p.$$("#devList .site")).length === 3 && /Cambia il nome/.test(await p.textContent("#editBtn")) && await p.isHidden("#closeCompany"), "an access phone sees the devices and revokes none");
+  await p.click("#editBtn"); await b.at("sEdit"); check(await p.isHidden("#eProfileBox") && await p.isVisible("#ePhoneSave"), "… and changes only its own name");
+  mine.role = "admin"; world.company = true; await b.open(); p = b.page; await b.at("sMain"); await p.waitForFunction(() => /maria-neri/.test(document.querySelector("#homeName").textContent)); await p.click("#tiles .tile:last-child"); await b.at("sAccount");
+  check(await p.isHidden("#closeBtn") && /account di un'azienda/.test(await p.textContent("#closeCompany")) && await p.isVisible("#closeCompany"), "a company's account: not deleted from the phone, who to write to");
+  await b.shot("17-azienda");
+  world.company = false; world.keys = world.keys.filter((k) => k.name); await b.open(); p = b.page; await b.at("sMain"); await p.waitForFunction(() => /maria-neri/.test(document.querySelector("#homeName").textContent));
+
   // ---- the account deleted
   await p.click("#tiles .tile:last-child"); await b.at("sAccount"); await p.waitForSelector("#closeBtn:not([hidden])");
   await p.click("#closeBtn"); await b.at("sClose");
   check(await p.isDisabled("#closeGo"), "deleting asks for the account's name");
-  await p.fill("#closeName", "Maria-Verdi"); await b.shot("10-elimina");
+  await p.fill("#closeName", "Maria-Neri"); await b.shot("10-elimina");
   const windowUp = windowOf(b);
   await p.click("#closeGo"); let w = await windowUp();
   check(/Eliminare il tuo account/.test(await w.textContent("#title")) && /nemmeno ChainIntegrate/.test(await w.textContent("#what")), "the signing window says what the deletion does");

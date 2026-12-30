@@ -2,8 +2,8 @@
 // described again from the catalog (shared/catalog.js) with the extension's words, checked on the network (the
 // registry made by the project, the car is yours, the 10-car limit, a project's administrator-only requests read from
 // the account), and only after "Confirm" and the fingerprint, face or PIN signed by the phone's key (native code,
-// "signDigest": the key never reaches this page). The account's deletion and a new recovery file's key are confirmed
-// here too, asked by the home only. An operation goes through ChainIntegrate's relay, the service paying.
+// "signDigest": the key never reaches this page). The account's own changes are confirmed here too, asked by the home
+// only: its deletion, a new recovery file's key, a device revoked, this phone's name, the profile. An operation goes through ChainIntegrate's relay, the service paying.
 // This page has no network of its own: the service and the readings through the native side (Bridge).
 "use strict";
 (function () {
@@ -35,6 +35,15 @@
       renewTitle: "Collegare il nuovo file di recupero?", fileName: "File di recupero", renewPrompt: "Collega il nuovo file di recupero al tuo account.", renewed: "✅ File collegato.",
       renewLines: ["Con il file che hai appena salvato e la sua password si potrà rientrare nel tuo account da un telefono nuovo, con tutti i permessi.", "Conferma solo se il file lo hai appena salvato tu, da questa app."],
       closingTitle: "Sto eliminando il tuo account…", closed: "✅ Account eliminato.",
+      own_done: "✅ Fatto.", noName: "Senza nome", roleAdmin: "amministratore", roleAccess: "accesso",
+      removeDevice_title: "Revocare questo dispositivo?", removeDevice_ok: "Revoca", removeDevice_prompt: "Revoca {n} dal tuo account.",
+      removeDevice_line: "Dispositivo: {n} ({r})", removeDevice_line2: "Non potrà più usare il tuo account. Per usarlo di nuovo dovrai autorizzarlo da capo.",
+      removeDevice_last: "Dopo, l'unico amministratore del tuo account sarà questo telefono: se lo perdi, nessuno può restituirti l'account.",
+      setName_title: "Cambiare il nome di questo telefono?", setName_prompt: "Il nuovo nome di questo telefono è {n}.", setName_line: "Nuovo nome: {n}", publicLine: "È pubblico: chiunque può vederlo.",
+      setProfile_title: "Aggiornare il tuo profilo?", setProfile_name: "Nome: {n}", setProfile_desc: "Descrizione: {n}", setProfile_noDesc: "Nessuna descrizione",
+      setProfile_pic: "Nuova immagine:", setProfile_keep: "L'immagine resta quella di adesso.", setProfile_two: "Ti chiediamo l'impronta due volte: per preparare il profilo e per registrarlo.",
+      setProfile_prompt1: "1 di 2: prepara il nuovo profilo.", setProfile_prompt2: "2 di 2: registra il nuovo profilo.",
+      gone: "❌ Questo dispositivo non è più nel tuo account.", err_rate_limited: "troppe richieste, riprova tra un minuto", err_unavailable: "il servizio non è disponibile, riprova tra qualche minuto", err_bad_request: "alcuni dati non vanno bene",
       err_not_allowed: "la richiesta è stata rifiutata",
       cancelled: "Conferma annullata.", failed: "❌ Non è andata a buon fine: {e}",
       err_network: "ChainIntegrate non è raggiungibile.", err_refused: "l'operazione è stata rifiutata", err_daily_limit: "troppe operazioni oggi, riprova domani",
@@ -65,6 +74,15 @@
       renewTitle: "Link the new recovery file?", fileName: "Recovery file", renewPrompt: "Link the new recovery file to your account.", renewed: "✅ File linked.",
       renewLines: ["With the file you just saved and its password one can get back into your account from a new phone, with every permission.", "Confirm only if you have just saved the file yourself, from this app."],
       closingTitle: "Deleting your account…", closed: "✅ Account deleted.",
+      own_done: "✅ Done.", noName: "No name", roleAdmin: "administrator", roleAccess: "access",
+      removeDevice_title: "Revoke this device?", removeDevice_ok: "Revoke", removeDevice_prompt: "Revoke {n} from your account.",
+      removeDevice_line: "Device: {n} ({r})", removeDevice_line2: "It will no longer be able to use your account. To use it again you will have to authorize it from the start.",
+      removeDevice_last: "Afterwards this phone will be your account's only administrator: if you lose it, nobody can give you the account back.",
+      setName_title: "Change this phone's name?", setName_prompt: "This phone's new name is {n}.", setName_line: "New name: {n}", publicLine: "It is public: anyone can see it.",
+      setProfile_title: "Update your profile?", setProfile_name: "Name: {n}", setProfile_desc: "Description: {n}", setProfile_noDesc: "No description",
+      setProfile_pic: "New picture:", setProfile_keep: "The picture stays as it is.", setProfile_two: "We ask for your fingerprint twice: to prepare the profile and to record it.",
+      setProfile_prompt1: "1 of 2: prepare the new profile.", setProfile_prompt2: "2 of 2: record the new profile.",
+      gone: "❌ This device is no longer on your account.", err_rate_limited: "too many requests, try again in a minute", err_unavailable: "the service is not available, try again in a few minutes", err_bad_request: "some details are not right",
       err_not_allowed: "the request was refused",
       cancelled: "Confirmation cancelled.", failed: "❌ It did not work: {e}",
       err_network: "ChainIntegrate cannot be reached.", err_refused: "the operation was refused", err_daily_limit: "too many operations today, try again tomorrow",
@@ -110,6 +128,61 @@
     if (p.role !== "admin" || !Array.isArray(p.keys)) throw Object.assign(new Error(t("err_not_allowed")), { shown: true });
     return UPRelay.addDevice({ length: p.keys.length, address: req.address, role: "admin", name: t("fileName"), chainId: req.chainId });
   }
+
+  // The account's other changes asked by the home (MainActivity). Each: `read` what it needs, or a refusal's text;
+  // `lines` what it says; `send` the change, after "Confirm".
+  let own = null, about = null;
+  const refusedNow = () => Object.assign(new Error(t("err_not_allowed")), { shown: true });
+  const readAccount = async () => {
+    const p = await service("/api/profile/read", { account: req.account, signer: phone });
+    if (!Array.isArray(p.keys) || !Array.isArray(p.devices)) throw Object.assign(new Error(t("err_unavailable")), { shown: true });
+    return p;
+  };
+  const promptOf = (text) => ({ title: t(req.internal + "_title"), text });
+  const OWN = {
+    // A device revoked: named as the account names it now, not as the home does.
+    removeDevice: {
+      async read() {
+        const p = await readAccount(), d = p.devices.find((x) => ethers.getAddress(x.address) === ethers.getAddress(req.address));
+        if (p.role !== "admin" || ethers.getAddress(req.address) === phone) return t("notAllowed", { r: "device" });
+        if (!d) return t("gone");
+        about = { name: d.name, role: d.role, last: p.devices.filter((x) => x.role === "admin" && x !== d).length === 1 };
+      },
+      lines: () => [[t("removeDevice_line", { n: about.name || t("noName"), r: t(about.role === "admin" ? "roleAdmin" : "roleAccess") }), true], [t("removeDevice_line2")], ...(about.last ? [[t("removeDevice_last"), true]] : [])],
+      async send() {
+        const p = await readAccount();
+        if (p.role !== "admin") throw refusedNow();
+        return relaySend(UPRelay.removeDevice({ list: p.keys, address: req.address }), promptOf(t("removeDevice_prompt", { n: about.name || t("noName") })));
+      },
+    },
+    setName: {
+      async read() { if (!req.name || UPRequest.oneLine(req.name, 64) !== req.name) return t("notAllowed", { r: "name" }); },
+      lines: () => [[t("setName_line", { n: req.name })], [t("publicLine")]],
+      send: () => relaySend(UPRelay.setName(phone, req.name), promptOf(t("setName_prompt", { n: req.name }))),
+    },
+    // The profile: the service stores it (asked by this phone's key), then the key writes its value on the account.
+    setProfile: {
+      async read() {
+        const e = await App.store.get("profileEdit");
+        const r = UPRequest.profileUpdate({ account: req.account, profile: { name: e && e.name, description: e && e.description, tags: [], links: [] }, images: { avatar: (e && e.picture) || null, cover: null }, keepPicture: !(e && e.picture) });
+        if (!e || r.errors.length) return t("notAllowed", { r: "profile" });
+        about = { ...r.update.profile, picture: r.update.images.avatar };
+      },
+      lines: () => [[t("setProfile_name", { n: about.name })], [about.description ? t("setProfile_desc", { n: about.description }) : t("setProfile_noDesc")], [t("publicLine")], [t("setProfile_two")], [t(about.picture ? "setProfile_pic" : "setProfile_keep")]],
+      async send() {
+        // Stored already, and only the second fingerprint missing: not stored again.
+        if (!about.value) {
+          const n = await service("/api/relay/nonce", { account: req.account, signer: phone });
+          const { update } = UPRequest.profileUpdate({ account: req.account, profile: { name: about.name, description: about.description, tags: [], links: [] }, images: { avatar: about.picture, cover: null }, keepPicture: !about.picture,
+            at: Number.isInteger(n.time) && n.time > 0 ? n.time : Math.floor(Date.now() / 1000) });
+          const signature = await App.call("signDigest", { digest: ethers.hashMessage(UPRequest.updateMessage(update)), ...promptOf(t("setProfile_prompt1")) });
+          $("writing").hidden = false;
+          try { about.value = (await service("/api/profile", { update, signature })).value; } finally { $("writing").hidden = true; }
+        }
+        return relaySend(UPRelay.setProfile(about.value), promptOf(t("setProfile_prompt2")));
+      },
+    },
+  };
 
   // What the request is, from the catalog: { title, lines, kind, digest, needs, call }.
   function describe(current) {
@@ -163,6 +236,16 @@
       for (const l of I18N[LANG].renewLines) $("what").appendChild(Object.assign(document.createElement("li"), { textContent: l }));
       return;
     }
+    if (req.internal) {
+      if (!own || !said) return;
+      $("site").textContent = t("closeSite"); $("title").textContent = t(req.internal + "_title"); $("note").textContent = "";
+      if (I18N[LANG][req.internal + "_ok"]) $("ok").textContent = t(req.internal + "_ok");
+      $("writingTitle").textContent = t("writingTitle"); $("writingText").textContent = t("writingText");
+      $("what").textContent = "";
+      for (const [l, sensitive] of own.lines()) $("what").appendChild(Object.assign(document.createElement("li"), { textContent: l, className: sensitive ? "sensitive" : "" }));
+      $("newPic").hidden = !(about && about.picture); if (about && about.picture) $("newPic").src = about.picture.dataUrl;
+      return;
+    }
     $("site").textContent = `${t("site")} ${new URL(req.origin).host}`;
     $("writingTitle").textContent = t("writingTitle"); $("writingText").textContent = t("writingText");
     if (!said || !said.ok) return;
@@ -214,14 +297,15 @@
         }
       }
       // The fingerprint prompt says what is confirmed (the request's first line).
-      const prompt = closing() ? { title: t("closeTitle"), text: t("closePrompt") } : renewing() ? { title: t("renewTitle"), text: t("renewPrompt") } : { title: t("promptTitle"), text: `${said.projectName}: ${said.lines[0] ? said.lines[0][LANG] : said.title[LANG]}` };
+      const prompt = own ? null : closing() ? { title: t("closeTitle"), text: t("closePrompt") } : renewing() ? { title: t("renewTitle"), text: t("renewPrompt") } : { title: t("promptTitle"), text: `${said.projectName}: ${said.lines[0] ? said.lines[0][LANG] : said.title[LANG]}` };
       let result;
-      if (closing()) { say(t("checking"), "dim"); result = (await relaySend(await closePayload(), prompt)).tx; }
+      if (own) { say(t("checking"), "dim"); result = (await own.send()).tx; }
+      else if (closing()) { say(t("checking"), "dim"); result = (await relaySend(await closePayload(), prompt)).tx; }
       else if (renewing()) { say(t("checking"), "dim"); result = (await relaySend(await recoveryPayload(), prompt)).tx; }
       else if (said.kind === "call") { say(t("sending"), "dim"); result = (await relaySend(UPRelay.projectCall(said.call.to, said.call.data), prompt)).tx; }
       else result = await App.call("signDigest", { digest: said.digest, ...prompt });
       await answer({ result });
-      say(t(closing() ? "closed" : renewing() ? "renewed" : "done"), "ok");
+      say(t(own ? "own_done" : closing() ? "closed" : renewing() ? "renewed" : "done"), "ok");
       setTimeout(close, 900);
     } catch (e) {
       if (e && e.code === "cancelled") { say(t("cancelled")); $("ok").disabled = false; }
@@ -268,6 +352,17 @@
       if (req.lang === "it" || req.lang === "en") LANG = req.lang;
       if (!ethers.isAddress(req.address)) return refuse(t("notAllowed", { r: "address" }), "address");
       said = { ok: true }; render(); $("ok").hidden = false;
+      return;
+    }
+    if (req.internal) {
+      if (req.lang === "it" || req.lang === "en") LANG = req.lang;
+      if (!Object.prototype.hasOwnProperty.call(OWN, req.internal)) return refuse(t("notAllowed", { r: "request" }), "request");
+      let no;
+      try { no = await OWN[req.internal].read(); } catch (e) { no = t("failed", { e: e && e.shown ? e.message : t("err_network") }); }
+      if (no) return refuse(no, "refused");
+      own = OWN[req.internal]; said = { ok: true }; render();
+      if (req.internal === "removeDevice") $("ok").classList.add("danger");
+      $("ok").hidden = false;
       return;
     }
     said = describe();
