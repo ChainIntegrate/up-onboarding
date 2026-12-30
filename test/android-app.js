@@ -174,7 +174,7 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
   await page.reload(); await visible("sMain");
   await page.waitForFunction(() => document.querySelectorAll("#tiles .tile").length === 3);
   await page.click("#tiles .tile:nth-child(2)");
-  check(!HOME.some((p) => p.id === "birra20venti") && native.site.url === "https://area.birra20ventifidelity.it/" && native.site.name === "La mia Birra20Venti", "La mia Birra20Venti: only on the home of an account it was given to; it opens its own site");
+  check(!HOME.some((p) => p.id === "birra20venti") && native.site.url === "https://area.birra20ventifidelity.it/" && native.site.name === "La mia Birra20Venti" && (await page.getAttribute("#tiles .tile:nth-child(2) img", "src")) === "projects/birra20venti.png" && fs.existsSync(path.join(WWW, "projects/birra20venti.png")), "La mia Birra20Venti: only on the home of an account it was given to; it opens its own site");
   service.projects = null;
   await page.reload(); await visible("sMain");
   await page.waitForFunction((n) => document.querySelectorAll("#tiles .tile").length === n, HOME.length + 1);

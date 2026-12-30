@@ -705,7 +705,7 @@
 
   // ---- the home: an icon per project of the catalog (its site opens in the app, SiteActivity), and the account.
   // A project's icon is its logo from its own repository (projects/), else its initial on a colour of its own.
-  const ICONS = { traceability: "projects/traceability.png", "supplier-trust": "projects/supplier-trust.png", "gas-cylinders": "projects/gas-cylinders.svg", cartrace: "projects/cartrace.svg" };
+  const ICONS = { traceability: "projects/traceability.png", "supplier-trust": "projects/supplier-trust.png", "gas-cylinders": "projects/gas-cylinders.svg", cartrace: "projects/cartrace.svg", birra20venti: "projects/birra20venti.png" };
   // The page a project's icon opens, when it is not the site's root: CarTrace's app for private owners (its root is the
   // operator's page, ChainIntegrate's only).
   const START = { cartrace: "/app/" };
