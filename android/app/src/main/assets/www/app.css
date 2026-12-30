@@ -18,6 +18,8 @@ button:disabled { opacity: .5; }
 details { margin-top: 18px; }
 summary { cursor: pointer; color: var(--brand); }
 .msg { margin-top: 16px; }
+/* What just happened, seen from any point of a long page. */
+.msg:not(:empty) { position: sticky; bottom: 0; padding: 10px 0; background: var(--bg); }
 .panel { margin: 18px 0; padding: 14px 16px 16px; background: var(--panel); border-radius: 14px; }
 .panel h2 { font-size: 1.1em; margin: 0 0 6px; }
 .panel p { margin: 6px 0; }
@@ -69,6 +71,10 @@ input[type="text"], input[type="password"], textarea { display: block; width: 10
 label.check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; }
 label.check input { width: 22px; height: 22px; flex: none; margin: 1px 0 0; }
 .pic { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.homehead { display: flex; align-items: center; gap: 12px; margin: 8px 0 12px; }
+.homehead h1 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.homehead img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; flex: none; }
+.newpic { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; display: block; }
 .pic img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; }
 .warnbox { padding: 10px 12px; border-left: 4px solid var(--err); background: var(--panel); border-radius: 6px; }
 button.danger { background: var(--err); color: #fff; }

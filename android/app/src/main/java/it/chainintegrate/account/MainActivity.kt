@@ -39,6 +39,9 @@ import java.net.URL
  *                          address) to authorize → its answer
  *   closeAccount { account, chainId, network }   the signing window (SignerActivity) with the account's deletion →
  *                          its answer
+ *   removeDevice { account, address, … }, setName { account, name, … }, setProfile { account, … }   the same window
+ *                          with a device to revoke, this phone's new name, the profile's change (kept by the page in the
+ *                          store, "profileEdit": a picture is too large for an Intent)
  *   scan                   a QR's text, by Google's code scanner (no camera permission for the app)
  *   health                 the service's /api/health (the latest released APK, for the update notice)
  *   openSite { name, url, origins }   a project's site in the app (SiteActivity)
@@ -84,17 +87,29 @@ class MainActivity : AppCompatActivity() {
         return out.toString("UTF-8")
     }
 
-    // At most 512 pixels, turned as the photo says; PNG when it may have transparent parts (a logo), else JPEG.
+    // At most 512 pixels, turned as the photo says, and smaller until it is under the 200 KB the service shows (its
+    // CARD_MAX); PNG when it has transparent pixels (a logo), else JPEG.
     private fun smallPicture(uri: Uri): JSONObject {
         val bmp = ImageDecoder.decodeBitmap(ImageDecoder.createSource(contentResolver, uri)) { d, info, _ ->
             val k = minOf(1.0, 512.0 / maxOf(info.size.width, info.size.height))
             d.setTargetSize(maxOf(1, (info.size.width * k).toInt()), maxOf(1, (info.size.height * k).toInt()))
             d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         }
-        val out = java.io.ByteArrayOutputStream()
-        val png = bmp.hasAlpha()
-        bmp.compress(if (png) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, 88, out)
-        return JSONObject().put("dataUrl", "data:image/${if (png) "png" else "jpeg"};base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)).put("w", bmp.width).put("h", bmp.height)
+        val png = transparent(bmp)
+        var pic = bmp
+        while (true) {
+            val out = java.io.ByteArrayOutputStream()
+            pic.compress(if (png) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, 88, out)
+            if (out.size() <= MAX_PICTURE || maxOf(pic.width, pic.height) < 64)
+                return JSONObject().put("dataUrl", "data:image/${if (png) "png" else "jpeg"};base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)).put("w", pic.width).put("h", pic.height)
+            pic = Bitmap.createScaledBitmap(pic, maxOf(1, (pic.width * 0.85).toInt()), maxOf(1, (pic.height * 0.85).toInt()), true)
+        }
+    }
+    private fun transparent(b: Bitmap): Boolean {
+        if (!b.hasAlpha()) return false
+        val px = IntArray(b.width * b.height)
+        b.getPixels(px, 0, b.width, 0, 0, b.width, b.height)
+        return px.any { it ushr 24 != 255 }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -160,17 +175,17 @@ class MainActivity : AppCompatActivity() {
             }
             "openFile" -> launch(proxy, id) { opener.launch(arrayOf("*/*")) }
             "pickImage" -> launch(proxy, id) { pictures.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-            "closeAccount", "addRecovery" -> {
+            "closeAccount", "addRecovery", "removeDevice", "setName", "setProfile" -> {
                 val account = args.optString("account"); val address = args.optString("address")
-                if (!PhoneKey.isAddress(account) || (method == "addRecovery" && !PhoneKey.isAddress(address))) { bridge.answer(proxy, id, null, "bad_request"); return }
+                if (!PhoneKey.isAddress(account) || ((method == "addRecovery" || method == "removeDevice") && !PhoneKey.isAddress(address))) { bridge.answer(proxy, id, null, "bad_request"); return }
                 // "internal" is written only here: the sites' requests (SiteActivity) never carry it.
-                val request = JSONObject().put("internal", method).put("account", account).put("address", address).put("chainId", args.optInt("chainId")).put("network", args.optString("network")).put("lang", args.optString("lang"))
+                val request = JSONObject().put("internal", method).put("account", account).put("address", address).put("name", args.optString("name").take(64)).put("chainId", args.optInt("chainId")).put("network", args.optString("network")).put("lang", args.optString("lang"))
                 launch(proxy, id) { signer.launch(Intent(this, SignerActivity::class.java).putExtra("request", request.toString())) }
             }
             "scan" -> scan(proxy, id)
             "health" -> bridge.io.execute { health(proxy, id) }
             "openSite" -> {
-                // The catalog's sites only (the home page lists them from shared/catalog.js): https, ChainIntegrate's.
+                // The catalog's sites only (the home page lists them from shared/catalog.js): https, ChainIntegrate's and SITE's others.
                 val url = args.optString("url")
                 val origins = args.optJSONArray("origins")
                 val list = (0 until (origins?.length() ?: 0)).map { i -> origins!!.optString(i) }.filter { o -> SITE.matches(o) }
@@ -208,7 +223,9 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val MAX_FILE = 65536
+        private const val MAX_PICTURE = 200 * 1024
         private val FILE_NAME = Regex("^[\\w.-]{1,120}\\.json$")
-        private val SITE = Regex("^https://[a-z0-9.-]+\\.chainintegrate\\.it$")
+        // ChainIntegrate's sites, and the exact host of each other site in the catalog.
+        private val SITE = Regex("^https://([a-z0-9.-]+\\.chainintegrate\\.it|area\\.birra20ventifidelity\\.it)$")
     }
 }

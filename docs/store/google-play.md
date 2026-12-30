@@ -18,6 +18,21 @@ contano solo dopo aver aderito dal link `https://play.google.com/apps/testing/it
 tester"); il link della pagina dell'app serve solo a installarla. GasTrace (`it.chainintegrate.gascylinders`) ha il
 suo test chiuso e i suoi tester.
 
+### Novità della 0.3.0 (da incollare in "Note sulla release")
+
+```
+<it-IT>
+- Nella pagina Account vedi tutti i dispositivi autorizzati e puoi revocare quelli persi.
+- Cambi immagine, nome e descrizione del profilo, e il nome del telefono, direttamente dall'app.
+- L'immagine del profilo compare nella schermata iniziale.
+</it-IT>
+<en-US>
+- The Account page lists every authorized device, and you can revoke the lost ones.
+- Change the profile's picture, name and description, and the phone's name, in the app.
+- The profile's picture is on the home screen.
+</en-US>
+```
+
 ### Novità della 0.2.0 (da incollare in "Note sulla release")
 
 Prima di caricarla: il server aggiornato (la pagina `/elimina-account/`, l'informativa, il servizio) e le dichiarazioni

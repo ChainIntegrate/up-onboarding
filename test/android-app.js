@@ -131,9 +131,13 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
   const tiles = await page.$$eval("#tiles .tile", (b) => b.map((x) => ({ name: x.querySelector("span").textContent, img: x.querySelector("img") ? x.querySelector("img").getAttribute("src") : null })));
   check(tiles.length === HOME.length + 1 && HOME.every((p, i) => tiles[i].name === p.name && tiles[i].img && fs.existsSync(path.join(WWW, tiles[i].img))) && tiles.at(-1).name === "Account",
     "the home has an icon per project of the catalog (its logo), then the account: " + tiles.map((x) => x.name).join(", "));
+  // The native side's own filter (MainActivity's SITE), read from its source: every site of the catalog passes, no other.
+  const SITE = new RegExp(fs.readFileSync(path.join(__dirname, "../android/app/src/main/java/it/chainintegrate/account/MainActivity.kt"), "utf8").match(/SITE = Regex\("(.*)"\)/)[1].replace(/\\\\/g, "\\"));
+  check(UPCatalog.PROJECTS.every((p) => p.sites.every((h) => SITE.test("https://" + h))) && !["https://www.birra20ventifidelity.it", "https://birra20ventifidelity.it", "https://area.birra20ventifidelity.it.evil.example", "https://xarea.birra20ventifidelity.it"].some((o) => SITE.test(o)),
+    "the native side opens the catalog's sites only (the brewery's exact host, not its other pages)");
   const car = HOME.findIndex((p) => p.id === "cartrace");
   await page.click(`#tiles .tile:nth-child(${car + 1})`);
-  check(native.site && native.site.url === "https://cartrace.chainintegrate.it/app/" && native.site.origins.includes("https://gastrace.chainintegrate.it") && native.site.origins.every((o) => /^https:\/\/[a-z.-]+\.chainintegrate\.it$/.test(o)),
+  check(native.site && native.site.url === "https://cartrace.chainintegrate.it/app/" && native.site.origins.includes("https://gastrace.chainintegrate.it") && native.site.origins.every((o) => SITE.test(o)),
     "an icon opens its site in the app, with the catalog's sites");
   await page.click("#tiles .tile:last-child"); await visible("sAccount");
   await page.waitForSelector("#accCard img", { timeout: 10000 });
@@ -166,6 +170,11 @@ const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); 
   await page.waitForFunction(() => document.querySelectorAll("#tiles .tile").length === 2);
   check((await page.$$eval("#tiles .tile span", (x) => x.map((e) => e.textContent))).join() === "CarTrace,Account" && JSON.parse(native.store.projects).join() === "cartrace",
     "the home shows only the projects assigned to the account (CarTrace), and keeps them for the sites' engine");
+  service.projects = ["cartrace", "birra20venti"];
+  await page.reload(); await visible("sMain");
+  await page.waitForFunction(() => document.querySelectorAll("#tiles .tile").length === 3);
+  await page.click("#tiles .tile:nth-child(2)");
+  check(!HOME.some((p) => p.id === "birra20venti") && native.site.url === "https://area.birra20ventifidelity.it/" && native.site.name === "La mia Birra20Venti" && (await page.getAttribute("#tiles .tile:nth-child(2) img", "src")) === "projects/birra20venti.png" && fs.existsSync(path.join(WWW, "projects/birra20venti.png")), "La mia Birra20Venti: only on the home of an account it was given to; it opens its own site");
   service.projects = null;
   await page.reload(); await visible("sMain");
   await page.waitForFunction((n) => document.querySelectorAll("#tiles .tile").length === n, HOME.length + 1);

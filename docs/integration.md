@@ -51,6 +51,12 @@ UP CIE Link is given to an account **by name only** (`optIn`: an account that ha
 `UPCatalog.mayUse`), because it is for people, not companies. The app shows it on the "Account" page, not among the
 projects. The two texts are rebuilt from their fields and must match exactly; another version is refused.
 
+**La mia Birra20Venti** (`area.birra20ventifidelity.it`, app 0.3.0, in the Android app only and by name only) is the
+reserved area of a brewery, on the brewery's own domain: it only signs in, "Sign in to La mia Birra20Venti."
+(EIP-4361, as CarTrace's: domain and URI its own host, at most 7 days). A site outside `chainintegrate.it` is allowed
+by its exact host in the app's native code (`MainActivity.kt`, `SITE`) as well as in the catalog; the extension's
+content scripts do not run there.
+
 ChainIntegrate's own administration (Supplier Trust `setTierLimits`, `addMembershipContract`,
 `removeMembershipContract`, `setData`, `setDataForTokenId`; TraceabilityRegistry `setSector`,
 `setMembershipCorporate`, `setRegistryAdmin`; CarTrace's factory `createRegistry`, `setActiveUntil`,

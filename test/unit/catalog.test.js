@@ -123,6 +123,20 @@ const typedOf = (primaryType, message, extra = {}) => ({ domain: { name: "GasCyl
   message: { ...message, validFrom: message.validFrom ?? Math.floor(Date.now() / 1000) - 60 }, ...extra });
 const phone = ethers.Wallet.createRandom().address;
 
+test("La mia Birra20Venti: the brewery's exact host, by name and on the phone only, its sign-in and nothing else", () => {
+  const B = "https://area.birra20ventifidelity.it", p = C.projectForOrigin(B);
+  assert.strictEqual(p.id, "birra20venti"); assert.strictEqual(p.phoneOnly, true);
+  assert.strictEqual(C.mayUse(p, null), false); assert.strictEqual(C.mayUse(p, ["birra20venti"]), true);
+  for (const o of ["https://www.birra20ventifidelity.it", "https://birra20ventifidelity.it", "http://area.birra20ventifidelity.it"]) assert.strictEqual(C.projectForOrigin(o), null);
+  const text = (statement, host = "area.birra20ventifidelity.it") => `${host} wants you to sign in with your Ethereum account:\n${account}\n\n${statement}\n\nURI: https://${host}\nVersion: 1\nChain ID: 42\nNonce: ${"ab".repeat(12)}\nIssued At: ${new Date().toISOString()}`;
+  const ctx = { origin: B, account, chainId: 42 };
+  const r = C.message(p, text("Sign in to La mia Birra20Venti."), ctx);
+  assert.strictEqual(r.ok, true, r.error); assert.match(r.lines[0].it, /accedere a La mia Birra20Venti/);
+  assert.strictEqual(C.message(p, text("Sign in to CarTrace."), ctx).ok, false);
+  assert.strictEqual(C.message(p, text("Sign in to La mia Birra20Venti.", "www.birra20ventifidelity.it"), ctx).ok, false);
+  assert.strictEqual(C.call({ chainId: 42, to: phone, data: "0x12345678", value: 0n, account }, p).ok, false);
+});
+
 test("GasTrace: its site, and the owner's requests described, with the registry checked on its factory", () => {
   const p = C.projectForOrigin(GT);
   assert.strictEqual(p.id, "gas-cylinders");
