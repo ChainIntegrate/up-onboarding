@@ -27,7 +27,6 @@ closed in 0.6.0 or decided by the maintainer, as [BACKLOG.md](BACKLOG.md) lists,
 | The privacy notice (extension and account service) | https://account.chainintegrate.it/privacy.html |
 | The terms of service, accepted in the extension before the creation | https://account.chainintegrate.it/termini.html |
 | The invitations page (ChainIntegrate only): invitation codes and the message to send the client | https://account.chainintegrate.it/invites.html |
-| The operator's page (ChainIntegrate only) | https://account.chainintegrate.it/operator.html |
 | The extension on the Chrome Web Store (what "Install" opens) | https://chromewebstore.google.com/detail/djmmccacningahefoaepjgefdojohmbj |
 | The Android app on Google Play (testers only, while in test: join with `https://play.google.com/apps/testing/it.chainintegrate.account`) | https://play.google.com/store/apps/details?id=it.chainintegrate.account |
 | The demo account's page for Google's reviewers | https://account.chainintegrate.it/demo.html |
@@ -42,9 +41,9 @@ closed in 0.6.0 or decided by the maintainer, as [BACKLOG.md](BACKLOG.md) lists,
 | **Browser extension** "ChainIntegrate Account" | The client's access on a computer: its own key, protected by the computer's lock or a password, with a required backup copy; the account's creation with an invitation code; changes to the profile; the account's computers (add, authorize, revoke); the access to the projects' pages, each request confirmed in its own window | [`extension/`](extension/) |
 | **Account service** | Creates the accounts (invitation codes, daily and per-address limits) and sends the operations a key of the account signs (LSP25 relay), paying the gas with its own wallet; reads the network for the extension from ChainIntegrate's node; e-mail alerts, nightly backup | [`tools/creator/`](tools/creator/) |
 | **The projects' catalog** | What each project's pages may ask of an account and how to say it in plain words: read by the extension (to describe and allow) and by the service (to relay), one file | [`shared/catalog.js`](shared/catalog.js), [`docs/integration.md`](docs/integration.md) |
-| **Web pages** | `index.html`, for the client: the three steps, the extension on the Chrome Web Store, the invitation code from the link. `demo.html`, the demo account for Google's reviewers. `guida.html`, the guide. `invites.html` and `operator.html`, for ChainIntegrate only: invitations, and an account created by hand. `privacy.html`, `termini.html` | [`web/`](web/) |
-| **Shared code** | The request and its signature, the key store, the creation call, the relay, the catalog, IPFS: one copy used by the extension, the service and the pages (`npm run sync` copies it) | [`shared/`](shared/) |
-| **Android app** | On the phone: its own key (fingerprint, face or PIN), linked to an account with the extension's QR, the projects' sites in the app; the signing window; on Google Play (closed test) and as APKs on this repository's releases (0.1.9) | [`android/`](android/) |
+| **Web pages** | `index.html`, for the client: the three steps, the extension on the Chrome Web Store, the invitation code from the link. `demo.html`, the demo account for Google's reviewers. `guida.html`, the guide. `invites.html`, for ChainIntegrate only: the invitations. `privacy.html`, `termini.html` | [`web/`](web/) |
+| **Shared code** | The request and its signature, the key store, the creation call, the relay, the catalog, IPFS: one copy used by the extension, the service and the app (`npm run sync` copies it) | [`shared/`](shared/) |
+| **Android app** | On the phone: its own key (fingerprint, face or PIN), linked to an account with the extension's QR, the projects' sites in the app; the signing window; on Google Play (closed test) and as APKs on this repository's releases | [`android/`](android/) |
 
 This project is separate from [Cross_Chain](https://github.com/ChainIntegrate/Cross_Chain) and its UP Wallet
 (the extension and the Android app), which serve people who already use crypto.
@@ -64,7 +63,7 @@ This project is separate from [Cross_Chain](https://github.com/ChainIntegrate/Cr
    that has the account; a second administrator is advised, never required), revokes a lost one, restores from the
    backup copy on a computer that replaces the previous one.
 
-What a creation writes, the same whether the service or the operator's page creates it: one `deployERC1167Proxies`
+What a creation writes: one `deployERC1167Proxies`
 call to LUKSO's `LSP23LinkedContractsFactory` through `UniversalProfileInitPostDeploymentModule` (the mechanism
 LUKSO's own tools use), which writes the profile (an LSP3Profile JSON on ChainIntegrate's IPFS node), LUKSO's LSP1
 delegate, the client's keys with their permissions and names, then hands the account to its Key Manager. The
@@ -77,9 +76,9 @@ else from an access key, whoever sends it: no transfer of value or tokens, no ot
 SIGN cannot be limited, so an access key signs for the account (sign-ins to the projects' sites); GasTrace's owner
 requests need an administrator's key, checked by the extension and by GasTrace's registries (version 2;
 [docs/integration.md](docs/integration.md), section 7). The
-creation's "device" role (operator's page, Android) is the same as access.
+creation's "device" role (Android) is the same as access.
 
-LUKSO contracts used (same address on LUKSO and LUKSO Testnet; the page and the service check each has code):
+LUKSO contracts used (same address on LUKSO and LUKSO Testnet; the service checks each has code):
 
 | Contract | Address |
 |---|---|
@@ -98,13 +97,13 @@ own key (advised by the extension while there is only one).
 crypto: an account, a public profile, computers and their codes. No blockchain, crypto, wallet, token, gas, LYX,
 LUKSO, Universal Profile, Ethereum or Bitcoin, in either language, nor costs or payments in the confirmation
 window: the tests fail if one appears (the client's page, the extension's page, the confirmation windows, every
-description of the catalog). The operator's page keeps the technical terms: only ChainIntegrate uses it.
+description of the catalog).
 
 ## Pages
 
 Every page is in Italian and English, with a toggle at the top (kept in the browser; `?lang=en` or `?lang=it` in a
 link wins), ChainIntegrate's look (light grey, ink, teal and slate blue) and a dark theme on request. Pages
-load only their own scripts and ethers 6.13.4 from cdnjs with its integrity hash, and never hold a private key.
+load only their own scripts, and never hold a private key.
 
 | Page | For | What it does |
 |---|---|---|
@@ -114,7 +113,6 @@ load only their own scripts and ethers 6.13.4 from cdnjs with its integrity hash
 | `web/termini.html` | everyone | The terms of service, accepted in the extension before the creation (`UPRequest.TERMS`) |
 | `web/elimina-account/` | everyone | How to delete the account (the address given to Google Play): from the app or by e-mail, what is deleted and what stays |
 | `web/invites.html` | ChainIntegrate | Signs in (a SIWE message, any key the account accepts to sign; with a wallet in the browser, or UP Wallet on a phone through WalletConnect, `lib/wc.js`) with a ChainIntegrate account allowed by the service (`operators`), for 2 hours, makes an invitation (note, expiry) and gives the message to send the client, in Italian or English, with the link `…/#invito=<code>`; lists the codes and revokes an open one; not indexed |
-| `web/operator.html` | ChainIntegrate | Creates an account by hand (a request file or filled in), with the operator's own wallet, and checks it; not indexed |
 
 ## Tests
 
@@ -132,10 +130,10 @@ npm run pack:extension   # the extension's zip, in dist/ (reproducible)
   the shared copies.
 - `npm run test:e2e` (`test/e2e.js`): a local Hardhat chain with LUKSO's own contracts at their official addresses
   (`test/fixtures/lukso-contracts.json`, bytecode from `@lukso/lsp-smart-contracts@0.14.0` and
-  `@lukso/lsp23-contracts@0.15.0`), the operator's page creating and checking an account, the keys' permissions,
+  `@lukso/lsp23-contracts@0.15.0`), an account created as the service does, the keys' permissions,
   the client's page (no crypto term, the invitation link), the guide (no crypto term, both languages), the privacy
-  notice and the terms, the invitations page (sign-in, an invitation and its message, revoke), the operator page's
-  IPFS settings, the language toggle and the layout at phone width.
+  notice and the terms, the invitations page (sign-in, an invitation and its message, revoke), the
+  language toggle and the layout at phone width.
 - `npm run test:creator` (`test/creator.js`): the account service on that chain with LUKSO's chain id: creation and
   its limits, the terms kept, a creation stopped after signing finished at the next start, a node on another
   network, the relay (profile, names, the projects' catalog with its on-chain checks, devices authorized, updated

@@ -1,9 +1,9 @@
 # Shared code
 
-What the extension, the account service, the web pages and the Android app have in common, written and reviewed
+What the extension, the account service and the Android app have in common, written and reviewed
 once. Plain JavaScript with no browser or Android code: it runs in the browser (globals `UPRequest`, `UPKeystore`,
-`UPDeploy`, `UPRelay`, `UPCatalog`, `UPIpfs`, `UPPair`, `UPCard`, after ethers 6) and in Node (`require`). The web
-pages load copies in `web/lib/shared/`, the extension in `extension/shared/` and the app in
+`UPDeploy`, `UPRelay`, `UPCatalog`, `UPIpfs`, `UPPair`, `UPCard`, after ethers 6) and in Node (`require`). The
+extension loads copies in `extension/shared/` and the app in
 `android/app/src/main/assets/www/shared/`, kept identical by `npm run sync` and checked by the unit tests. Each file describes its own format at the top.
 
 ## `request.js`: an account's creation request
@@ -11,7 +11,7 @@ pages load copies in `web/lib/shared/`, the extension in `extension/shared/` and
 Everything needed to create a client's account, public data only: network, optional LSP23 salt, profile (name,
 description, tags, links), images (as data URLs), the keys' addresses with a name and a role (`admin` or
 `device`), and the date of the terms of service accepted (`terms`, optional). The extension writes it and the
-account service creates from it; `web/operator.html` reads it too.
+account service creates from it.
 
 - `UPRequest.create(fields)` and `UPRequest.parse(object)` return `{ request, errors }`: the request with only
   the known fields, cleaned (addresses checksummed, names on one line without control or bidi characters,
@@ -86,4 +86,4 @@ file, so they cannot disagree; [../docs/integration.md](../docs/integration.md) 
 ## `ipfs.js`: storing on IPFS
 
 `UPIpfs.add(api, bytes, { filename, type, auth })`: a file added and pinned on an IPFS node's write API (Kubo
-`/api/v0/add`), its `ipfs://` URL returned. Used by the account service and the operator's page.
+`/api/v0/add`), its `ipfs://` URL returned. Used by the account service.
