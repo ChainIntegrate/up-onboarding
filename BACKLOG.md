@@ -171,8 +171,9 @@ and conversations that cite them stay readable.
   invitations page, the relay refuses `closeAccount`. It stops the app and the extension, which only use the relay; the
   account's own rules on the network do not change. The extension (0.7.2) says whom to ask instead of the button
   (`company` in `/api/profile/read`); the app too from 0.3.0.
-- `web/operator.html`, the first versions' creation by hand, to be removed with the next app release: the tests of the
-  permissions that go through it kept, its nginx location, `robots.txt` and the documents cleaned.
+- `web/operator.html`, the first versions' creation by hand, removed (maintainer's request, 2026-12-29), with the
+  scripts only it used (`web/lib/shared/`, `networks.js`, `backup-check.js`, `deploy-check.js`) and its nginx location:
+  the pages no longer load ethers from cdnjs. The permissions' tests stay in `test/e2e.js`.
 
 ## Next extension version
 
@@ -484,7 +485,7 @@ The audit's Low findings (maintainer's consent 2026-11-15):
 - **U-06**: sign-in messages issued within 15 minutes, no later start, an expiry at most 7 days away (the projects'
   messages do not all carry one).
 - **U-03**: `/api/rpc` only for the extension's origin, 60 a minute per address.
-- **U-04**: the operator page never stores the IPFS authorization.
+- **U-04**: the operator page never stores the IPFS authorization (page removed since).
 - **U-08**: an invitation named by its id in the journal; today's relay count in memory; a key's likely account
   read first. Backups stay on the server, unencrypted, by the maintainer's decision (2026-11-12).
 - **U-11**: after the check, move the backup copy off the computer; a reminder after six months.

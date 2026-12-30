@@ -86,7 +86,7 @@ computer's name are read back from the account.
   when one differs (in the page and in the confirmation window). The list must name each code file once, else the
   state is "unknown" (as offline), never "ok".
 - ethers 6.13.4 is included (`vendor/`, MIT; an extension cannot load code from a server); a unit test checks it is
-  byte for byte the file the web pages load from cdnjs.
+  byte for byte the published file.
 - Permissions: `storage`; hosts `account.chainintegrate.it` (the account service) and LUKSO's public nodes (the
   fallback for reading the network); content scripts on `https://*.chainintegrate.it/*`, which announce the
   extension only on the catalog's sites.

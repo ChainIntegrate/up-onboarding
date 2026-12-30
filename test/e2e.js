@@ -1,14 +1,11 @@
-// End-to-end test of the pages on a local chain: web/index.html (the client's) and web/operator.html.
+// End-to-end test of the web pages, and of a new account's permissions on a local chain.
 //
 // A Hardhat node with LUKSO Testnet's chainId gets LUKSO's own contracts at their official addresses
-// (test/fixtures/lukso-contracts.json, bytecode from LUKSO's npm packages). The page runs in Chromium; the
-// CDN (ethers, same bytes as the page's integrity hash) and LUKSO's RPC are served locally, and a test wallet
-// announced through EIP-6963 sends with the node's first account. Checked:
-// - the page creates the UP, and its own check after the transaction passes;
-// - on the new UP, a device key can change its own name but not LSP3Profile nor add a controller; an administrator can;
-// - no step sends LYX to the client's keys; the request file is saved and loads back;
-// - IPFS mode (the node's API answered locally) puts an ipfs:// URL in the profile; no horizontal scroll at phone width;
-// - the client's page uses no crypto term, in Italian or in English.
+// (test/fixtures/lukso-contracts.json, bytecode from LUKSO's npm packages). Checked:
+// - an account created with shared/deploy.js, as the service does, is what was planned; on it, a device key can
+//   change its own name but not LSP3Profile nor add a controller; an administrator can;
+// - the client's page uses no crypto term, in Italian or in English, and fits a phone; the guide, the privacy notice,
+//   the terms, the page on deleting the account, the invitations and demo pages.
 "use strict";
 const { spawn } = require("child_process");
 const http = require("http");
@@ -16,12 +13,12 @@ const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
 const { ethers } = require("ethers");
+const UPDeploy = require("../shared/deploy.js");
 
 const ROOT = path.join(__dirname, "..");
 const OUT = path.join(__dirname, "out");
 const RPC = "http://127.0.0.1:8545";
 const PORT = 8766;
-const ETHERS_FILE = path.join(ROOT, "node_modules/ethers/dist/ethers.umd.min.js");
 let failures = 0;
 const check = (ok, label) => { console.log(`${ok ? "ok  " : "FAIL"} ${label}`); if (!ok) failures++; };
 
@@ -47,25 +44,11 @@ async function waitRpc() {
   throw new Error("hardhat node did not start");
 }
 
-async function newPage(browser, operator, opts = {}) {
+async function newPage(browser, opts = {}) {
   const page = await browser.newPage(opts);
   page.on("pageerror", (e) => check(false, "page error: " + e.message));
-  await page.route("https://cdnjs.cloudflare.com/**", (r) => r.fulfill({ path: ETHERS_FILE, contentType: "application/javascript", headers: { "access-control-allow-origin": "*" } }));
-  await page.route("https://rpc.testnet.lukso.network/**", async (r) => {
-    const res = await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: r.request().postData() });
-    r.fulfill({ status: 200, body: await res.text(), headers: { "content-type": "application/json", "access-control-allow-origin": "*" } });
-  });
-  await page.addInitScript((op) => {
-    const provider = { request: async ({ method, params }) => {
-      if (method === "eth_requestAccounts" || method === "eth_accounts") return [op];
-      const res = await fetch("https://rpc.testnet.lukso.network", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: params || [] }) });
-      const j = await res.json(); if (j.error) throw Object.assign(new Error(j.error.message), j.error); return j.result;
-    }, on() {} };
-    window.addEventListener("eip6963:requestProvider", () => window.dispatchEvent(new CustomEvent("eip6963:announceProvider", { detail: Object.freeze({ info: { uuid: "test", name: "Test wallet", icon: "", rdns: "test" }, provider }) })));
-  }, operator);
   return page;
 }
-const idle = (page, timeout = 60000) => page.waitForFunction(() => !document.getElementById("busyToast").classList.contains("on"), null, { timeout });
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
@@ -77,34 +60,17 @@ const idle = (page, timeout = 60000) => page.waitForFunction(() => !document.get
     const prov = new ethers.JsonRpcProvider(RPC);
     const fixtures = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/lukso-contracts.json")));
     for (const [addr, v] of Object.entries(fixtures)) if (addr.startsWith("0x")) await prov.send("hardhat_setCode", [addr, v.code]);
-    const operator = (await prov.listAccounts())[0].address;
     const [k1, k2, k3] = [0, 1, 2].map(() => ethers.Wallet.createRandom().address);
     browser = await chromium.launch();
 
-    // ---- on-chain profile, three keys
-    const page = await newPage(browser, operator);
-    await page.goto(`http://127.0.0.1:${PORT}/operator.html?network=lukso-testnet&key=${k1}&name=Office%20PC`);
-    await page.fill("#pName", "cantina-esempio");
-    await page.fill("#pDesc", "Vino toscano");
-    await page.fill("#pTags", "vino, Toscana");
-    await page.fill("#pLinks", "Sito | https://www.esempio.it");
-    const png = Buffer.from(await page.evaluate(() => { const c = document.createElement("canvas"); c.width = 400; c.height = 300; const x = c.getContext("2d"); x.fillStyle = "#c33"; x.fillRect(0, 0, 400, 300); return c.toDataURL("image/png").split(",")[1]; }), "base64");
-    const pngPath = path.join(OUT, "avatar.png"); fs.writeFileSync(pngPath, png);
-    await page.setInputFiles("#pAvatar", pngPath);
-    await page.click("#addCtrl"); await page.click("#addCtrl");
-    const rows = page.locator(".ctrl-row");
-    await rows.nth(1).locator(".c-addr").fill(k2); await rows.nth(1).locator(".c-role").selectOption("admin");
-    await rows.nth(2).locator(".c-addr").fill(k3); await rows.nth(2).locator(".c-role").selectOption("device");
-    await page.click("#connectBtn"); await idle(page);
-    await page.click("#previewBtn"); await idle(page);
-    const preview = await page.textContent("#previewStatus");
-    const up = (preview.match(/0x[0-9a-fA-F]{40}/g) || [])[0], km = (preview.match(/0x[0-9a-fA-F]{40}/g) || [])[1];
-    check(!!up && !!km, "prepare computes the UP and Key Manager addresses");
-    await page.check("#ackCreate");
-    await page.click("#createBtn"); await page.waitForTimeout(300); await idle(page);
-    const log = await page.innerText("#log");
-    check(/✅ (Check passed|Controllo superato)/.test(log), "the page's check after creation passes" + (/✅ (Check passed|Controllo superato)/.test(log) ? "" : "\n" + log));
-    check((await prov.getCode(up)) !== "0x", "the UP has code");
+    // ---- an account with three keys, created as the account service does (shared/deploy.js)
+    const plan = UPDeploy.plan({ profileValue: UPDeploy.profileValue(ethers.toUtf8Bytes(UPDeploy.lsp3Json({ name: "cantina-esempio", description: "Vino toscano", tags: ["vino"], links: [] })), "ipfs://test"),
+      controllers: [{ address: k1, name: "Office PC", role: "admin" }, { address: k2, role: "admin" }, { address: k3, role: "device" }],
+      salt: ethers.hexlify(ethers.randomBytes(32)), chainId: Number((await prov.getNetwork()).chainId) });
+    const { up, km } = await UPDeploy.addresses(prov, plan);
+    await (await (await prov.getSigner(0)).sendTransaction({ to: plan.to, data: plan.data })).wait();
+    const problems = await UPDeploy.verify(prov, plan, up, km);
+    check((await prov.getCode(up)) !== "0x" && !problems.length, "the account is created and is what the plan says" + (problems.length ? `: ${problems.join("; ")}` : ""));
 
     // ---- the permissions on the new UP
     const upI = new ethers.Interface(["function setData(bytes32,bytes)"]);
@@ -120,24 +86,11 @@ const idle = (page, timeout = 60000) => page.waitForFunction(() => !document.get
     check(!(await as(k3, permKey(), ethers.zeroPadValue("0x7f3f06", 32))), "a device key cannot add a controller");
     check(await as(k2, permKey(), ethers.zeroPadValue("0x200000", 32)), "an administrator can add a controller");
 
-    // ---- the request file
-    check((await page.locator("#fundBtn, #fundAmount").count()) === 0, "no step sends LYX to the client's keys (they pay nothing, audit X-01)");
-    const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#saveDraft")]);
-    const reqPath = path.join(OUT, "request.json"); await dl.saveAs(reqPath);
-    const req = JSON.parse(fs.readFileSync(reqPath));
-    check(req.kind === "chainintegrate-up-create" && req.controllers.length === 3 && !!req.images.avatar, "the request file holds profile, image and keys");
-    const again = await newPage(browser, operator);
-    await again.goto(`http://127.0.0.1:${PORT}/operator.html`);
-    await again.setInputFiles("#draftFile", reqPath);
-    await again.waitForFunction(() => document.querySelectorAll(".ctrl-row").length === 3);
-    check((await again.inputValue("#pName")) === "cantina-esempio" && (await again.inputValue("#pLinks")) === "Sito | https://www.esempio.it/" &&
-      (await again.locator(".ctrl-row").nth(2).locator(".c-role").inputValue()) === "device" && (await again.locator("#avatarPrev img").count()) === 1,
-      "a saved request loads back into the page");
-    await again.close();
-    await page.screenshot({ path: path.join(OUT, "desktop.png"), fullPage: true });
+    // ---- the operator's page of the first versions is gone
+    check((await fetch(`http://127.0.0.1:${PORT}/operator.html`)).status === 404, "no operator's page: accounts are created by the service only");
 
     // ---- the client's page: no crypto words, in either language
-    const client = await newPage(browser, operator);
+    const client = await newPage(browser);
     // opened from an invitation link: the code after "#" (never sent to the server), shown with "Copy"
     await client.goto(`http://127.0.0.1:${PORT}/index.html#invito=abcd-efgh-jk2n`);
     check(await client.isVisible("#invitePanel") && (await client.textContent("#inviteCode")) === "ABCD-EFGH-JK2N", "an invitation link shows its code on the client's page");
@@ -378,7 +331,7 @@ const idle = (page, timeout = 60000) => page.waitForFunction(() => !document.get
     }
 
     // ---- the privacy notice: both languages, the link from the client's page
-    const pv = await newPage(browser, operator);
+    const pv = await newPage(browser);
     await pv.goto(`http://127.0.0.1:${PORT}/privacy.html`);
     const pvIt = await pv.textContent("body");
     await pv.click("#langToggle");
@@ -399,24 +352,6 @@ const idle = (page, timeout = 60000) => page.waitForFunction(() => !document.get
     const tsIt = /Termini di servizio/.test(tsA) ? tsA : tsB, tsEn = tsIt === tsA ? tsB : tsA;
     check(/non può recuperare l'account/.test(tsIt) && /cannot recover the account/.test(tsEn) && /legge italiana/.test(tsIt), "the terms of service, in Italian and English (audit U-13)");
     await pv.close();
-
-    // ---- IPFS mode, phone width
-    const phone = await newPage(browser, operator, { viewport: { width: 390, height: 900 } });
-    let uploads = 0;
-    await phone.route("https://ipfs.chainintegrate.it/api/v0/add**", (r) => { uploads++; r.fulfill({ status: 200, body: JSON.stringify({ Name: "f", Hash: "bafybeigdyrztktx5b5m2y4sogf2hf5uq3k5knv5c5k2pvx7aq5ekhtest0" + uploads, Size: "1" }) + "\n", headers: { "content-type": "application/json", "access-control-allow-origin": "*" } }); });
-    await phone.goto(`http://127.0.0.1:${PORT}/operator.html?network=lukso-testnet&key=${ethers.Wallet.createRandom().address}`);
-    await phone.fill("#pName", "mario-rossi");
-    await phone.setInputFiles("#pAvatar", pngPath);
-    await phone.check("#storeIpfs"); await phone.fill("#ipfsApi", "https://ipfs.chainintegrate.it"); await phone.dispatchEvent("#ipfsApi", "change");
-    await phone.fill("#ipfsAuth", "Basic c2VncmV0bw=="); await phone.check("#rememberJwt"); await phone.dispatchEvent("#ipfsAuth", "change");
-    const kept = await phone.evaluate(() => localStorage.getItem("uponboarding.operator.ipfs") || "");
-    check(/ipfs\.chainintegrate\.it/.test(kept) && !/c2VncmV0bw/.test(kept), "operator page: the IPFS API's address is remembered, never its authorization (audit U-04)");
-    await phone.click("#previewBtn"); await idle(phone);
-    check(/ipfs:\/\/bafybei\w+test02/.test(await phone.textContent("#previewStatus")) && uploads === 2, "IPFS mode uploads the image and the JSON");
-    check(!(await phone.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), "no horizontal scroll at phone width");
-    await phone.click("#langToggle");
-    check((await phone.textContent("h1")).length > 0 && (await phone.evaluate(() => document.documentElement.lang)) !== "", "the language toggle works");
-    await phone.screenshot({ path: path.join(OUT, "phone.png"), fullPage: true });
   } finally {
     if (browser) await browser.close();
     web.close(); try { process.kill(-node.pid); } catch (e) { node.kill(); } // npx and the node it starts

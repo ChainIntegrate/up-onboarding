@@ -1,7 +1,7 @@
 # Publishing account.chainintegrate.it
 
 The client's page (`https://account.chainintegrate.it/`), the guide, the privacy notice, the terms of service, the
-invitations page and the operator's page (`/operator.html`) are static files: the `web/` folder of this repository, served by nginx, with the published
+invitations page are static files: the `web/` folder of this repository, served by nginx, with the published
 SHA256SUMS of each extension version (`/extension/<version>/SHA256SUMS`). The account service (`/api/`,
 `tools/creator`: creation, relay, reading the network for the extension) runs next to them, from the same clone.
 
@@ -195,7 +195,6 @@ nginx on the machine itself with `--resolve`; from any other computer, drop `$R`
 ```bash
 R="--resolve account.chainintegrate.it:443:127.0.0.1 --resolve account.chainintegrate.it:80:127.0.0.1"
 curl -sI $R https://account.chainintegrate.it/ | grep -i -E "^HTTP|content-security-policy|strict-transport|x-frame"   # 200, connect-src 'none'
-curl -sI $R https://account.chainintegrate.it/operator.html | grep -i -E "^HTTP|connect-src|x-robots-tag"           # 200, LUKSO and the IPFS node only, noindex
 curl -sI $R https://account.chainintegrate.it/demo.html | grep -i -E "^HTTP|connect-src|x-robots-tag"               # 200, connect-src 'self', noindex
 for u in /.git/config /README.md; do curl -s $R -o /dev/null -w "$u %{http_code}\n" https://account.chainintegrate.it$u; done   # 404, 404
 curl -s $R -o /dev/null -w "%{http_code} %{redirect_url}\n" http://account.chainintegrate.it/                       # 301 to https
@@ -218,14 +217,11 @@ First deploy, 2026-11-12: every check as expected.
 - Every response: never framed (`X-Frame-Options: DENY`, `frame-ancestors 'none'`), declared types kept
   (`nosniff`), no referrer, HSTS for one year (without `includeSubDomains`: the other subdomains are not
   affected), no camera, microphone, location or payment.
-- Content-Security-Policy: scripts only from the site and ethers 6.13.4 from cdnjs (the pages load it with its
-  integrity hash). The client's pages connect to nothing (`connect-src 'none'`): they only explain the steps and
-  link the extension, which creates the account; the invitation code from a link stays in the page. The operator's
-  page may connect only to LUKSO's two RPCs and to ChainIntegrate's IPFS node, the demo page (`demo.html`,
-  the demo account's pairing QR) only to this site, the invitations page to this site and WalletConnect's relay; none of them is indexed (`X-Robots-Tag:
+- Content-Security-Policy: scripts only from the site. The client's pages connect to nothing (`connect-src 'none'`): they only explain the steps and
+  link the extension, which creates the account; the invitation code from a link stays in the page. The
+  demo page (`demo.html`, the demo account's pairing QR) may connect only to this site, the invitations page to this site and WalletConnect's relay; none of them is indexed (`X-Robots-Tag:
   noindex`, and `robots.txt`).
 - The web root is `web/`: the rest of the repository (tests, tools, the extension, `.git`) is never served.
 
 Written for the server's nginx 1.18 (no directive newer than it) and tested on nginx 1.24 with a local
-certificate: the pages work under these headers with no policy violation, the
-operator's page reaches the RPC and nothing else, `.git` and the files outside `web/` answer 404.
+certificate: the pages work under these headers with no policy violation, `.git` and the files outside `web/` answer 404.
